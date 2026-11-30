@@ -3504,9 +3504,7 @@ function startStaffRealtime() {
       (snap) => {
         const rows = snap.docs
           .map((x) => ({ id: x.id, ...x.data() }))
-          .filter(
-            (c) => c.id !== "__bonus_settings" && c.type !== "bonus_settings",
-          );
+          .filter(isRealClosingDoc);
         replaceScopedRows(
           "closings",
           rows,
@@ -4078,26 +4076,7 @@ async function loadStaffData(opts = {}) {
       ),
     );
     state.data.unlockRequests = sortDesc(unlockRows.filter((r) => !deleted(r)));
-    state.data.closings = sortDesc(
-      closingRows.filter(
-        (c) =>
-          c.id !== "__bonus_settings" &&
-          c.dateKey !== "__bonus_settings" &&
-          c.id !== "__risma_manual_closing" &&
-          c.dateKey !== "__risma_manual_closing" &&
-          c.id !== HEADER_GUIDE_NOTE_DOC_ID &&
-          c.dateKey !== HEADER_GUIDE_NOTE_DOC_ID &&
-          c.id !== STAFF_DAILY_NOTE_DOC_ID &&
-          c.dateKey !== STAFF_DAILY_NOTE_DOC_ID &&
-          c.id !== RECEIPT_TEXT_DOC_ID &&
-          c.dateKey !== RECEIPT_TEXT_DOC_ID &&
-          c.type !== "bonus_settings" &&
-          c.type !== "closing_manual_config" &&
-          c.type !== "header_guide_note" &&
-          c.type !== "staff_daily_home_note" &&
-          c.type !== "receipt_text_settings",
-      ),
-    );
+    state.data.closings = sortDesc(closingRows.filter(isRealClosingDoc));
     state.data.headerGuideNote =
       guideNoteSnap && guideNoteSnap.exists()
         ? String((guideNoteSnap.data() || {}).note || DEFAULT_HEADER_GUIDE_NOTE)
@@ -4602,9 +4581,28 @@ function bonusWithdrawn() {
     0,
   );
 }
+function isRealClosingDoc(c) {
+  if (!c || typeof c !== "object") return false;
+  const id = String(c.id || c.docId || "").trim();
+  const dk = String(c.dateKey || "").trim();
+  const tp = String(c.type || "").trim().toLowerCase();
+  if (id.startsWith("__") || dk.startsWith("__")) return false;
+  if (
+    [
+      "bonus_settings",
+      "closing_manual_config",
+      "header_guide_note",
+      "staff_daily_home_note",
+      "receipt_text_settings",
+    ].includes(tp)
+  ) {
+    return false;
+  }
+  return true;
+}
 function activeClosings() {
   return state.data.closings.filter(
-    (c) => c && c.closed === true && c.canceled !== true && !deleted(c),
+    (c) => isRealClosingDoc(c) && c.closed === true && c.canceled !== true && !deleted(c),
   );
 }
 function closingScope(c) {
@@ -5042,7 +5040,9 @@ async function verifyTransactionAllowedServer(dateKeyForTx = todayKey()) {
         ),
       );
     const snaps = await Promise.all(reads);
-    const closingRows = snaps[0].docs.map((x) => ({ id: x.id, ...x.data() }));
+    const closingRows = snaps[0].docs
+      .map((x) => ({ id: x.id, ...x.data() }))
+      .filter(isRealClosingDoc);
     upsertRows("closings", closingRows);
     if (closingRows.some((c) => serverClosingHit(c, u, d))) {
       render();
