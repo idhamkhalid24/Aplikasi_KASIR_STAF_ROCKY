@@ -13909,11 +13909,13 @@ async function loadPpobProductsFromDb() {
       if (s.customPrices && typeof s.customPrices === "object") {
         ppobState.customPrices = { ...s.customPrices };
       }
+      if (s.ppobConnectionMode) ppobState.ppobConnectionMode = String(s.ppobConnectionMode).trim().toLowerCase();
       if (s.ppobPublicIp) ppobState.ppobPublicIp = String(s.ppobPublicIp).trim();
       if (s.ppobLocalIp !== undefined) ppobState.ppobLocalIp = String(s.ppobLocalIp).trim();
       if (s.ppobPort) ppobState.ppobPort = Number(s.ppobPort) || 3001;
       try {
         localStorage.setItem("rocky_ppob_ip_settings_v1", JSON.stringify({
+          ppobConnectionMode: ppobState.ppobConnectionMode || "",
           ppobPublicIp: ppobState.ppobPublicIp,
           ppobLocalIp: ppobState.ppobLocalIp,
           ppobPort: ppobState.ppobPort
@@ -14791,70 +14793,29 @@ async function processPpobTransaction(sku, sellPrice, isTesting = false, payOpt 
 
     if (!isTesting) {
       let apiResult = null;
+      let connMode = String(ppobState.ppobConnectionMode || "").trim().toLowerCase();
 
       try {
         const latestSetSnap = await getDocFromServer(doc(db, "closings", "__ppob_settings")).catch(() => null);
         if (latestSetSnap && latestSetSnap.exists()) {
           const ls = latestSetSnap.data() || {};
+          if (ls.ppobConnectionMode) connMode = String(ls.ppobConnectionMode).trim().toLowerCase();
           if (ls.ppobPublicIp) ppobState.ppobPublicIp = String(ls.ppobPublicIp).trim();
           if (ls.ppobLocalIp !== undefined) ppobState.ppobLocalIp = String(ls.ppobLocalIp).trim();
           if (ls.ppobPort) ppobState.ppobPort = Number(ls.ppobPort) || 3001;
+          ppobState.ppobConnectionMode = connMode;
         }
       } catch (eSyncIp) {}
 
       const proxyHosts = buildStaffPpobProxyHosts();
       const httpsProxyHosts = proxyHosts.filter(h => h.startsWith("https://"));
       const httpProxyHosts = proxyHosts.filter(h => !h.startsWith("https://"));
+      const preferProxyOverApk = connMode === "stb" || httpsProxyHosts.length > 0;
 
-      // PRIORITAS 1: Server VPS HTTPS (bekerja 24 jam dari HP data seluler / Wi-Fi / APK maupun PC!)
-      for (const host of httpsProxyHosts) {
-        if (apiResult) break;
-        try {
-          const vpsRes = await fetch(`${host}/charge`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              buyer_sku_code: product.sku,
-              customer_no: ppobState.customerNo,
-              ref_id: refId,
-              testing: false
-            }),
-            signal: AbortSignal.timeout(18000)
-          });
-          if (vpsRes.ok) {
-            apiResult = await vpsRes.json();
-          }
-        } catch (errVps) {}
-      }
-
-      // PRIORITAS 2: Jembatan Langsung APK Android (trx_V3.apk) jika VPS HTTPS tidak terjangkau
-      if (!apiResult && hasNativeAndroidDigiflazzBridge()) {
-        const nativeRes = await invokeNativeAndroidBridge(
-          "digiflazzChargeAsync",
-          product.sku,
-          ppobState.customerNo,
-          refId,
-          false
-        );
-        if (nativeRes && (nativeRes.data || nativeRes.raw || nativeRes.error)) {
-          apiResult = nativeRes;
-          const nd = nativeRes?.data?.data || nativeRes?.data || {};
-          if (typeof nd.deposit === "number") {
-            setDoc(doc(db, "closings", "__ppob_balance"), {
-              id: "__ppob_balance",
-              deposit: nd.deposit,
-              updatedAtMs: Date.now()
-            }, { merge: true }).catch(() => {});
-          }
-        }
-      }
-
-      // PRIORITAS 3: Proxy Lokal / LAN / IP Server HTTP jika dibuka lewat Browser PC / Wi-Fi toko
-      if (!apiResult) {
-        for (const host of httpProxyHosts) {
-          if (apiResult) break;
+      const tryFetchChargeHosts = async (hosts, timeoutMs) => {
+        for (const host of hosts) {
           try {
-            const localRes = await fetch(`${host}/charge`, {
+            const r = await fetch(`${host}/charge`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -14863,17 +14824,18 @@ async function processPpobTransaction(sku, sellPrice, isTesting = false, payOpt 
                 ref_id: refId,
                 testing: false
               }),
-              signal: AbortSignal.timeout(3500)
+              signal: AbortSignal.timeout(timeoutMs)
             });
-            if (localRes.ok) {
-              apiResult = await localRes.json();
+            if (r.ok) {
+              const j = await r.json();
+              if (j && (j.data || j.raw || j.error)) return j;
             }
-          } catch (errHost) {}
+          } catch (eHost) {}
         }
-      }
+        return null;
+      };
 
-      // PRIORITAS 3: Fallback Worker jika ada server publik yang terjangkau
-      if (!apiResult) {
+      const tryWorkerCharge = async () => {
         try {
           const workerRes = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ppob-charge`, {
             method: "POST",
@@ -14889,14 +14851,52 @@ async function processPpobTransaction(sku, sellPrice, isTesting = false, payOpt 
               proxy_ip: ppobState.ppobPublicIp,
               proxy_local_ip: ppobState.ppobLocalIp,
               proxy_port: ppobState.ppobPort
-            })
+            }),
+            signal: AbortSignal.timeout(20000)
           });
           if (workerRes.ok) {
-            apiResult = await workerRes.json();
+            return await workerRes.json();
           }
         } catch (errWorker) {
           console.warn("Charge via worker gagal:", errWorker);
         }
+        return null;
+      };
+
+      const tryNativeBridge = async () => {
+        if (!hasNativeAndroidDigiflazzBridge()) return null;
+        const nativeRes = await invokeNativeAndroidBridge(
+          "digiflazzChargeAsync",
+          product.sku,
+          ppobState.customerNo,
+          refId,
+          false
+        );
+        if (nativeRes && (nativeRes.data || nativeRes.raw || nativeRes.error)) {
+          const nd = nativeRes?.data?.data || nativeRes?.data || {};
+          if (typeof nd.deposit === "number") {
+            setDoc(doc(db, "closings", "__ppob_balance"), {
+              id: "__ppob_balance",
+              deposit: nd.deposit,
+              updatedAtMs: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
+          return nativeRes;
+        }
+        return null;
+      };
+
+      // Mode STB / HTTPS Tunnel (termasuk saat pakai data seluler 4.5G HP):
+      // 1. Tunnel HTTPS langsung -> 2. LAN WiFi STB -> 3. Cloudflare Worker -> STB (menghindari blokir DNS carrier HP ke trycloudflare.com) -> 4. Native APK terakhir.
+      if (preferProxyOverApk) {
+        apiResult = await tryFetchChargeHosts(httpsProxyHosts, 7000);
+        if (!apiResult) apiResult = await tryFetchChargeHosts(httpProxyHosts, 2200);
+        if (!apiResult) apiResult = await tryWorkerCharge();
+        if (!apiResult) apiResult = await tryNativeBridge();
+      } else {
+        apiResult = await tryNativeBridge();
+        if (!apiResult) apiResult = await tryFetchChargeHosts(httpProxyHosts, 3500);
+        if (!apiResult) apiResult = await tryWorkerCharge();
       }
 
       if (!apiResult) {
