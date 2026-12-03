@@ -152,14 +152,14 @@ h1, h2, h3, h4, h5, .title, .big, .stat-val, .item-title {
 .btn.primary, .fab, .absen-fab {
   background: var(--majoo-teal);
   border: 1px solid var(--majoo-teal-dark);
-  box-shadow: 0 2px 6px rgba(0, 177, 160, 0.2);
+  box-shadow: none;
   color: #fff;
   animation: none; /* remove floating */
 }
 
 .btn.primary:hover, .fab:hover, .absen-fab:hover {
   background: var(--majoo-teal-dark);
-  box-shadow: 0 4px 8px rgba(0, 177, 160, 0.3);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -194,7 +194,7 @@ input[type="checkbox"]:focus {
 .top {
   background: var(--nav);
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  box-shadow: none;
   backdrop-filter: none;
 }
 
@@ -203,7 +203,7 @@ input[type="checkbox"]:focus {
   background: var(--nav);
   border-top: 1px solid var(--line);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+  box-shadow: none;
   bottom: 0;
   width: 100%;
   max-width: 480px;
@@ -257,5 +257,5 @@ input[type="checkbox"]:focus {
   color: var(--majoo-teal-dark);
 }
 
-/* Override Hilangkan Semua Shadow di Card */
-.card, .stat, .item, .modal, .card:hover, .stat:hover, .item:hover { box-shadow: none !important; }
+/* Override Hilangkan Semua Shadow di Card & Tombol */
+.card, .stat, .item, .modal, .hero, .fab, .absen-fab, .ppob-fab, .nav, .top, .btn, .edc-bca-card, .card:hover, .stat:hover, .item:hover { box-shadow: none !important; }

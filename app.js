@@ -3140,7 +3140,7 @@ function nav() {
   const isHomeLike = state.page === "home" || state.page === "fast_cashier";
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
-  const showPpobFab = showPpobAccess && (isFast ? isHomeLike : state.page === "home");
+  const showPpobFab = !isFast && showPpobAccess && state.page === "home";
   const showAbsen = !isFast && showStaffAbsenFab();
 
   if (nQris) nQris.style.display = state.user?.qrisAccess === true ? "flex" : "none";
@@ -11498,6 +11498,18 @@ function home() {
   window.retrySync = retrySync;
   window.go = go;
   window.appBack = appBack;
+  window.handleAndroidBack = () => {
+    try {
+      if (document.querySelector(".modal-wrap.show")) {
+        closeModal();
+        return true;
+      }
+      if (state.user) {
+        return !!appBack({ source: "nativeBack", silentHome: true });
+      }
+    } catch (e) {}
+    return false;
+  };
   window.openTx = openTx;
   window.requestFeatureUnlock = requestFeatureUnlock;
     window.submitFeatureUnlockModal = submitFeatureUnlockModal;
@@ -12924,13 +12936,12 @@ function updateFastCashierDisplay() {
   const el = $("fastNominalDisplay");
   if (el) {
     el.innerHTML = fastCashierNominal > 0
-      ? `Rp ${rp(fastCashierNominal)}`
-      : `<span style="color:#64748b;font-weight:800;">Rp 0</span>`;
+      ? `Rp ${rp(fastCashierNominal)}<span class="edc-bca-cursor"></span>`
+      : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
   }
   const clearBtn = $("fastClearBtn");
   if (clearBtn) {
-    clearBtn.style.opacity = fastCashierNominal > 0 ? "1" : "0.3";
-    clearBtn.style.pointerEvents = fastCashierNominal > 0 ? "auto" : "none";
+    clearBtn.style.opacity = fastCashierNominal > 0 ? "1" : "0.4";
   }
 }
 
@@ -13253,10 +13264,10 @@ function renderFastCashier() {
   const txCount = tx.filter(t => !isDigitalTxUnsettled(t)).length;
   const todayOmset = todayTotal();
   const displayVal = fastCashierNominal > 0
-    ? `Rp ${rp(fastCashierNominal)}`
-    : `<span style="color:#94a3b8;font-weight:700;">Rp 0</span>`;
-  const clearOpacity = fastCashierNominal > 0 ? "1" : "0.3";
-  const clearPointer = fastCashierNominal > 0 ? "auto" : "none";
+    ? `Rp ${rp(fastCashierNominal)}<span class="edc-bca-cursor"></span>`
+    : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
+  const clearOpacity = fastCashierNominal > 0 ? "1" : "0.4";
+  const clearPointer = "auto";
 
   const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
   const isOpsOpen = state.data.opsCardOpen === true;
@@ -13461,110 +13472,59 @@ function renderFastCashier() {
       <!-- Card Buka Fitur (jika ada akses kerja terkunci) -->
       ${unlockHomeCard() ? `<div style="margin-bottom:10px;">${unlockHomeCard()}</div>` : ''}
 
-      <!-- Retro Pocket Calculator Device (Tema Kalkulator Foto 2) -->
-      <style>
-        .calc-device {
-          background: #475569;
-          border-radius: 26px;
-          padding: 16px 14px;
-          margin-bottom: 14px;
-          box-shadow: 0 12px 28px rgba(15,23,42,0.28), inset 0 2px 2px rgba(255,255,255,0.18);
-          border: 2px solid #334155;
-        }
-        .calc-screen {
-          background: #cbd5e1;
-          border-radius: 16px;
-          padding: 12px 14px 10px;
-          margin-bottom: 14px;
-          border: 2px solid #94a3b8;
-          box-shadow: inset 0 4px 8px rgba(15,23,42,0.22), inset 0 1px 2px rgba(0,0,0,0.12);
-        }
-        .calc-key {
-          height: 56px;
-          font-size: 26px;
-          font-weight: 950;
-          border-radius: 14px;
-          background: #ffffff;
-          border: none;
-          color: #000000;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          -webkit-tap-highlight-color: transparent;
-          box-shadow: 0 5px 0 #94a3b8, 0 6px 8px rgba(0,0,0,0.25);
-          transition: transform 0.05s ease, box-shadow 0.05s ease;
-          user-select: none;
-        }
-        .calc-key:active {
-          transform: translateY(3px);
-          box-shadow: 0 2px 0 #94a3b8, 0 3px 4px rgba(0,0,0,0.25);
-        }
-        .calc-key-orange {
-          height: 56px;
-          border-radius: 14px;
-          background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
-          border: none;
-          color: #000000;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          -webkit-tap-highlight-color: transparent;
-          box-shadow: 0 5px 0 #c2410c, 0 6px 8px rgba(0,0,0,0.3);
-          transition: transform 0.05s ease, box-shadow 0.05s ease;
-          user-select: none;
-        }
-        .calc-key-orange:active {
-          transform: translateY(3px);
-          box-shadow: 0 2px 0 #c2410c, 0 3px 4px rgba(0,0,0,0.3);
-        }
-      </style>
-
-      <div class="calc-device">
-        <!-- LCD Display Screen -->
-        <div class="calc-screen">
-          <div style="margin-bottom:4px;">
-            <span style="font-size:10.5px;font-weight:850;color:#475569;letter-spacing:0.8px;text-transform:uppercase;">NOMINAL TRANSAKSI</span>
+      <!-- Mesin EDC BCA Clean (Mode Kasir Cepat) -->
+      <div class="edc-bca-card">
+        <div class="edc-bca-header">
+          <div class="edc-bca-label-row">
+            <span class="edc-bca-label">Jumlah Pembayaran</span>
+            <span class="edc-bca-chip">EDC KASIR</span>
           </div>
-          <div id="fastNominalDisplay" style="font-size:40px;font-weight:950;text-align:right;color:#0f172a;min-height:54px;display:flex;align-items:center;justify-content:flex-end;letter-spacing:-0.5px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;padding-right:4px;">
+          <div id="fastNominalDisplay" class="edc-bca-display">
             ${displayVal}
           </div>
         </div>
 
-        <!-- 3D Chunky Keypad (7-8-9, 4-5-6, 1-2-3, 000-0-⌫) -->
-        <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;">
-          <!-- Baris 1: 7, 8, 9 -->
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(7)">7</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(8)">8</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(9)">9</button>
-
-          <!-- Baris 2: 4, 5, 6 -->
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(4)">4</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(5)">5</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(6)">6</button>
-
-          <!-- Baris 3: 1, 2, 3 -->
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(1)">1</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(2)">2</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(3)">3</button>
-
-          <!-- Baris 4: 000, 0, ⌫ (Orange Accent Key - Menghapus Semua Angka) -->
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit(0)">0</button>
-          <button type="button" class="calc-key" onclick="fastCashierAddDigit('000')" style="font-size:19px;">000</button>
-          <button type="button" class="calc-key-orange" onclick="fastCashierClear()" title="Hapus semua angka">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#000000" stroke-width="2.8"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>
+        <div class="edc-bca-keypad">
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
+          <button type="button" class="edc-bca-key edc-bca-key-back" onclick="fastCashierBackspace()" aria-label="Hapus 1 angka" title="Hapus 1 angka">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
           </button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(4)">4</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(5)">5</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(6)">6</button>
+          <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(9)">9</button>
+          <button type="button" class="edc-bca-key-ok" onclick="openFastCashierPaymentModal()" aria-label="Proses Pembayaran">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>BAYAR</span>
+          </button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(0)">0</button>
+          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('00')">00</button>
+          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('000')">000</button>
         </div>
       </div>
 
-      <!-- Action Button: Tombol BAYAR Utama (Membuka Popup 3 Metode Pembayaran) -->
-      <div style="margin-bottom:12px;">
-        <button type="button" class="btn" onclick="openFastCashierPaymentModal()" style="width:100%;height:64px;border-radius:18px;background:linear-gradient(135deg, #10b981 0%, #059669 100%);color:#fff;border:none;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 0 #047857, 0 7px 14px rgba(16,185,129,0.35);">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-          <span style="font-size:18px;font-weight:950;letter-spacing:0.5px;">BAYAR</span>
+      ${(hasDigiflazzAccess() || hasZidStoreAccess()) ? `
+        <button type="button" class="edc-ppob-strip" onclick="go('ppob_hub')">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="width:34px;height:34px;border-radius:10px;background:#f97316;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="13 2 4 14 11 14 11 22 20 10 13 10 13 2"/></svg>
+            </span>
+            <div style="text-align:left;">
+              <div style="font-size:13px;font-weight:800;color:var(--text,#0f172a);">Produk Digital (PPOB &amp; ZidStore)</div>
+              <div style="font-size:10.5px;color:var(--muted,#64748b);">Pulsa, Kuota Data, Token PLN, E-Money</div>
+            </div>
+          </div>
+          <span style="font-size:11.5px;font-weight:800;color:#ea580c;background:#fff7ed;border:1px solid #fed7aa;padding:5px 10px;border-radius:9px;white-space:nowrap;">Buka &rarr;</span>
         </button>
-      </div>
+      ` : ''}
 
       <!-- Catatan Markas (Pesan Penting) -->
       ${staffDailyNoteCard()}
