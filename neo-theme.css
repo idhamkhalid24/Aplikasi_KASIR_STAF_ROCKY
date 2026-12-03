@@ -398,7 +398,8 @@ html[data-theme="neo"] body {
 }
 
 [data-theme="neo"] .fab,
-[data-theme="neo"] .absen-fab {
+[data-theme="neo"] .absen-fab,
+[data-theme="neo"] .ppob-fab {
   border: 2.5px solid var(--neo-ink) !important;
   border-radius: 14px !important;
   box-shadow: var(--shadow-lg) !important;
@@ -415,8 +416,13 @@ html[data-theme="neo"] body {
   background: var(--neo-teal) !important;
 }
 
+[data-theme="neo"] .ppob-fab {
+  background: #fb923c !important;
+}
+
 [data-theme="neo"] .fab:hover,
-[data-theme="neo"] .absen-fab:hover {
+[data-theme="neo"] .absen-fab:hover,
+[data-theme="neo"] .ppob-fab:hover {
   transform: translate(-2px, -2px) !important;
   box-shadow: none !important;
 }

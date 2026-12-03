@@ -3113,48 +3113,54 @@ function showStaffAbsenFab() {
     !missedAttendanceLockForDate()
   );
 }
+function setFabSlot(el, slot) {
+  if (!el) return;
+  el.classList.remove("fab-pos-1", "fab-pos-2", "fab-pos-3");
+  if (slot >= 1 && slot <= 3) el.classList.add("fab-pos-" + slot);
+}
 function nav() {
   const n = $("nav"),
     f = $("fab"),
     af = $("absenFab"),
+    pf = $("ppobFab"),
     nQris = $("nav-qris"),
-    nPpob = $("nav-ppob"),
     nHome = $("nav-home");
 
   if (!state.user) {
     n.style.display = "none";
     if (f) f.style.display = "none";
     if (af) af.style.display = "none";
+    if (pf) pf.style.display = "none";
     return;
   }
   n.style.display = "flex";
 
   const isFast = state.user?.fastCashierAccess === true;
-  const showPpobTab = hasDigiflazzAccess() || hasZidStoreAccess();
+  const showPpobAccess = hasDigiflazzAccess() || hasZidStoreAccess();
+  const isHomeLike = state.page === "home" || state.page === "fast_cashier";
 
-  if (isFast) {
-    // Mode Kasir Cepat (Toko Ramai):
-    // Sembunyikan FAB bulat (+) dan absenFab mengambang agar tidak menutupi tombol bayar
-    if (f) f.style.display = "none";
-    if (af) af.style.display = "none";
-    // Tampilkan tombol QRIS di tengah navigasi bawah persis seperti foto 1
-    if (nQris) nQris.style.display = state.user?.qrisAccess === true ? "flex" : "none";
-    if (nPpob) nPpob.style.display = showPpobTab ? "flex" : "none";
-    if (nHome) {
-      const span = nHome.querySelector("span");
-      if (span) span.textContent = "Kasir";
-    }
-  } else {
-    // Mode Standar Normal (staf tanpa izin kasir cepat):
-    // Tampilkan FAB + dan tombol QRIS normal seperti semula
-    if (f) f.style.display = (state.page === "home" && !missedAttendanceLockForDate()) ? "block" : "none";
-    if (af) af.style.display = showStaffAbsenFab() ? "flex" : "none";
-    if (nQris) nQris.style.display = state.user?.qrisAccess === true ? "flex" : "none";
-    if (nPpob) nPpob.style.display = showPpobTab ? "flex" : "none";
-    if (nHome) {
-      const span = nHome.querySelector("span");
-      if (span) span.textContent = "Home";
-    }
+  const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
+  const showPpobFab = showPpobAccess && (isFast ? isHomeLike : state.page === "home");
+  const showAbsen = !isFast && showStaffAbsenFab();
+
+  if (nQris) nQris.style.display = state.user?.qrisAccess === true ? "flex" : "none";
+  if (nHome) {
+    const span = nHome.querySelector("span");
+    if (span) span.textContent = isFast ? "Kasir" : "Home";
+  }
+
+  let slot = 1;
+  if (f) {
+    f.style.display = showPlus ? "flex" : "none";
+    setFabSlot(f, showPlus ? slot++ : 0);
+  }
+  if (pf) {
+    pf.style.display = showPpobFab ? "flex" : "none";
+    setFabSlot(pf, showPpobFab ? slot++ : 0);
+  }
+  if (af) {
+    af.style.display = showAbsen ? "flex" : "none";
+    setFabSlot(af, showAbsen ? slot++ : 0);
   }
 
   document
@@ -3162,9 +3168,7 @@ function nav() {
     .forEach((b) => b.classList.remove("active"));
   if (state.page === "history") {
     $("nav-history")?.classList.add("active");
-  } else if (state.page === "ppob_hub" || state.page === "ppob" || state.page === "zidstore") {
-    $("nav-ppob")?.classList.add("active");
-  } else {
+  } else if (state.page !== "ppob_hub" && state.page !== "ppob" && state.page !== "zidstore") {
     $("nav-home")?.classList.add("active");
   }
 }
@@ -13366,7 +13370,7 @@ function renderFastCashier() {
     : "";
 
   page.innerHTML = `
-    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:100px;max-width:540px;margin:0 auto;">
+    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
       <!-- Top Bar: Cash Fisik & Masuk Kerja (khusus staf biasa) berdampingan di kiri & Nama Staf + Keluar di kanan -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:2px 1px;gap:4px;flex-wrap:nowrap;width:100%;">
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:nowrap;">
@@ -13430,7 +13434,7 @@ function renderFastCashier() {
         </div>
       ` : ''}
 
-      <!-- Banner PPOB dipindah ke menu bawah #nav-ppob -->
+      <!-- Banner PPOB dipindah ke tombol melayang #ppobFab -->
 
       <!-- Summary Strip: Omset Hari Ini (Gabung Total Trx) & Bonus Bulan Ini (2 Kolom Sejajar) -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
