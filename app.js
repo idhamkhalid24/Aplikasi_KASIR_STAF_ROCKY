@@ -13477,7 +13477,7 @@ function renderFastCashier() {
         <div class="edc-bca-header">
           <div class="edc-bca-label-row">
             <span class="edc-bca-label">Jumlah Pembayaran</span>
-            <span class="edc-bca-chip">EDC KASIR</span>
+            <span class="edc-bca-chip">${esc(staffName)}</span>
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
             ${displayVal}
@@ -13485,11 +13485,11 @@ function renderFastCashier() {
         </div>
 
         <div class="edc-bca-keypad">
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(9)">9</button>
           <button type="button" class="edc-bca-key edc-bca-key-back" onclick="fastCashierBackspace()" aria-label="Hapus 1 angka" title="Hapus 1 angka">
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
           </button>
 
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(4)">4</button>
@@ -13497,11 +13497,11 @@ function renderFastCashier() {
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(6)">6</button>
           <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
 
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(9)">9</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
           <button type="button" class="edc-bca-key-ok" onclick="openFastCashierPaymentModal()" aria-label="Proses Pembayaran">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>BAYAR</span>
           </button>
 

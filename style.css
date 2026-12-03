@@ -4172,7 +4172,7 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
 }
 .edc-bca-header {
   background: linear-gradient(135deg, #00529c 0%, #003e7e 100%);
-  padding: 16px 18px 14px;
+  padding: 18px 18px 16px;
   color: #ffffff;
 }
 .edc-bca-label-row {
@@ -4180,33 +4180,37 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .edc-bca-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
   letter-spacing: 0.2px;
 }
 .edc-bca-chip {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.6px;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 2px 8px;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 3px 10px;
   border-radius: 999px;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .edc-bca-display {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
-  min-height: 50px;
+  min-height: 56px;
   padding-bottom: 8px;
   border-bottom: 1.5px solid rgba(255, 255, 255, 0.38);
-  font-size: 34px;
+  font-size: 38px;
   font-weight: 850;
   letter-spacing: -0.5px;
   color: #ffffff;
@@ -4218,9 +4222,9 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
 }
 .edc-bca-cursor {
   display: inline-block;
-  width: 2px;
-  height: 30px;
-  background: rgba(255, 255, 255, 0.85);
+  width: 2.5px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.88);
   border-radius: 2px;
   margin-left: 2px;
   animation: edcCaretBlink 1.1s steps(2, start) infinite;
@@ -4241,13 +4245,13 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
   border-top-color: #334155;
 }
 .edc-bca-key {
-  height: 60px;
+  height: 68px;
   background: #ffffff;
   color: #0f172a;
   border: none;
   border-radius: 0;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 27px;
+  font-weight: 750;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4268,7 +4272,7 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
   background: #1e293b;
 }
 .edc-bca-key-zeros {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   color: #334155;
 }
@@ -4286,7 +4290,7 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
 .edc-bca-key-clear {
   background: #f8fafc;
   color: #dc2626;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
 }
 [data-theme="dark"] .edc-bca-key-clear {
@@ -4296,7 +4300,7 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
 .edc-bca-key-ok {
   grid-row: span 2;
   height: auto;
-  min-height: 121px;
+  min-height: 137px;
   background: #00529c;
   color: #ffffff;
   border: none;
@@ -4315,7 +4319,7 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
   background: #003e7e;
 }
 .edc-bca-key-ok span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.6px;
 }
@@ -4335,10 +4339,11 @@ html:not([data-theme="neo"]) .modal { box-shadow: none !important; }
   -webkit-tap-highlight-color: transparent;
 }
 @media(max-width:360px) {
-  .edc-bca-display { font-size: 29px; min-height: 44px; }
-  .edc-bca-key { height: 54px; font-size: 21px; }
-  .edc-bca-key-zeros { font-size: 16px; }
-  .edc-bca-key-ok { min-height: 109px; }
+  .edc-bca-display { font-size: 32px; min-height: 48px; }
+  .edc-bca-cursor { height: 28px; }
+  .edc-bca-key { height: 60px; font-size: 23px; }
+  .edc-bca-key-zeros { font-size: 18px; }
+  .edc-bca-key-ok { min-height: 121px; }
 }
 
 /* Highlight Oranye Kartu PPOB / ZidStore Non-Tunai (QRIS & EDC) */
