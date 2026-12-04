@@ -3103,6 +3103,90 @@ headerGuideItems = function () {
         : "Transaksi terbuka dan siap digunakan.";
   return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("member")}</span><div><div class="header-guide-title">Member</div><div class="header-guide-desc">Membuka halaman kode khusus member.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(locked ? "lock" : "unlock")}</span><div><div class="header-guide-title">Status Transaksi</div><div class="header-guide-desc">${lockText}</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(neo ? "sun" : "neo")}</span><div><div class="header-guide-title">Tema</div><div class="header-guide-desc">Ganti tampilan Majoo atau Neo Brutalism.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("logout")}</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
 };
+const PPOB_TABS = [
+  { key: "pulsa", label: "Pulsa" },
+  { key: "data", label: "Paket Data" },
+  { key: "pln", label: "Token PLN" },
+  { key: "emoney", label: "E-Money" }
+];
+const ZIDSTORE_TABS = [
+  { key: "akrab", label: "XL/AXIS Akrab" },
+  { key: "pulsa", label: "Pulsa" },
+  { key: "data", label: "Paket Data" },
+  { key: "emoney", label: "E-Money" },
+  { key: "digital", label: "Game & Digital" },
+  { key: "lainnya", label: "Lainnya" }
+];
+function normalizeStaffVisibleMenus(raw, tabs) {
+  const out = {};
+  tabs.forEach(t => {
+    out[t.key] = !(raw && typeof raw === "object" && raw[t.key] === false);
+  });
+  return out;
+}
+function readCachedVisibleMenus(storageKey, tabs) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (raw && typeof raw === "object") return normalizeStaffVisibleMenus(raw, tabs);
+  } catch (e) {}
+  return normalizeStaffVisibleMenus(null, tabs);
+}
+const digitalVisibleMenusState = {
+  ppob: readCachedVisibleMenus("rocky_ppob_visible_menus_v1", PPOB_TABS),
+  zidstore: readCachedVisibleMenus("rocky_zidstore_visible_menus_v1", ZIDSTORE_TABS)
+};
+function getVisiblePpobTabs() {
+  const map = (typeof ppobState !== "undefined" && ppobState?.visibleMenus) || digitalVisibleMenusState.ppob;
+  return PPOB_TABS.filter(t => map[t.key] !== false);
+}
+function getVisibleZidStoreTabs() {
+  const map = (typeof zidState !== "undefined" && zidState?.visibleMenus) || digitalVisibleMenusState.zidstore;
+  return ZIDSTORE_TABS.filter(t => map[t.key] !== false);
+}
+function canShowDigiflazzMenu() {
+  return hasDigiflazzAccess() && getVisiblePpobTabs().length > 0;
+}
+function canShowZidStoreMenu() {
+  return hasZidStoreAccess() && getVisibleZidStoreTabs().length > 0;
+}
+function getPpobVisibleMenuLabel() {
+  const list = getVisiblePpobTabs();
+  return list.length ? list.map(t => t.label).join(", ") : "Semua menu dinonaktifkan Admin";
+}
+function getZidStoreVisibleMenuLabel(akrabCount = 0) {
+  const list = getVisibleZidStoreTabs();
+  if (!list.length) return "Semua menu dinonaktifkan Admin";
+  return list.map(t => (t.key === "akrab" && akrabCount > 0 ? `${t.label} (${akrabCount} paket ready)` : t.label)).join(", ");
+}
+function getCombinedDigitalMenuLabel() {
+  const parts = [];
+  if (canShowDigiflazzMenu()) parts.push(getPpobVisibleMenuLabel());
+  if (canShowZidStoreMenu()) parts.push(...getVisibleZidStoreTabs().map(t => t.label));
+  const unique = [...new Set(parts.join(", ").split(", ").filter(Boolean))];
+  return unique.length ? unique.join(", ") : "Semua menu dinonaktifkan Admin";
+}
+function ensureValidPpobTab() {
+  if (typeof ppobState === "undefined") return;
+  const visible = getVisiblePpobTabs();
+  if (!visible.length || visible.some(t => t.key === ppobState.tab)) return;
+  const nextTab = visible[0].key;
+  ppobState.tab = nextTab;
+  if (nextTab === "pln") ppobState.brand = "PLN";
+  else if (nextTab === "emoney") ppobState.brand = "";
+  else ppobState.brand = detectPhoneBrand(ppobState.customerNo) || "";
+}
+function ensureValidZidStoreTab() {
+  if (typeof zidState === "undefined") return;
+  const visible = getVisibleZidStoreTabs();
+  if (!visible.length || visible.some(t => t.key === zidState.tab)) return;
+  const nextTab = visible[0].key;
+  zidState.tab = nextTab;
+  zidState.search = "";
+  if (nextTab === "emoney") zidState.brand = "";
+  else if (nextTab === "akrab") zidState.brand = "XL / AXIS";
+  else if (nextTab === "digital" || nextTab === "lainnya") zidState.brand = "";
+  else zidState.brand = detectPhoneBrand(zidState.customerNo) || "";
+}
 function showStaffAbsenFab() {
   return (
     !!state.user &&
@@ -3136,7 +3220,7 @@ function nav() {
   n.style.display = "flex";
 
   const isFast = state.user?.fastCashierAccess === true;
-  const showPpobAccess = hasDigiflazzAccess() || hasZidStoreAccess();
+  const showPpobAccess = canShowDigiflazzMenu() || canShowZidStoreMenu();
   const isHomeLike = state.page === "home" || state.page === "fast_cashier";
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
@@ -3784,6 +3868,40 @@ function startStaffRealtime() {
         if (typeof applyPpobBalanceDoc === "function") applyPpobBalanceDoc("zidstore", snap);
       },
       (err) => handleRealtimeError("Saldo ZidStore", err),
+    ),
+  );
+
+  staffRealtimeUnsubs.push(
+    onSnapshot(
+      doc(db, "closings", "__ppob_settings"),
+      (snap) => {
+        if (typeof applyPpobSettingsDoc === "function") {
+          const data = snap && snap.exists && snap.exists() ? (snap.data() || {}) : {};
+          const changed = applyPpobSettingsDoc(data);
+          if (changed && ["ppob", "ppob_hub", "home", "fast_cashier"].includes(state.page)) {
+            if (state.page === "ppob" && typeof renderPpob === "function") renderPpob({ skipFetch: true });
+            else debouncedRender();
+          }
+        }
+      },
+      (err) => handleRealtimeError("Setting PPOB", err),
+    ),
+  );
+
+  staffRealtimeUnsubs.push(
+    onSnapshot(
+      doc(db, "closings", "__zidstore_settings"),
+      (snap) => {
+        if (typeof applyZidStoreSettingsDoc === "function") {
+          const data = snap && snap.exists && snap.exists() ? (snap.data() || {}) : {};
+          const changed = applyZidStoreSettingsDoc(data);
+          if (changed && ["zidstore", "ppob_hub", "home", "fast_cashier"].includes(state.page)) {
+            if (state.page === "zidstore" && typeof renderZidStore === "function") renderZidStore({ skipFetch: true });
+            else debouncedRender();
+          }
+        }
+      },
+      (err) => handleRealtimeError("Setting ZidStore", err),
     ),
   );
 
@@ -7909,7 +8027,7 @@ function home() {
       </div>`
     : "";
 
-  const ppobBanner = (state.user?.ppobAccess === true || state.user?.fastCashierAccess === true)
+  const ppobBanner = ((state.user?.ppobAccess === true || state.user?.fastCashierAccess === true) && getVisiblePpobTabs().length > 0)
     ? `<div class="card" style="margin-top:10px;margin-bottom:14px;background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);border:1.5px solid #6ee7b7;cursor:pointer;padding:12px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(5,150,105,0.08);" onclick="go('ppob')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -7922,7 +8040,7 @@ function home() {
             </div>
             <div>
               <div style="font-weight:800;font-size:13.5px;color:#065f46;">Jual Produk Digital (PPOB)</div>
-              <div style="font-size:11px;color:#047857;">Pulsa, Paket Data, Token Listrik PLN, E-Wallet</div>
+              <div style="font-size:11px;color:#047857;">${esc(getPpobVisibleMenuLabel())}</div>
             </div>
           </div>
           <button type="button" class="btn" style="background:#059669;color:#fff;font-weight:800;font-size:11.5px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
@@ -7930,7 +8048,7 @@ function home() {
       </div>`
     : "";
 
-  const zidstoreBanner = hasZidStoreAccess()
+  const zidstoreBanner = canShowZidStoreMenu()
     ? `<div class="card" style="margin-top:8px;margin-bottom:14px;background:linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);border:1.5px solid #a5b4fc;cursor:pointer;padding:12px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(79,70,229,0.08);" onclick="go('zidstore')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -7939,7 +8057,7 @@ function home() {
             </div>
             <div>
               <div style="font-weight:800;font-size:13.5px;color:#312e81;">ZidStore (PPOB &amp; Paket Akrab)</div>
-              <div style="font-size:11px;color:#4338ca;">XL/AXIS Akrab, Pulsa, Kuota Data, E-Wallet, Game</div>
+              <div style="font-size:11px;color:#4338ca;">${esc(getZidStoreVisibleMenuLabel())}</div>
             </div>
           </div>
           <button type="button" class="btn" style="background:#4f46e5;color:#fff;font-weight:800;font-size:11.5px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
@@ -13342,7 +13460,7 @@ function renderFastCashier() {
     console.error("Gagal cek status withdraw bonus badge:", err);
   }
 
-  const fastCashierPpobBanner = (state.user?.ppobAccess === true || state.user?.fastCashierAccess === true)
+  const fastCashierPpobBanner = ((state.user?.ppobAccess === true || state.user?.fastCashierAccess === true) && getVisiblePpobTabs().length > 0)
     ? `<div class="card" style="margin-bottom:12px;background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);border:1.5px solid #6ee7b7;cursor:pointer;padding:11px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(5,150,105,0.08);" onclick="go('ppob')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -13355,7 +13473,7 @@ function renderFastCashier() {
             </div>
             <div>
               <div style="font-weight:800;font-size:13px;color:#065f46;">Jual Produk Digital (PPOB)</div>
-              <div style="font-size:10.5px;color:#047857;">Pulsa, Paket Data, Token Listrik, E-Wallet</div>
+              <div style="font-size:10.5px;color:#047857;">${esc(getPpobVisibleMenuLabel())}</div>
             </div>
           </div>
           <button type="button" class="btn" style="background:#059669;color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
@@ -13363,7 +13481,7 @@ function renderFastCashier() {
       </div>`
     : "";
 
-  const fastCashierZidStoreBanner = hasZidStoreAccess()
+  const fastCashierZidStoreBanner = canShowZidStoreMenu()
     ? `<div class="card" style="margin-bottom:12px;background:linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);border:1.5px solid #a5b4fc;cursor:pointer;padding:11px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(79,70,229,0.08);" onclick="go('zidstore')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -13372,7 +13490,7 @@ function renderFastCashier() {
             </div>
             <div>
               <div style="font-weight:800;font-size:13px;color:#312e81;">ZidStore (PPOB &amp; Akrab)</div>
-              <div style="font-size:10.5px;color:#4338ca;">XL/AXIS Akrab, Pulsa, Data, E-Wallet, Game</div>
+              <div style="font-size:10.5px;color:#4338ca;">${esc(getZidStoreVisibleMenuLabel())}</div>
             </div>
           </div>
           <button type="button" class="btn" style="background:#4f46e5;color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
@@ -13511,7 +13629,7 @@ function renderFastCashier() {
         </div>
       </div>
 
-      ${(hasDigiflazzAccess() || hasZidStoreAccess()) ? `
+      ${(canShowDigiflazzMenu() || canShowZidStoreMenu()) ? `
         <button type="button" class="edc-ppob-strip" onclick="go('ppob_hub')">
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="width:34px;height:34px;border-radius:10px;background:#f97316;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -13519,7 +13637,7 @@ function renderFastCashier() {
             </span>
             <div style="text-align:left;">
               <div style="font-size:13px;font-weight:800;color:var(--text,#0f172a);">Produk Digital (PPOB &amp; ZidStore)</div>
-              <div style="font-size:10.5px;color:var(--muted,#64748b);">Pulsa, Kuota Data, Token PLN, E-Money</div>
+              <div style="font-size:10.5px;color:var(--muted,#64748b);">${esc(getCombinedDigitalMenuLabel())}</div>
             </div>
           </div>
           <span style="font-size:11.5px;font-weight:800;color:#ea580c;background:#fff7ed;border:1px solid #fed7aa;padding:5px 10px;border-radius:9px;white-space:nowrap;">Buka &rarr;</span>
@@ -13628,6 +13746,7 @@ let ppobState = {
   roundUpTo: 1000,
   priceBaseMode: "nominal",
   customPrices: {},
+  visibleMenus: digitalVisibleMenusState.ppob,
   balance: null,
   ppobPublicIp: "https://140-245-121-95.sslip.io,140.245.121.95,157.85.208.5",
   ppobLocalIp: "192.168.1.100",
@@ -13855,24 +13974,17 @@ function detectPhoneBrand(phone) {
   return PPOB_PREFIX_MAP[p] || "";
 }
 
-async function loadPpobProductsFromDb() {
-  ppobState.loading = true;
-  try {
-    const [prodSnap, setSnap] = await Promise.all([
-      getDocFromServer(doc(db, "closings", "__ppob_products")).catch(() => null),
-      getDocFromServer(doc(db, "closings", "__ppob_settings")).catch(() => null)
-    ]);
-    if (prodSnap && prodSnap.exists() && prodSnap.data()?.products && prodSnap.data().products.length > 0) {
-      ppobState.products = prodSnap.data().products;
-    }
-    if (setSnap && setSnap.exists()) {
-      const s = setSnap.data() || {};
+function applyPpobSettingsDoc(s = {}) {
+  const prevMenusJson = JSON.stringify(digitalVisibleMenusState.ppob);
+  const nextMenus = normalizeStaffVisibleMenus(s?.visibleMenus, PPOB_TABS);
+  digitalVisibleMenusState.ppob = nextMenus;
+  if (typeof ppobState !== "undefined") {
+    ppobState.visibleMenus = nextMenus;
+    if (s && typeof s === "object") {
       if (s.markup !== undefined) ppobState.markup = Number(s.markup);
       if (s.roundUpTo !== undefined) ppobState.roundUpTo = Number(s.roundUpTo);
-      ppobState.priceBaseMode = s.priceBaseMode === "modal" ? "modal" : "nominal";
-      if (s.customPrices && typeof s.customPrices === "object") {
-        ppobState.customPrices = { ...s.customPrices };
-      }
+      if (s.priceBaseMode !== undefined) ppobState.priceBaseMode = s.priceBaseMode === "modal" ? "modal" : "nominal";
+      if (s.customPrices && typeof s.customPrices === "object") ppobState.customPrices = { ...s.customPrices };
       if (s.ppobConnectionMode) ppobState.ppobConnectionMode = String(s.ppobConnectionMode).trim().toLowerCase();
       if (s.ppobPublicIp) ppobState.ppobPublicIp = String(s.ppobPublicIp).trim();
       if (s.ppobLocalIp !== undefined) ppobState.ppobLocalIp = String(s.ppobLocalIp).trim();
@@ -13886,11 +13998,36 @@ async function loadPpobProductsFromDb() {
         }));
       } catch (eLs) {}
     }
+  }
+  try {
+    localStorage.setItem("rocky_ppob_visible_menus_v1", JSON.stringify(nextMenus));
+  } catch (eLs) {}
+  ensureValidPpobTab();
+  return prevMenusJson !== JSON.stringify(nextMenus);
+}
+
+async function loadPpobProductsFromDb() {
+  ppobState.loading = true;
+  let menusChanged = false;
+  try {
+    const [prodSnap, setSnap] = await Promise.all([
+      getDocFromServer(doc(db, "closings", "__ppob_products")).catch(() => null),
+      getDocFromServer(doc(db, "closings", "__ppob_settings")).catch(() => null)
+    ]);
+    if (prodSnap && prodSnap.exists() && prodSnap.data()?.products && prodSnap.data().products.length > 0) {
+      ppobState.products = prodSnap.data().products;
+    }
+    if (setSnap && setSnap.exists()) {
+      menusChanged = applyPpobSettingsDoc(setSnap.data() || {});
+    } else {
+      menusChanged = applyPpobSettingsDoc({});
+    }
   } catch (e) {
     console.warn("Gagal load produk PPOB:", e);
   } finally {
     ppobState.loading = false;
   }
+  return menusChanged;
 }
 
 function getPpobCategoryTab(p) {
@@ -13908,25 +14045,38 @@ function renderDigitalHeaderHistoryBtn(accent = "#059669") {
   return `<button type="button" class="btn" onclick="go('ppob_hub')" style="background:#fff;border:1.5px solid ${accent};color:${accent};border-radius:12px;padding:7px 11px;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">Riwayat${cnt ? ` (${cnt})` : ""}</button>`;
 }
 
-function renderPpob() {
+const PPOB_TAB_ICONS = {
+  pulsa: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>',
+  data: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>',
+  pln: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 4 14 11 14 11 22 20 10 13 10 13 2"></polygon></svg>',
+  emoney: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>'
+};
+
+function renderPpob({ skipFetch = false } = {}) {
   if (!hasDigiflazzAccess()) {
     toast("Anda tidak memiliki izin transaksi PPOB dari Admin!");
     return go("home");
   }
 
-  syncStaffPublicIpToDb(false);
-  loadPpobAndZidBalancesFromDb();
-  loadPpobProductsFromDb().then(() => {
-    const listEl = document.getElementById("ppobProductList");
-    if (listEl) updatePpobProductList();
-  });
+  if (!skipFetch) {
+    syncStaffPublicIpToDb(false);
+    loadPpobAndZidBalancesFromDb();
+    loadPpobProductsFromDb().then((menusChanged) => {
+      if (state.page !== "ppob") return;
+      if (menusChanged) return renderPpob({ skipFetch: true });
+      const listEl = document.getElementById("ppobProductList");
+      if (listEl) updatePpobProductList();
+    });
+  }
+
+  ensureValidPpobTab();
+  const visibleTabs = getVisiblePpobTabs();
 
   const isPhoneTab = ppobState.tab === "pulsa" || ppobState.tab === "data";
   const detectedBrand = isPhoneTab ? detectPhoneBrand(ppobState.customerNo) : "";
   const currentBrand = detectedBrand || ppobState.brand;
 
-  page.innerHTML = `
-    <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+  const headerAndBalanceHtml = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;">
         <button class="btn" onclick="go('ppob_hub')" style="background:var(--bg,#f8fafc);border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-weight:700;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Kembali
@@ -13939,25 +14089,36 @@ function renderPpob() {
 
       <div id="ppobPageBalanceBar">${renderProviderBalanceBar("digiflazz")}</div>
       ${typeof renderPpobTxLockBanner === "function" ? renderPpobTxLockBanner() : ""}
+  `;
+
+  if (!visibleTabs.length) {
+    page.innerHTML = `
+      <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+        ${headerAndBalanceHtml}
+        <div class="card pad" style="text-align:center;color:var(--muted);padding:26px 16px;">
+          <div style="font-weight:800;font-size:14px;color:var(--text-main,#0f172a);">Menu PPOB dinonaktifkan Admin</div>
+          <div style="font-size:11.5px;margin-top:5px;">Saat ini tidak ada kategori PPOB yang diaktifkan untuk ditampilkan.</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  page.innerHTML = `
+    <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+      ${headerAndBalanceHtml}
 
       <!-- Kategori Nav -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;">
-        <button class="btn ${ppobState.tab === 'pulsa' ? 'primary' : ''}" style="${ppobState.tab === 'pulsa' ? 'background:#059669;color:#fff;border:none;' : 'background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);'}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;" onclick="switchPpobTab('pulsa')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-          <span>Pulsa</span>
-        </button>
-        <button class="btn ${ppobState.tab === 'data' ? 'primary' : ''}" style="${ppobState.tab === 'data' ? 'background:#059669;color:#fff;border:none;' : 'background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);'}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;" onclick="switchPpobTab('data')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
-          <span>Paket Data</span>
-        </button>
-        <button class="btn ${ppobState.tab === 'pln' ? 'primary' : ''}" style="${ppobState.tab === 'pln' ? 'background:#059669;color:#fff;border:none;' : 'background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);'}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;" onclick="switchPpobTab('pln')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 4 14 11 14 11 22 20 10 13 10 13 2"></polygon></svg>
-          <span>Token PLN</span>
-        </button>
-        <button class="btn ${ppobState.tab === 'emoney' ? 'primary' : ''}" style="${ppobState.tab === 'emoney' ? 'background:#059669;color:#fff;border:none;' : 'background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);'}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;" onclick="switchPpobTab('emoney')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-          <span>E-Money</span>
-        </button>
+      <div style="display:grid;grid-template-columns:repeat(${visibleTabs.length},1fr);gap:6px;margin-bottom:14px;">
+        ${visibleTabs.map(t => {
+          const active = ppobState.tab === t.key;
+          return `
+            <button class="btn ${active ? 'primary' : ''}" style="${active ? 'background:#059669;color:#fff;border:none;' : 'background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);'}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;" onclick="switchPpobTab('${t.key}')">
+              ${PPOB_TAB_ICONS[t.key] || ""}
+              <span>${t.label}</span>
+            </button>
+          `;
+        }).join("")}
       </div>
 
       <!-- Brand Filter (Khusus E-Money: langkah 1 pilih e-wallet dulu, card lain auto-hide setelah dipilih) -->
@@ -13996,6 +14157,7 @@ function renderPpob() {
 }
 
 function switchPpobTab(tabName) {
+  if (!getVisiblePpobTabs().some(t => t.key === tabName)) return;
   const prevTab = ppobState.tab;
   ppobState.tab = tabName;
   if (tabName === "pln") {
@@ -14008,7 +14170,7 @@ function switchPpobTab(tabName) {
     if (prevTab === "pln" || prevTab === "emoney") ppobState.customerNo = "";
     ppobState.brand = detectPhoneBrand(ppobState.customerNo) || "";
   }
-  renderPpob();
+  renderPpob({ skipFetch: true });
 }
 
 function handlePpobCustomerInput(val) {
@@ -15030,6 +15192,7 @@ let zidState = {
   selectedCodes: {},
   customNames: {},
   customPrices: {},
+  visibleMenus: digitalVisibleMenusState.zidstore,
   balance: null,
   loading: false
 };
@@ -15077,15 +15240,30 @@ async function loadPpobAndZidBalancesFromDb(force = false) {
   }
   lastPpobBalanceFetchAtMs = nowMs;
   try {
-    const [digiSnap, zidSnap] = await Promise.all([
+    const [digiSnap, zidSnap, ppobSetSnap, zidSetSnap] = await Promise.all([
       getDocFromServer(doc(db, "closings", "__ppob_balance")).catch(() => null),
-      getDocFromServer(doc(db, "closings", "__zidstore_balance")).catch(() => null)
+      getDocFromServer(doc(db, "closings", "__zidstore_balance")).catch(() => null),
+      getDocFromServer(doc(db, "closings", "__ppob_settings")).catch(() => null),
+      getDocFromServer(doc(db, "closings", "__zidstore_settings")).catch(() => null)
     ]);
     if (digiSnap) applyPpobBalanceDoc("digiflazz", digiSnap);
     else if (!ppobState.balance) ppobState.balance = { loaded: true, missing: true, deposit: null, updatedAtMs: 0 };
     if (zidSnap) applyPpobBalanceDoc("zidstore", zidSnap);
     else if (!zidState.balance) zidState.balance = { loaded: true, missing: true, deposit: null, updatedAtMs: 0 };
+    let menusChanged = false;
+    if (ppobSetSnap) {
+      menusChanged = applyPpobSettingsDoc(ppobSetSnap.exists() ? (ppobSetSnap.data() || {}) : {}) || menusChanged;
+    }
+    if (zidSetSnap && typeof applyZidStoreSettingsDoc === "function") {
+      menusChanged = applyZidStoreSettingsDoc(zidSetSnap.exists() ? (zidSetSnap.data() || {}) : {}) || menusChanged;
+    }
     updatePpobBalanceUi();
+    if (menusChanged) {
+      if (typeof nav === "function") nav();
+      if (state.page === "ppob_hub" || state.page === "home" || state.page === "fast_cashier") {
+        debouncedRender();
+      }
+    }
   } catch (e) {}
 }
 
@@ -15198,12 +15376,14 @@ function hasZidStoreAccess() {
 }
 
 function renderPpobHub() {
-  const canDigi = hasDigiflazzAccess();
-  const canZid = hasZidStoreAccess();
-  if (!canDigi && !canZid) {
+  const hasDigiPerm = hasDigiflazzAccess();
+  const hasZidPerm = hasZidStoreAccess();
+  if (!hasDigiPerm && !hasZidPerm) {
     toast("Anda tidak memiliki izin transaksi PPOB dari Admin!");
     return go("home");
   }
+  const canDigi = canShowDigiflazzMenu();
+  const canZid = canShowZidStoreMenu();
 
   loadPpobAndZidBalancesFromDb();
 
@@ -15230,6 +15410,13 @@ function renderPpobHub() {
        </div>`
     : "";
 
+  const bothMenusDisabledNotice = (!canDigi && !canZid)
+    ? `<div class="card pad" style="text-align:center;color:var(--muted);padding:20px 14px;">
+         <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Semua menu PPOB &amp; ZidStore dinonaktifkan Admin</div>
+         <div style="font-size:11px;margin-top:4px;">Minta Admin mengaktifkan minimal satu menu di Admin Only.</div>
+       </div>`
+    : "";
+
   page.innerHTML = `
     <div class="wrap ppob-wrap" style="padding-top:12px;padding-bottom:105px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
@@ -15252,6 +15439,7 @@ function renderPpobHub() {
 
       <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px;">
         ${renderPpobTxLockBanner()}
+        ${bothMenusDisabledNotice}
         ${canDigi ? `
           <div onclick="go('ppob')" style="cursor:pointer;background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border:1.5px solid #6ee7b7;border-radius:18px;padding:16px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
@@ -15267,7 +15455,7 @@ function renderPpobHub() {
                   <span style="font-weight:900;font-size:15px;color:#065f46;">Digiflazz PPOB</span>
                   <span class="chip" style="background:#059669;color:#fff;font-size:9px;padding:2px 7px;border:none;">UTAMA</span>
                 </div>
-                <div style="font-size:11.5px;color:#047857;margin-top:3px;">Pulsa, Paket Data, Token PLN, E-Money</div>
+                <div style="font-size:11.5px;color:#047857;margin-top:3px;">${esc(getPpobVisibleMenuLabel())}</div>
                 <div id="hubDigiBalanceBadge">${renderProviderBalanceBadge("digiflazz")}</div>
               </div>
             </div>
@@ -15286,7 +15474,7 @@ function renderPpobHub() {
                   <span style="font-weight:900;font-size:15px;color:#312e81;">ZidStore</span>
                   <span class="chip" style="background:#ea580c;color:#fff;font-size:9px;padding:2px 7px;border:none;">AKRAB &amp; PPOB</span>
                 </div>
-                <div style="font-size:11.5px;color:#4338ca;margin-top:3px;">XL/AXIS Akrab${akrabCount ? ` (${akrabCount} paket ready)` : ""}, Pulsa, Data, E-Money, Game</div>
+                <div style="font-size:11.5px;color:#4338ca;margin-top:3px;">${esc(getZidStoreVisibleMenuLabel(akrabCount))}</div>
                 <div id="hubZidBalanceBadge">${renderProviderBalanceBadge("zidstore")}</div>
               </div>
             </div>
@@ -15306,15 +15494,6 @@ function renderPpobHub() {
     </div>
   `;
 }
-
-const ZIDSTORE_TABS = [
-  { key: "akrab", label: "XL/AXIS Akrab" },
-  { key: "pulsa", label: "Pulsa" },
-  { key: "data", label: "Paket Data" },
-  { key: "emoney", label: "E-Money" },
-  { key: "digital", label: "Game & Digital" },
-  { key: "lainnya", label: "Lainnya" }
-];
 
 const ZIDSTORE_EMONEY_BRANDS = [
   { key: "DANA", id: "ZID_DANA", label: "DANA", color: "#118EEA", bgSoft: "#eff8ff", borderSoft: "#bae6fd", shadow: "rgba(17,142,234,0.28)" },
@@ -15380,8 +15559,33 @@ async function callStaffZidStoreBackend(path, method = "GET", bodyObj = null) {
   return lastRes;
 }
 
+function applyZidStoreSettingsDoc(s = {}) {
+  const prevMenusJson = JSON.stringify(digitalVisibleMenusState.zidstore);
+  const nextMenus = normalizeStaffVisibleMenus(s?.visibleMenus, ZIDSTORE_TABS);
+  digitalVisibleMenusState.zidstore = nextMenus;
+  if (typeof zidState !== "undefined") {
+    zidState.visibleMenus = nextMenus;
+    if (s && typeof s === "object") {
+      if (s.markup !== undefined) zidState.markup = Number(s.markup);
+      if (s.roundUpTo !== undefined) zidState.roundUpTo = Number(s.roundUpTo);
+      if (s.priceBaseMode !== undefined) zidState.priceBaseMode = s.priceBaseMode === "modal" ? "modal" : "nominal";
+      if (s.kasirFilterMode !== undefined) zidState.kasirFilterMode = s.kasirFilterMode === "selected" ? "selected" : "all";
+      if (s.hiddenCodes !== undefined) zidState.hiddenCodes = s.hiddenCodes && typeof s.hiddenCodes === "object" ? { ...s.hiddenCodes } : {};
+      if (s.selectedCodes !== undefined) zidState.selectedCodes = s.selectedCodes && typeof s.selectedCodes === "object" ? { ...s.selectedCodes } : {};
+      if (s.customNames !== undefined) zidState.customNames = s.customNames && typeof s.customNames === "object" ? { ...s.customNames } : {};
+      if (s.customPrices && typeof s.customPrices === "object") zidState.customPrices = { ...s.customPrices };
+    }
+  }
+  try {
+    localStorage.setItem("rocky_zidstore_visible_menus_v1", JSON.stringify(nextMenus));
+  } catch (eLs) {}
+  ensureValidZidStoreTab();
+  return prevMenusJson !== JSON.stringify(nextMenus);
+}
+
 async function loadZidStoreCatalogFromDb() {
   zidState.loading = true;
+  let menusChanged = false;
   try {
     const [prodSnap, akrabSnap, setSnap] = await Promise.all([
       getDocFromServer(doc(db, "closings", "__zidstore_products")).catch(() => null),
@@ -15395,23 +15599,16 @@ async function loadZidStoreCatalogFromDb() {
       zidState.akrabPackages = akrabSnap.data().packages;
     }
     if (setSnap?.exists()) {
-      const s = setSnap.data() || {};
-      if (s.markup !== undefined) zidState.markup = Number(s.markup);
-      if (s.roundUpTo !== undefined) zidState.roundUpTo = Number(s.roundUpTo);
-      zidState.priceBaseMode = s.priceBaseMode === "modal" ? "modal" : "nominal";
-      zidState.kasirFilterMode = s.kasirFilterMode === "selected" ? "selected" : "all";
-      zidState.hiddenCodes = s.hiddenCodes && typeof s.hiddenCodes === "object" ? { ...s.hiddenCodes } : {};
-      zidState.selectedCodes = s.selectedCodes && typeof s.selectedCodes === "object" ? { ...s.selectedCodes } : {};
-      zidState.customNames = s.customNames && typeof s.customNames === "object" ? { ...s.customNames } : {};
-      if (s.customPrices && typeof s.customPrices === "object") {
-        zidState.customPrices = { ...s.customPrices };
-      }
+      menusChanged = applyZidStoreSettingsDoc(setSnap.data() || {});
+    } else {
+      menusChanged = applyZidStoreSettingsDoc({});
     }
   } catch (e) {
     console.warn("Gagal load katalog ZidStore:", e);
   } finally {
     zidState.loading = false;
   }
+  return menusChanged;
 }
 
 async function refreshZidStoreAkrabStockLive() {
@@ -15426,30 +15623,26 @@ async function refreshZidStoreAkrabStockLive() {
   } catch (e) {}
 }
 
-function renderZidStore() {
+function renderZidStore({ skipFetch = false } = {}) {
   if (!hasZidStoreAccess()) {
     toast("Anda tidak memiliki izin transaksi ZidStore dari Admin!");
     return go("home");
   }
 
-  loadPpobAndZidBalancesFromDb();
-  loadZidStoreCatalogFromDb().then(() => {
-    if (state.page === "zidstore") updateZidStoreList();
-    if (zidState.tab === "akrab") refreshZidStoreAkrabStockLive();
-  });
+  if (!skipFetch) {
+    loadPpobAndZidBalancesFromDb();
+    loadZidStoreCatalogFromDb().then((menusChanged) => {
+      if (state.page !== "zidstore") return;
+      if (menusChanged) return renderZidStore({ skipFetch: true });
+      updateZidStoreList();
+      if (zidState.tab === "akrab") refreshZidStoreAkrabStockLive();
+    });
+  }
 
-  const isPhoneDetectTab = zidState.tab === "pulsa" || zidState.tab === "data";
-  const detectedBrand = isPhoneDetectTab ? detectPhoneBrand(zidState.customerNo) : "";
-  const inputLabel = zidState.tab === "akrab"
-    ? "NOMOR HP XL / AXIS / LIVEON"
-    : (zidState.tab === "emoney"
-      ? `NOMOR HP AKUN ${esc((ZIDSTORE_EMONEY_BRANDS.find(m => m.key === zidState.brand)?.label || zidState.brand || "E-MONEY").toUpperCase())}`
-      : (zidState.tab === "digital" ? "ID AKUN / NOMOR TUJUAN" : "NOMOR HP PELANGGAN"));
-  const showInputCard = zidState.tab !== "emoney" || Boolean(zidState.brand);
-  const showSearchBox = zidState.tab === "data" || zidState.tab === "digital" || zidState.tab === "lainnya" || zidState.tab === "pulsa";
+  ensureValidZidStoreTab();
+  const visibleTabs = getVisibleZidStoreTabs();
 
-  page.innerHTML = `
-    <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+  const headerAndBalanceHtml = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;">
         <button class="btn" onclick="go('ppob_hub')" style="background:var(--bg,#f8fafc);border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-weight:700;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Kembali
@@ -15462,9 +15655,38 @@ function renderZidStore() {
 
       <div id="zidPageBalanceBar">${renderProviderBalanceBar("zidstore")}</div>
       ${renderPpobTxLockBanner()}
+  `;
 
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
-        ${ZIDSTORE_TABS.map(t => {
+  if (!visibleTabs.length) {
+    page.innerHTML = `
+      <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+        ${headerAndBalanceHtml}
+        <div class="card pad" style="text-align:center;color:var(--muted);padding:26px 16px;">
+          <div style="font-weight:800;font-size:14px;color:var(--text-main,#0f172a);">Menu ZidStore dinonaktifkan Admin</div>
+          <div style="font-size:11.5px;margin-top:5px;">Saat ini tidak ada kategori ZidStore yang diaktifkan untuk ditampilkan.</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const isPhoneDetectTab = zidState.tab === "pulsa" || zidState.tab === "data";
+  const detectedBrand = isPhoneDetectTab ? detectPhoneBrand(zidState.customerNo) : "";
+  const inputLabel = zidState.tab === "akrab"
+    ? "NOMOR HP XL / AXIS / LIVEON"
+    : (zidState.tab === "emoney"
+      ? `NOMOR HP AKUN ${esc((ZIDSTORE_EMONEY_BRANDS.find(m => m.key === zidState.brand)?.label || zidState.brand || "E-MONEY").toUpperCase())}`
+      : (zidState.tab === "digital" ? "ID AKUN / NOMOR TUJUAN" : "NOMOR HP PELANGGAN"));
+  const showInputCard = zidState.tab !== "emoney" || Boolean(zidState.brand);
+  const showSearchBox = zidState.tab === "data" || zidState.tab === "digital" || zidState.tab === "lainnya" || zidState.tab === "pulsa";
+  const tabCols = Math.min(visibleTabs.length, 3);
+
+  page.innerHTML = `
+    <div class="wrap ppob-wrap" style="padding-bottom:90px;">
+      ${headerAndBalanceHtml}
+
+      <div style="display:grid;grid-template-columns:repeat(${tabCols},1fr);gap:6px;margin-bottom:14px;">
+        ${visibleTabs.map(t => {
           const active = zidState.tab === t.key;
           return `
             <button type="button" class="btn ${active ? "primary" : ""}" style="${active ? "background:#4f46e5;color:#fff;border:none;" : "background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);color:var(--text-main,#0f172a);"}font-weight:800;border-radius:12px;padding:10px 4px;font-size:11px;min-height:42px;" onclick="switchZidStoreTab('${t.key}')">
@@ -15507,6 +15729,7 @@ function renderZidStore() {
 }
 
 function switchZidStoreTab(tabName) {
+  if (!getVisibleZidStoreTabs().some(t => t.key === tabName)) return;
   const prevTab = zidState.tab;
   zidState.tab = tabName;
   zidState.search = "";
@@ -15523,7 +15746,7 @@ function switchZidStoreTab(tabName) {
     if (prevTab === "emoney" || prevTab === "digital") zidState.customerNo = "";
     zidState.brand = detectPhoneBrand(zidState.customerNo) || "";
   }
-  renderZidStore();
+  renderZidStore({ skipFetch: true });
 }
 
 function selectZidStoreEmoneyBrand(brandKey) {
