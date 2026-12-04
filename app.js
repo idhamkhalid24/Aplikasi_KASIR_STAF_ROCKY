@@ -3171,6 +3171,7 @@ function ensureValidPpobTab() {
   if (!visible.length || visible.some(t => t.key === ppobState.tab)) return;
   const nextTab = visible[0].key;
   ppobState.tab = nextTab;
+  ppobState.search = "";
   if (nextTab === "pln") ppobState.brand = "PLN";
   else if (nextTab === "emoney") ppobState.brand = "";
   else ppobState.brand = detectPhoneBrand(ppobState.customerNo) || "";
@@ -13737,8 +13738,9 @@ const DEFAULT_PPOB_PRODUCTS = [
 
 let ppobState = {
   tab: "pulsa", // 'pulsa', 'data', 'pln', 'emoney'
-  brand: "TELKOMSEL",
+  brand: "",
   customerNo: "",
+  search: "",
   products: [...DEFAULT_PPOB_PRODUCTS],
   selectedProduct: null,
   loading: false,
@@ -14040,6 +14042,72 @@ function getPpobCategoryTab(p) {
   return "other";
 }
 
+function normalizeDigitalSearchTokens(query) {
+  return String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesStaffDigitalSearch(item, query, extraText = "") {
+  const tokens = normalizeDigitalSearchTokens(query);
+  if (!tokens.length) return true;
+  const haystack = [
+    extraText,
+    item?.name,
+    item?.sku,
+    item?.code,
+    item?.package_code,
+    item?.brand,
+    item?.sub_category,
+    item?.category,
+    item?.desc,
+    item?.description
+  ].map(v => String(v || "").toLowerCase()).join(" ");
+  return tokens.every(tok => haystack.includes(tok));
+}
+
+function matchesDetectedPhoneBrand(itemBrand, customerNo) {
+  const detected = detectPhoneBrand(customerNo);
+  if (!detected) return true;
+  const pb = String(itemBrand || "").toUpperCase().trim();
+  const prefix4 = String(customerNo || "").replace(/[^0-9]/g, "").slice(0, 4);
+  if (prefix4 === "0851" && (pb === "BY.U" || pb === "TELKOMSEL")) return true;
+  return pb === detected;
+}
+
+function matchesEmoneyBrand(item, activeBrand) {
+  const ab = String(activeBrand || "").toUpperCase().trim();
+  if (!ab) return true;
+  const pb = String(item?.brand || "").toUpperCase().trim();
+  const nm = String(item?.name || "").toUpperCase().trim();
+  if (ab === "GO PAY") return pb === "GO PAY" || pb === "GOPAY" || nm.includes("GOPAY") || nm.includes("GO-PAY");
+  if (ab === "SHOPEE PAY") return pb === "SHOPEE PAY" || pb === "SHOPEEPAY" || nm.includes("SHOPEE");
+  return pb === ab || nm.includes(ab);
+}
+
+function resolveEmoneyBrandMetaKey(brands, item) {
+  const pb = String(item?.brand || "").toUpperCase().trim();
+  const nm = String(item?.name || "").toUpperCase().trim();
+  const match = brands.find(m => {
+    const k = String(m.key || "").toUpperCase();
+    if (pb === k) return true;
+    if (k === "GO PAY" && (pb.includes("GOPAY") || nm.includes("GOPAY") || nm.includes("GO-PAY"))) return true;
+    if (k === "SHOPEE PAY" && (pb.includes("SHOPEE") || nm.includes("SHOPEE"))) return true;
+    return nm.includes(k);
+  });
+  return match ? match.key : "";
+}
+
+function renderStaffDigitalSearchBar({ inputId, clearBtnId, value, placeholder, onInputFn, onClearFn }) {
+  const hasVal = Boolean(String(value || "").trim());
+  return `
+    <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+      <input id="${inputId}" class="input" type="text" placeholder="${esc(placeholder)}" value="${esc(value || "")}" oninput="${onInputFn}(this.value)" style="width:100%;flex:1;min-width:0;box-sizing:border-box;min-height:44px;padding:10px 14px;font-size:13px;font-weight:700;border-radius:12px;">
+      <button id="${clearBtnId}" type="button" class="btn" onclick="${onClearFn}()" title="Hapus pencarian" style="background:#f1f5f9;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;display:${hasVal ? "inline-flex" : "none"};align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  `;
+}
+
 function renderDigitalHeaderHistoryBtn(accent = "#059669") {
   const cnt = todayTx().filter(t => isPpobTx(t) || isZidStoreTx(t)).length;
   return `<button type="button" class="btn" onclick="go('ppob_hub')" style="background:#fff;border:1.5px solid ${accent};color:${accent};border-radius:12px;padding:7px 11px;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">Riwayat${cnt ? ` (${cnt})` : ""}</button>`;
@@ -14146,6 +14214,16 @@ function renderPpob({ skipFetch = false } = {}) {
         </div>
       ` : ''}
 
+      <!-- Pencarian Produk PPOB -->
+      ${renderStaffDigitalSearchBar({
+        inputId: "ppobSearchInput",
+        clearBtnId: "btnPpobClearSearch",
+        value: ppobState.search,
+        placeholder: "Cari nama paket / operator / nominal / kode...",
+        onInputFn: "handlePpobSearchInput",
+        onClearFn: "clearPpobSearch"
+      })}
+
       <!-- List Produk -->
       <div id="ppobProductList" style="display:flex;flex-direction:column;gap:10px;">
         <div style="color:var(--muted);text-align:center;padding:24px 0;">Memuat produk...</div>
@@ -14156,10 +14234,11 @@ function renderPpob({ skipFetch = false } = {}) {
   updatePpobProductList();
 }
 
-function switchPpobTab(tabName) {
+function switchPpobTab(tabName, { keepSearch = false } = {}) {
   if (!getVisiblePpobTabs().some(t => t.key === tabName)) return;
   const prevTab = ppobState.tab;
   ppobState.tab = tabName;
+  if (!keepSearch) ppobState.search = "";
   if (tabName === "pln") {
     ppobState.brand = "PLN";
     if (prevTab !== "pln") ppobState.customerNo = "";
@@ -14171,6 +14250,25 @@ function switchPpobTab(tabName) {
     ppobState.brand = detectPhoneBrand(ppobState.customerNo) || "";
   }
   renderPpob({ skipFetch: true });
+}
+
+function switchPpobTabKeepSearch(tabName) {
+  switchPpobTab(tabName, { keepSearch: true });
+}
+
+function handlePpobSearchInput(val) {
+  ppobState.search = String(val || "");
+  updatePpobProductList();
+}
+
+function clearPpobSearch() {
+  ppobState.search = "";
+  const inputEl = document.getElementById("ppobSearchInput");
+  if (inputEl) {
+    inputEl.value = "";
+    inputEl.focus();
+  }
+  updatePpobProductList();
 }
 
 function handlePpobCustomerInput(val) {
@@ -14262,30 +14360,28 @@ function selectPpobBrand(brandName) {
   }
 }
 
-function getFilteredPpobProducts() {
-  let list = ppobState.products;
+function getFilteredPpobProducts({ ignoreCustomerBrand = false, tabOverride = null } = {}) {
+  const list = ppobState.products;
   if (!list || !list.length) return [];
 
-  const tab = ppobState.tab;
+  const tab = tabOverride || ppobState.tab;
+  const q = String(ppobState.search || "").trim();
 
   return list.filter(p => {
-    const pBrand = String(p.brand || "").toUpperCase().trim();
     const pCatTab = getPpobCategoryTab(p);
+    if (pCatTab !== tab) return false;
 
-    if (tab === "pulsa") {
-      const activeBrand = (detectPhoneBrand(ppobState.customerNo) || ppobState.brand || "").toUpperCase().trim();
-      return pCatTab === "pulsa" && (!activeBrand || pBrand === activeBrand);
-    } else if (tab === "data") {
-      const activeBrand = (detectPhoneBrand(ppobState.customerNo) || ppobState.brand || "").toUpperCase().trim();
-      return pCatTab === "data" && (!activeBrand || pBrand === activeBrand);
-    } else if (tab === "pln") {
-      return pCatTab === "pln";
+    if (tab === "pulsa" || tab === "data") {
+      if (!ignoreCustomerBrand && !matchesDetectedPhoneBrand(p.brand, ppobState.customerNo)) {
+        return false;
+      }
     } else if (tab === "emoney") {
       const activeBrand = String(ppobState.brand || "").toUpperCase().trim();
-      if (!activeBrand || String(ppobState.customerNo || "").length < 10) return false;
-      return pCatTab === "emoney" && pBrand === activeBrand;
+      if (!q && (!activeBrand || String(ppobState.customerNo || "").length < 10)) return false;
+      if (activeBrand && !matchesEmoneyBrand(p, activeBrand)) return false;
     }
-    return true;
+
+    return matchesStaffDigitalSearch(p, q);
   }).sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
 }
 
@@ -14293,12 +14389,16 @@ function updatePpobProductList() {
   const container = document.getElementById("ppobProductList");
   if (!container) return;
 
-  if (ppobState.tab === "emoney") {
+  const rawQ = String(ppobState.search || "").trim();
+  const clearSearchBtn = document.getElementById("btnPpobClearSearch");
+  if (clearSearchBtn) clearSearchBtn.style.display = rawQ ? "inline-flex" : "none";
+
+  if (ppobState.tab === "emoney" && !rawQ) {
     if (!ppobState.brand) {
       container.innerHTML = `
         <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
           <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Pilih E-Wallet terlebih dahulu</div>
-          <div style="font-size:11.5px;margin-top:4px;">Klik salah satu pilihan DANA, GoPay, OVO, atau ShopeePay di atas</div>
+          <div style="font-size:11.5px;margin-top:4px;">Klik salah satu pilihan DANA, GoPay, OVO, atau ShopeePay di atas, atau ketik di kolom pencarian untuk melihat paket dulu</div>
         </div>
       `;
       return;
@@ -14309,7 +14409,7 @@ function updatePpobProductList() {
       container.innerHTML = `
         <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
           <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Masukkan nomor HP akun ${esc(brandLabel)}</div>
-          <div style="font-size:11.5px;margin-top:4px;">Produk ${esc(brandLabel)} akan muncul setelah nomor minimal 10 digit (${digitLen}/10)</div>
+          <div style="font-size:11.5px;margin-top:4px;">Produk ${esc(brandLabel)} akan muncul setelah nomor minimal 10 digit (${digitLen}/10), atau ketik di kolom pencarian untuk cek harga dulu</div>
         </div>
       `;
       return;
@@ -14318,6 +14418,29 @@ function updatePpobProductList() {
 
   const items = getFilteredPpobProducts();
   if (!items.length) {
+    if (rawQ) {
+      const isPhoneTab = ppobState.tab === "pulsa" || ppobState.tab === "data";
+      const detected = isPhoneTab ? detectPhoneBrand(ppobState.customerNo) : "";
+      const allOperatorMatches = detected ? getFilteredPpobProducts({ ignoreCustomerBrand: true }) : [];
+      const otherTabs = getVisiblePpobTabs()
+        .filter(t => t.key !== ppobState.tab)
+        .map(t => ({
+          key: t.key,
+          label: t.label,
+          count: getFilteredPpobProducts({ ignoreCustomerBrand: true, tabOverride: t.key }).length
+        }))
+        .filter(t => t.count > 0);
+      container.innerHTML = `
+        <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
+          <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Tidak ada produk cocok untuk "${esc(rawQ)}"</div>
+          <div style="font-size:11.5px;margin-top:4px;">${detected ? `Pencarian sedang dibatasi ke operator <b>${esc(detected)}</b> sesuai nomor tujuan.` : "Coba kata kunci lain atau cek kategori lainnya."}</div>
+          ${allOperatorMatches.length ? `<div style="margin-top:10px;"><button type="button" class="btn" onclick="clearPpobCustomerInput()" style="background:#ecfdf5;border:1px solid #86efac;color:#059669;font-size:11.5px;font-weight:800;padding:7px 12px;border-radius:10px;">Lihat Semua Operator (${allOperatorMatches.length})</button></div>` : ""}
+          ${otherTabs.length ? `<div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;color:var(--muted);">Ada di menu lain:</span>${otherTabs.map(t => `<button type="button" class="btn" onclick="switchPpobTabKeepSearch('${t.key}')" style="background:#f8fafc;border:1px solid #cbd5e1;color:#059669;font-size:11px;font-weight:800;padding:5px 10px;border-radius:9px;">${esc(t.label)} (${t.count})</button>`).join("")}</div>` : ""}
+        </div>
+      `;
+      return;
+    }
+
     const noDataInCatalog = ppobState.tab === "data" && !(ppobState.products || []).some(p => getPpobCategoryTab(p) === "data");
     container.innerHTML = `
       <div class="card pad" style="text-align:center;color:var(--muted);padding:24px;">
@@ -14329,7 +14452,15 @@ function updatePpobProductList() {
     return;
   }
 
-  container.innerHTML = items.map(p => {
+  const limited = items.slice(0, 80);
+  const emoneyNeedNumHint = ppobState.tab === "emoney" && String(ppobState.customerNo || "").length < 10
+    ? " — isi nomor HP min. 10 digit untuk transaksi"
+    : "";
+  const banner = items.length > 80
+    ? `<div style="font-size:11px;color:#059669;font-weight:700;text-align:center;">Menampilkan 80 dari ${items.length} produk — ketik kata kunci atau nomor HP untuk mempersempit</div>`
+    : (rawQ ? `<div style="font-size:11px;color:#059669;font-weight:700;padding:0 2px;">Ditemukan ${items.length} produk${emoneyNeedNumHint}</div>` : "");
+
+  container.innerHTML = banner + limited.map(p => {
     const modalPrice = Number(p.price || 0);
     const sellPrice = getPpobSellPrice(p);
     const isAvailable = p.buyer_product_status === true && p.seller_product_status === true;
@@ -14727,8 +14858,21 @@ function confirmPpobOrder(sku) {
   if (!canTx()) return toast(txBlockedMessage());
   const product = ppobState.products.find(p => p.sku === sku);
   if (!product) return toast("Produk tidak ditemukan");
-  if (!ppobState.customerNo || ppobState.customerNo.length < 4) {
-    return toast("Nomor tujuan belum diisi dengan benar!");
+  const isEmoneyProd = getPpobCategoryTab(product) === "emoney";
+  const minLen = isEmoneyProd ? 10 : 4;
+  if (!ppobState.customerNo || ppobState.customerNo.length < minLen) {
+    if (isEmoneyProd && ppobState.tab === "emoney" && !ppobState.brand) {
+      const matchedBrand = resolveEmoneyBrandMetaKey(PPOB_EMONEY_BRANDS, product);
+      if (matchedBrand) {
+        ppobState.brand = matchedBrand;
+        renderPpob({ skipFetch: true });
+      }
+    }
+    setTimeout(() => {
+      const inputEl = document.getElementById("ppobCustomerInput");
+      if (inputEl) inputEl.focus();
+    }, 40);
+    return toast(isEmoneyProd ? "Masukkan nomor HP E-Wallet minimal 10 digit dulu!" : "Nomor tujuan belum diisi dengan benar!");
   }
 
   const sellPrice = getPpobSellPrice(product);
@@ -15167,6 +15311,10 @@ async function processPpobTransaction(sku, sellPrice, isTesting = false, payOpt 
 }
 
 window.switchPpobTab = switchPpobTab;
+window.switchPpobTabKeepSearch = switchPpobTabKeepSearch;
+window.handlePpobSearchInput = handlePpobSearchInput;
+window.clearPpobSearch = clearPpobSearch;
+window.updatePpobProductList = updatePpobProductList;
 window.handlePpobCustomerInput = handlePpobCustomerInput;
 window.clearPpobCustomerInput = clearPpobCustomerInput;
 window.selectPpobBrand = selectPpobBrand;
@@ -15678,7 +15826,6 @@ function renderZidStore({ skipFetch = false } = {}) {
       ? `NOMOR HP AKUN ${esc((ZIDSTORE_EMONEY_BRANDS.find(m => m.key === zidState.brand)?.label || zidState.brand || "E-MONEY").toUpperCase())}`
       : (zidState.tab === "digital" ? "ID AKUN / NOMOR TUJUAN" : "NOMOR HP PELANGGAN"));
   const showInputCard = zidState.tab !== "emoney" || Boolean(zidState.brand);
-  const showSearchBox = zidState.tab === "data" || zidState.tab === "digital" || zidState.tab === "lainnya" || zidState.tab === "pulsa";
   const tabCols = Math.min(visibleTabs.length, 3);
 
   page.innerHTML = `
@@ -15713,11 +15860,14 @@ function renderZidStore({ skipFetch = false } = {}) {
         </div>
       ` : ""}
 
-      ${showSearchBox ? `
-        <div style="margin-bottom:12px;">
-          <input id="zidSearchInput" class="input" type="text" placeholder="Cari paket / game / nominal..." value="${esc(zidState.search)}" oninput="zidState.search=this.value; updateZidStoreList();" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;font-size:13.5px;font-weight:700;border-radius:12px;">
-        </div>
-      ` : ""}
+      ${renderStaffDigitalSearchBar({
+        inputId: "zidSearchInput",
+        clearBtnId: "btnZidClearSearch",
+        value: zidState.search,
+        placeholder: "Cari nama paket / akrab / game / e-money / kode...",
+        onInputFn: "handleZidSearchInput",
+        onClearFn: "clearZidSearch"
+      })}
 
       <div id="zidProductList" style="display:flex;flex-direction:column;gap:10px;">
         <div style="color:var(--muted);text-align:center;padding:24px 0;">Memuat katalog ZidStore...</div>
@@ -15728,11 +15878,11 @@ function renderZidStore({ skipFetch = false } = {}) {
   updateZidStoreList();
 }
 
-function switchZidStoreTab(tabName) {
+function switchZidStoreTab(tabName, { keepSearch = false } = {}) {
   if (!getVisibleZidStoreTabs().some(t => t.key === tabName)) return;
   const prevTab = zidState.tab;
   zidState.tab = tabName;
-  zidState.search = "";
+  if (!keepSearch) zidState.search = "";
   if (tabName === "emoney") {
     zidState.brand = "";
     zidState.customerNo = "";
@@ -15747,6 +15897,25 @@ function switchZidStoreTab(tabName) {
     zidState.brand = detectPhoneBrand(zidState.customerNo) || "";
   }
   renderZidStore({ skipFetch: true });
+}
+
+function switchZidStoreTabKeepSearch(tabName) {
+  switchZidStoreTab(tabName, { keepSearch: true });
+}
+
+function handleZidSearchInput(val) {
+  zidState.search = String(val || "");
+  updateZidStoreList();
+}
+
+function clearZidSearch() {
+  zidState.search = "";
+  const inputEl = document.getElementById("zidSearchInput");
+  if (inputEl) {
+    inputEl.value = "";
+    inputEl.focus();
+  }
+  updateZidStoreList();
 }
 
 function selectZidStoreEmoneyBrand(brandKey) {
@@ -15796,19 +15965,14 @@ function clearZidCustomerInput() {
   updateZidStoreList();
 }
 
-function getFilteredZidStoreItems() {
-  const tab = zidState.tab;
-  const q = String(zidState.search || "").trim().toLowerCase();
+function getFilteredZidStoreItems({ ignoreCustomerBrand = false, tabOverride = null } = {}) {
+  const tab = tabOverride || zidState.tab;
+  const q = String(zidState.search || "").trim();
 
   if (tab === "akrab") {
     let list = (zidState.akrabPackages || []).filter(isZidStoreItemVisibleInKasir);
     if (q) {
-      list = list.filter(a =>
-        getZidStoreDisplayName(a).toLowerCase().includes(q) ||
-        String(a.name || "").toLowerCase().includes(q) ||
-        String(a.package_code || "").toLowerCase().includes(q) ||
-        String(a.description || "").toLowerCase().includes(q)
-      );
+      list = list.filter(a => matchesStaffDigitalSearch(a, q, getZidStoreDisplayName(a)));
     }
     return list.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0) || Number(a.price || 0) - Number(b.price || 0));
   }
@@ -15816,35 +15980,19 @@ function getFilteredZidStoreItems() {
   let list = (zidState.products || []).filter(p => getZidStoreCategoryTab(p) === tab && isZidStoreItemVisibleInKasir(p));
 
   if (tab === "pulsa" || tab === "data") {
-    const detected = detectPhoneBrand(zidState.customerNo);
-    const prefix4 = String(zidState.customerNo || "").replace(/[^0-9]/g, "").slice(0, 4);
-    if (detected) {
-      list = list.filter(p => {
-        const pb = String(p.brand || "").toUpperCase();
-        if (prefix4 === "0851" && (pb === "BY.U" || pb === "TELKOMSEL")) return true;
-        return pb === detected;
-      });
+    if (!ignoreCustomerBrand) {
+      list = list.filter(p => matchesDetectedPhoneBrand(p.brand, zidState.customerNo));
     }
   } else if (tab === "emoney") {
-    const activeBrand = String(zidState.brand || "").toUpperCase();
-    if (!activeBrand || String(zidState.customerNo || "").length < 10) return [];
-    list = list.filter(p => {
-      const pb = String(p.brand || "").toUpperCase();
-      const nm = String(p.name || "").toUpperCase();
-      if (activeBrand === "GO PAY") return pb === "GO PAY" || nm.includes("GOPAY") || nm.includes("GO-PAY");
-      if (activeBrand === "SHOPEE PAY") return pb === "SHOPEE PAY" || nm.includes("SHOPEE");
-      return pb === activeBrand || nm.includes(activeBrand);
-    });
+    const activeBrand = String(zidState.brand || "").toUpperCase().trim();
+    if (!q && (!activeBrand || String(zidState.customerNo || "").length < 10)) return [];
+    if (activeBrand) {
+      list = list.filter(p => matchesEmoneyBrand(p, activeBrand));
+    }
   }
 
   if (q) {
-    list = list.filter(p =>
-      getZidStoreDisplayName(p).toLowerCase().includes(q) ||
-      String(p.name || "").toLowerCase().includes(q) ||
-      String(p.code || "").toLowerCase().includes(q) ||
-      String(p.sub_category || "").toLowerCase().includes(q) ||
-      String(p.description || "").toLowerCase().includes(q)
-    );
+    list = list.filter(p => matchesStaffDigitalSearch(p, q, getZidStoreDisplayName(p)));
   }
 
   return list.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
@@ -15854,12 +16002,16 @@ function updateZidStoreList() {
   const container = document.getElementById("zidProductList");
   if (!container) return;
 
-  if (zidState.tab === "emoney") {
+  const rawQ = String(zidState.search || "").trim();
+  const clearSearchBtn = document.getElementById("btnZidClearSearch");
+  if (clearSearchBtn) clearSearchBtn.style.display = rawQ ? "inline-flex" : "none";
+
+  if (zidState.tab === "emoney" && !rawQ) {
     if (!zidState.brand) {
       container.innerHTML = `
         <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
           <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Pilih E-Wallet terlebih dahulu</div>
-          <div style="font-size:11.5px;margin-top:4px;">Klik salah satu pilihan E-Wallet di atas</div>
+          <div style="font-size:11.5px;margin-top:4px;">Klik salah satu pilihan E-Wallet di atas, atau ketik di kolom pencarian untuk melihat paket dulu</div>
         </div>`;
       return;
     }
@@ -15869,7 +16021,7 @@ function updateZidStoreList() {
       container.innerHTML = `
         <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
           <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Masukkan nomor HP akun ${esc(brandLabel)}</div>
-          <div style="font-size:11.5px;margin-top:4px;">Produk ${esc(brandLabel)} akan muncul setelah nomor minimal 10 digit (${len}/10)</div>
+          <div style="font-size:11.5px;margin-top:4px;">Produk ${esc(brandLabel)} akan muncul setelah nomor minimal 10 digit (${len}/10), atau ketik di kolom pencarian untuk cek harga dulu</div>
         </div>`;
       return;
     }
@@ -15877,6 +16029,28 @@ function updateZidStoreList() {
 
   const items = getFilteredZidStoreItems();
   if (!items.length) {
+    if (rawQ) {
+      const isPhoneTab = zidState.tab === "pulsa" || zidState.tab === "data";
+      const detected = isPhoneTab ? detectPhoneBrand(zidState.customerNo) : "";
+      const allOperatorMatches = detected ? getFilteredZidStoreItems({ ignoreCustomerBrand: true }) : [];
+      const otherTabs = getVisibleZidStoreTabs()
+        .filter(t => t.key !== zidState.tab)
+        .map(t => ({
+          key: t.key,
+          label: t.label,
+          count: getFilteredZidStoreItems({ ignoreCustomerBrand: true, tabOverride: t.key }).length
+        }))
+        .filter(t => t.count > 0);
+      container.innerHTML = `
+        <div class="card pad" style="text-align:center;color:var(--muted);padding:22px 16px;">
+          <div style="font-weight:800;font-size:13.5px;color:var(--text-main,#0f172a);">Tidak ada produk cocok untuk "${esc(rawQ)}"</div>
+          <div style="font-size:11.5px;margin-top:4px;">${detected ? `Pencarian sedang dibatasi ke operator <b>${esc(detected)}</b> sesuai nomor tujuan.` : "Coba kata kunci lain atau cek kategori lainnya."}</div>
+          ${allOperatorMatches.length ? `<div style="margin-top:10px;"><button type="button" class="btn" onclick="clearZidCustomerInput()" style="background:#eef2ff;border:1px solid #a5b4fc;color:#4f46e5;font-size:11.5px;font-weight:800;padding:7px 12px;border-radius:10px;">Lihat Semua Operator (${allOperatorMatches.length})</button></div>` : ""}
+          ${otherTabs.length ? `<div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;color:var(--muted);">Ada di menu lain:</span>${otherTabs.map(t => `<button type="button" class="btn" onclick="switchZidStoreTabKeepSearch('${t.key}')" style="background:#f8fafc;border:1px solid #cbd5e1;color:#4f46e5;font-size:11px;font-weight:800;padding:5px 10px;border-radius:9px;">${esc(t.label)} (${t.count})</button>`).join("")}</div>` : ""}
+        </div>`;
+      return;
+    }
+
     const emptyCatalog = zidState.tab === "akrab" ? !(zidState.akrabPackages || []).length : !(zidState.products || []).length;
     container.innerHTML = `
       <div class="card pad" style="text-align:center;color:var(--muted);padding:24px;">
@@ -15887,9 +16061,12 @@ function updateZidStoreList() {
   }
 
   const limited = items.slice(0, 80);
+  const emoneyNeedNumHint = zidState.tab === "emoney" && String(zidState.customerNo || "").length < 10
+    ? " — isi nomor HP min. 10 digit untuk transaksi"
+    : "";
   const moreBanner = items.length > 80
     ? `<div style="font-size:11px;color:#4f46e5;font-weight:700;text-align:center;">Menampilkan 80 dari ${items.length} produk — ketik nama paket atau nomor HP untuk mempersempit</div>`
-    : "";
+    : (rawQ ? `<div style="font-size:11px;color:#4f46e5;font-weight:700;padding:0 2px;">Ditemukan ${items.length} produk${emoneyNeedNumHint}</div>` : "");
 
   container.innerHTML = moreBanner + limited.map(item => {
     const isAkrab = zidState.tab === "akrab" || Boolean(item.package_code);
@@ -15929,11 +16106,28 @@ function confirmZidStoreOrder(code, kind = "ppob") {
   if (!item) return toast("Produk ZidStore tidak ditemukan");
 
   const target = String(zidState.customerNo || "").trim();
-  if (!target || target.length < 4) return toast("Nomor / ID tujuan belum diisi dengan benar!");
+  const focusZidCustomer = () => {
+    if (zidState.tab === "emoney" && !zidState.brand) {
+      const matchedBrand = resolveEmoneyBrandMetaKey(ZIDSTORE_EMONEY_BRANDS, item);
+      if (matchedBrand) {
+        zidState.brand = matchedBrand;
+        renderZidStore({ skipFetch: true });
+      }
+    }
+    setTimeout(() => {
+      const el = document.getElementById("zidCustomerInput");
+      if (el) el.focus();
+    }, 40);
+  };
+  if (!target || target.length < 4) {
+    focusZidCustomer();
+    return toast("Nomor / ID tujuan belum diisi dengan benar!");
+  }
 
   if (zidState.tab !== "digital") {
     const cleanPhone = target.replace(/[^0-9]/g, "");
     if (!(/^08\d{8,13}$/.test(cleanPhone) || /^62\d{8,13}$/.test(cleanPhone))) {
+      focusZidCustomer();
       return toast("Format nomor HP harus diawali 08 atau 62 (10–15 digit)!");
     }
   }
@@ -16501,6 +16695,9 @@ async function checkAllStaffPendingDigitalOrders(silent = false) {
 
 window.renderZidStore = renderZidStore;
 window.switchZidStoreTab = switchZidStoreTab;
+window.switchZidStoreTabKeepSearch = switchZidStoreTabKeepSearch;
+window.handleZidSearchInput = handleZidSearchInput;
+window.clearZidSearch = clearZidSearch;
 window.selectZidStoreEmoneyBrand = selectZidStoreEmoneyBrand;
 window.handleZidCustomerInput = handleZidCustomerInput;
 window.clearZidCustomerInput = clearZidCustomerInput;
