@@ -9935,7 +9935,7 @@ function home() {
     const choicesHtml = isQrisLocked
       ? `<div style="text-align:center;font-size:12px;font-weight:700;color:var(--text,#0f172a);background:var(--amber-light,#fef6e4);border:1.5px solid var(--amber-mid,#fddea0);border-radius:12px;padding:10px 12px;margin-bottom:10px;">Nominal & metode dikunci sesuai QRIS<br><b style="font-size:15px;color:var(--text,#0f172a)">Rp ${rp(lockedAmount)}</b> <span style="font-family:monospace;font-size:10.5px;color:var(--text,#0f172a)">(${esc(lockedOrderId)})</span></div>
          <div class="payment-simple-choices">
-           <button type="button" data-payment-choice="qris_transfer" class="payment-simple-btn payment-simple-qris" style="background:linear-gradient(135deg,#0284c7 0%,#0369a1 100%)!important;border-color:#0369a1!important;box-shadow:0 8px 22px rgba(2,132,199,.32)!important;" onpointerdown="confirmTxPayment('qris_transfer',this,event)" ontouchstart="confirmTxPayment('qris_transfer',this,event)" onclick="confirmTxPayment('qris_transfer',this,event)"><span>QRIS Barcode &bull; Rp ${rp(lockedAmount)}</span></button>
+           <button type="button" data-payment-choice="qris_transfer" class="payment-simple-btn payment-simple-qris" style="background:linear-gradient(135deg,#0284c7 0%,#0369a1 100%)!important;border-color:#0369a1!important;box-shadow:none!important;" onpointerdown="confirmTxPayment('qris_transfer',this,event)" ontouchstart="confirmTxPayment('qris_transfer',this,event)" onclick="confirmTxPayment('qris_transfer',this,event)"><span>QRIS Barcode &bull; Rp ${rp(lockedAmount)}</span></button>
          </div>`
       : `<div class="payment-simple-choices">
            <button type="button" data-payment-choice="cash" class="payment-simple-btn payment-simple-cash" onpointerdown="confirmTxPayment('cash',this,event)" ontouchstart="confirmTxPayment('cash',this,event)" onclick="confirmTxPayment('cash',this,event)"><span>Tunai</span></button>
@@ -10026,7 +10026,7 @@ function home() {
     const title = "Konfirmasi Mesin EDC";
     const body = `
       <div style="text-align:center;padding:12px 6px 8px;">
-        <div style="width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);color:#ea580c;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 4px 14px rgba(234,88,12,0.22);">
+        <div style="width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);color:#ea580c;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
           <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.3">
             <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
           </svg>
@@ -10051,7 +10051,7 @@ function home() {
       <button type="button" class="btn" onclick="cancelStaffEdcConfirm()" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:#fef2f2;border:1.5px solid #fecaca;color:#dc2626;cursor:pointer;-webkit-tap-highlight-color:transparent;">
         Belum
       </button>
-      <button type="button" class="btn primary" id="btnConfirmStaffEdc" onclick="confirmStaffEdc()" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:linear-gradient(135deg, #10b981 0%, #059669 100%);border:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(16,185,129,0.25);">
+      <button type="button" class="btn primary" id="btnConfirmStaffEdc" onclick="confirmStaffEdc()" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:linear-gradient(135deg, #10b981 0%, #059669 100%);border:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none;">
         Sudah
       </button>
     `;
@@ -13020,7 +13020,7 @@ function showFastCashierEdcConfirmModal(amount) {
   const title = "Konfirmasi Mesin EDC";
   const body = `
     <div style="text-align:center;padding:12px 6px 8px;">
-      <div style="width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);color:#ea580c;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 4px 14px rgba(234,88,12,0.22);">
+      <div style="width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);color:#ea580c;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
         <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.3">
           <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
         </svg>
@@ -13045,7 +13045,7 @@ function showFastCashierEdcConfirmModal(amount) {
     <button type="button" class="btn" onclick="cancelFastCashierEdc()" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:#fef2f2;border:1.5px solid #fecaca;color:#dc2626;cursor:pointer;-webkit-tap-highlight-color:transparent;">
       Belum
     </button>
-    <button type="button" class="btn primary" onclick="confirmFastCashierEdc(${amount})" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:linear-gradient(135deg, #10b981 0%, #059669 100%);border:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(16,185,129,0.25);">
+    <button type="button" class="btn primary" onclick="confirmFastCashierEdc(${amount})" style="height:48px;font-size:14px;font-weight:900;border-radius:14px;background:linear-gradient(135deg, #10b981 0%, #059669 100%);border:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none;">
       Sudah
     </button>
   `;

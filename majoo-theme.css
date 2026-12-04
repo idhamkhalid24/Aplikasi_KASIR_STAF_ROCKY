@@ -258,4 +258,4 @@ input[type="checkbox"]:focus {
 }
 
 /* Override Hilangkan Semua Shadow di Card & Tombol */
-.card, .stat, .item, .modal, .hero, .fab, .absen-fab, .ppob-fab, .nav, .top, .btn, .edc-bca-card, .card:hover, .stat:hover, .item:hover { box-shadow: none !important; }
+.card, .stat, .item, .modal, .modal.tx-modal, .modal.payment-picker-modal, .hero, .fab, .absen-fab, .ppob-fab, .nav, .top, .btn, .payment-simple-btn, .payment-simple-cash, .payment-simple-qris, .payment-simple-ico, .edc-bca-card, .card:hover, .stat:hover, .item:hover { box-shadow: none !important; }
