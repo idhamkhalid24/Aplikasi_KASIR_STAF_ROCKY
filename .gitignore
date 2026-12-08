@@ -1,0 +1,35 @@
+# Build & binary archives
+*.apk
+*.aab
+*.ipa
+*.zip
+*.tar.gz
+*.7z
+
+# Database dumps, SQL setup & notes
+*.sql
+*.sqlite
+*.db
+note.txt
+
+# Secrets, env, certificates
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*firebase-adminsdk*.json
+google-services.json
+
+# Local scratch & test scripts
+fix_*.js
+test_*.js
+tmp_*.js
+scratch/
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
