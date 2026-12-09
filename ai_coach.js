@@ -26,6 +26,7 @@ const staffAiState = {
   chatHistory: [],
   errorMsg: "",
   cardExpanded: false,
+  storeInfo: null,
 };
 
 function storageKeyForStaff(username) {
@@ -48,6 +49,7 @@ function loadStaffAiLocal(username) {
       staffAiState.enabled = false;
       staffAiState.chatHistory = [];
       staffAiState.autoOpenDoneDate = "";
+      staffAiState.storeInfo = null;
       return;
     }
     const p = JSON.parse(raw);
@@ -61,6 +63,7 @@ function loadStaffAiLocal(username) {
     staffAiState.provider = String(p.provider || "");
     staffAiState.model = String(p.model || "");
     staffAiState.chatHistory = Array.isArray(p.chatHistory) ? p.chatHistory.slice(-8) : [];
+    staffAiState.storeInfo = p.storeInfo && typeof p.storeInfo === "object" ? p.storeInfo : null;
   } catch {}
 }
 
@@ -79,6 +82,7 @@ function saveStaffAiLocal() {
         provider: staffAiState.provider,
         model: staffAiState.model,
         chatHistory: staffAiState.chatHistory.slice(-8),
+        storeInfo: staffAiState.storeInfo || null,
       })
     );
   } catch {}
@@ -383,6 +387,7 @@ async function fetchStaffAiStatus(force = false) {
     const data = await res.json().catch(() => null);
     if (res.ok && data?.ok) {
       const prevKnown = staffAiState.lastKnownEnabled;
+      const prevStore = JSON.stringify(staffAiState.storeInfo || null);
       staffAiState.enabled = Boolean(data.enabled);
       staffAiState.lastKnownEnabled = Boolean(data.enabled);
       staffAiState.ready = Boolean(data.ready);
@@ -391,9 +396,12 @@ async function fetchStaffAiStatus(force = false) {
       staffAiState.remainingManualToday = Number(data.remainingManualToday ?? 3);
       staffAiState.provider = String(data.provider || "");
       staffAiState.model = String(data.model || "");
+      if (data.storeInfo && typeof data.storeInfo === "object") {
+        staffAiState.storeInfo = data.storeInfo;
+      }
       staffAiState.statusLoadedAt = Date.now();
       saveStaffAiLocal();
-      if (prevKnown !== staffAiState.lastKnownEnabled) {
+      if (prevKnown !== staffAiState.lastKnownEnabled || prevStore !== JSON.stringify(staffAiState.storeInfo || null)) {
         staffCtx.render();
       }
     }
@@ -644,8 +652,67 @@ function staffAiCoachCard(compact = false) {
   </div>`;
 }
 
+function staffStoreInfoStrip() {
+  if (!staffCtx?.state?.user) return "";
+  const uname = staffCtx.key(staffCtx.state.user.username);
+  loadStaffAiLocal(uname);
+  const info = staffAiState.storeInfo;
+  if (!info || typeof info !== "object") return "";
+
+  const rows = [];
+  const hasBmkg = Boolean(info.bmkgKondisi);
+  const weatherLabel = info.bmkgKondisi || info.openMeteoKondisi || "";
+  const weatherTemp = info.bmkgSuhuC ?? info.openMeteoSuhuC;
+  if (weatherLabel) {
+    const srcTag = hasBmkg ? "BMKG" : "Cuaca";
+    rows.push(
+      `<div style="font-size:10px;font-weight:850;color:#ffffff;line-height:1.3">${staffCtx.esc(srcTag)}: ${staffCtx.esc(weatherLabel)}${weatherTemp != null ? ` ${weatherTemp}°C` : ""}</div>`
+    );
+    if (info.bmkgBesok) {
+      rows.push(
+        `<div style="font-size:9.2px;font-weight:700;color:rgba(255,255,255,.86);line-height:1.25">Besok: ${staffCtx.esc(info.bmkgBesok)}</div>`
+      );
+    }
+  }
+
+  let holidayText = "";
+  if (info.holidayToday) {
+    holidayText = `Libur: ${info.holidayToday.nama}`;
+  } else if (info.holidayTomorrow) {
+    holidayText = `Libur Besok: ${info.holidayTomorrow.nama}`;
+  } else if (info.holidayNext) {
+    const dt = String(info.holidayNext.tanggal || "");
+    const shortDt = dt.length >= 10 ? `${dt.slice(8, 10)}/${dt.slice(5, 7)}` : dt;
+    holidayText = `Libur ${shortDt}: ${info.holidayNext.nama}`;
+  }
+  if (holidayText) {
+    rows.push(
+      `<div style="font-size:9.5px;font-weight:850;color:#fef08a;line-height:1.3;margin-top:2px">${staffCtx.esc(holidayText)}</div>`
+    );
+  }
+
+  if (!rows.length) return "";
+  return `<div onclick="event.stopPropagation();showStaffStoreInfoDetail()" style="min-width:0;flex:1;text-align:right;position:relative;z-index:2;cursor:pointer">${rows.join("")}</div>`;
+}
+
 export function initStaffAiCoach(deps) {
   staffCtx = deps;
+
+  window.showStaffStoreInfoDetail = () => {
+    const info = staffAiState.storeInfo;
+    if (!info) return;
+    const lines = [];
+    if (info.bmkgKondisi || info.openMeteoKondisi) {
+      const src = info.bmkgKondisi ? "BMKG" : "Cuaca";
+      lines.push(`${src} (${info.wilayah || "Cicurug"}): ${info.bmkgKondisi || info.openMeteoKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}`);
+    }
+    if (info.bmkgBesok) lines.push(`Prakiraan Besok (BMKG): ${info.bmkgBesok}`);
+    if (info.bmkgGempa) lines.push(`Gempa Terkini (BMKG): ${info.bmkgGempa}`);
+    if (info.holidayToday) lines.push(`Libur Hari Ini: ${info.holidayToday.nama}`);
+    else if (info.holidayTomorrow) lines.push(`Libur Besok: ${info.holidayTomorrow.nama}`);
+    else if (info.holidayNext) lines.push(`Libur Terdekat (${info.holidayNext.tanggal}): ${info.holidayNext.nama}`);
+    if (lines.length) staffCtx.toast(lines.join(" | "));
+  };
 
   window.openStaffAiCoachModal = async () => {
     if (!staffCtx.state.user) return;
@@ -666,5 +733,5 @@ export function initStaffAiCoach(deps) {
   };
   window.maybeAutoRunStaffAiCoach = maybeAutoRunStaffAiCoach;
 
-  return { staffAiCoachCard, maybeAutoRunStaffAiCoach };
+  return { staffAiCoachCard, staffStoreInfoStrip, maybeAutoRunStaffAiCoach };
 }

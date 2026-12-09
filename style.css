@@ -3958,6 +3958,16 @@
   border-color:var(--amber-mid)!important;
   color:var(--amber)!important;
 }
+.top .top-remote{
+  background:#ccfbf1!important;
+  border-color:#5eead4!important;
+  color:#0f766e!important;
+}
+.top .top-irtv{
+  background:#e2e8f0!important;
+  border-color:#94a3b8!important;
+  color:#0f172a!important;
+}
 .top .top-logout{
   background:var(--red-light)!important;
   border-color:var(--red-mid)!important;
