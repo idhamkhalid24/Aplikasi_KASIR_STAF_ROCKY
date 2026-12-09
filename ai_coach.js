@@ -563,15 +563,15 @@ function buildStaffAiModalContent() {
     ${chatHtml}
 
     <div style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px">
-      <div style="font-size:11.5px;font-weight:800;color:#334155;margin-bottom:6px">Tanya AI Coach (khusus kinerja kamu):</div>
+      <div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:6px">Tanya Asisten Pribadi (khusus kinerja kamu):</div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
         ${quickTips
           .map((q) => `<button type="button" class="btn sm" ${staffAiState.analyzeBusy || !staffAiState.enabled ? "disabled" : ""} onclick="askQuickStaffAi('${staffCtx.esc(q)}')" style="font-size:10.5px;border-radius:999px;padding:4px 9px">${staffCtx.esc(q)}</button>`)
           .join("")}
       </div>
-      <div style="display:flex;gap:6px">
-        <input id="staffAiQuestionInput" class="input" style="flex:1;margin:0" placeholder="Tanya cara kejar target / naikkan penjualan..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitStaffAiQuestion();}">
-        <button type="button" class="btn primary" ${staffAiState.analyzeBusy || !staffAiState.enabled ? "disabled" : ""} onclick="submitStaffAiQuestion()">Kirim</button>
+      <div class="staff-ai-input-box">
+        <input id="staffAiQuestionInput" class="input" placeholder="Ketik pertanyaan ke AI di sini..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitStaffAiQuestion();}">
+        <button type="button" class="btn primary" style="min-height:44px;padding:0 16px;border-radius:11px;font-weight:800;flex-shrink:0" ${staffAiState.analyzeBusy || !staffAiState.enabled ? "disabled" : ""} onclick="submitStaffAiQuestion()">Kirim</button>
       </div>
     </div>
   </div>`;

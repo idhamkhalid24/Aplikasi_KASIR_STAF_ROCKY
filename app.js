@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { initStaffAiCoach } from "./ai_coach.js?v=20261209_08";
+import { initStaffAiCoach } from "./ai_coach.js?v=20261209_09";
 
 let staffAiCoachCard = () => "";
 
