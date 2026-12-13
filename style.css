@@ -4195,12 +4195,38 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
 /* ===== MODE RAMADHAN (MULTI-TRANSAKSI + QR SETORAN) ===== */
 .ramadhan-header-card {
   background: linear-gradient(135deg, #065f46 0%, #047857 100%) !important;
+  padding: 10px 16px 8px !important;
+}
+.ramadhan-header-card .edc-bca-label-row {
+  justify-content: flex-end;
+  margin-bottom: 2px;
+}
+.ramadhan-header-card .edc-bca-display {
+  font-size: 34px;
+  min-height: 42px;
+  padding-bottom: 6px;
+}
+.ramadhan-keypad .edc-bca-key {
+  height: 52px;
+  font-size: 22px;
+}
+.ramadhan-keypad .edc-bca-key-zeros {
+  font-size: 17px;
+}
+.edc-bca-key-tall-utility {
+  grid-row: span 2;
+  height: auto !important;
+  min-height: 105px;
+}
+@media(max-width:360px) {
+  .ramadhan-keypad .edc-bca-key { height: 48px; font-size: 20px; }
+  .edc-bca-key-tall-utility { min-height: 97px; }
 }
 .ramadhan-action-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 10px 12px 12px;
+  padding: 8px 10px 10px;
   background: var(--card, #ffffff);
   border-top: 1px solid #e2e8f0;
 }
@@ -4209,7 +4235,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   border-top-color: #1e293b;
 }
 .ramadhan-add-btn {
-  height: 46px;
+  height: 44px;
   border-radius: 12px;
   border: none;
   font-size: 13px;
@@ -4221,6 +4247,30 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   justify-content: center;
   gap: 6px;
   -webkit-tap-highlight-color: transparent;
+}
+.ramadhan-cloud-pill {
+  font-size: 10px;
+  font-weight: 850;
+  padding: 3px 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ramadhan-cloud-pill.is-syncing {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.ramadhan-cloud-pill.is-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
 }
 .ramadhan-add-btn:active { transform: scale(0.98); }
 .ramadhan-add-btn.cash {

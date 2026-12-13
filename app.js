@@ -12786,7 +12786,38 @@ try {
 let fastCashierNominal = 0;
 let fastCashierSubmitting = false;
 
+function isRamadhanAutoThousandsMode() {
+  return state.page === "ramadhan_cashier";
+}
+
 function fastCashierAddDigit(digit) {
+  if (isRamadhanAutoThousandsMode()) {
+    const cur = Math.max(0, Math.round(Number(fastCashierNominal || 0)));
+    let thousands = Math.floor(cur / 1000);
+    let rem = cur % 1000;
+    if (digit === "500") {
+      rem = rem === 500 ? 0 : 500;
+      fastCashierNominal = thousands * 1000 + rem;
+      updateFastCashierDisplay();
+      return;
+    }
+    let s = thousands > 0 ? String(thousands) : "";
+    if (digit === "000") {
+      if (s) s += "000";
+    } else if (digit === "00") {
+      if (s) s += "00";
+    } else {
+      const d = String(digit || "");
+      if (d === "0" && !s) return;
+      s += d;
+    }
+    if (s.length > 6) s = s.slice(0, 6);
+    thousands = Number(s) || 0;
+    fastCashierNominal = thousands * 1000 + rem;
+    updateFastCashierDisplay();
+    return;
+  }
+
   let s = String(fastCashierNominal || "");
   if (digit === "000") {
     if (s && s !== "0") s += "000";
@@ -12802,6 +12833,24 @@ function fastCashierAddDigit(digit) {
 }
 
 function fastCashierBackspace() {
+  if (isRamadhanAutoThousandsMode()) {
+    const cur = Math.max(0, Math.round(Number(fastCashierNominal || 0)));
+    const rem = cur % 1000;
+    let thousands = Math.floor(cur / 1000);
+    if (rem > 0) {
+      fastCashierNominal = thousands * 1000;
+    } else {
+      const s = thousands > 0 ? String(thousands) : "";
+      if (s.length <= 1) {
+        fastCashierNominal = 0;
+      } else {
+        fastCashierNominal = (Number(s.slice(0, -1)) || 0) * 1000;
+      }
+    }
+    updateFastCashierDisplay();
+    return;
+  }
+
   let s = String(fastCashierNominal || "");
   if (s.length <= 1) {
     fastCashierNominal = 0;
@@ -13368,7 +13417,32 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
   `;
 }
 
-function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr, okTitle, okLabel) {
+function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr, okTitle, okLabel, keypadMode = "fast") {
+  if (keypadMode === "ramadhan") {
+    return `
+        <div class="edc-bca-keypad ramadhan-keypad">
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(9)">9</button>
+          <button type="button" class="edc-bca-key edc-bca-key-back edc-bca-key-tall-utility" onclick="fastCashierBackspace()" aria-label="Hapus 1 angka" title="Hapus 1 angka">
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+          </button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(4)">4</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(5)">5</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(6)">6</button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
+          <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear edc-bca-key-tall-utility" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
+
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(0)">0</button>
+          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('00')">00</button>
+          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('500')" title="Tambah atau hapus Rp 500">+500</button>
+        </div>
+  `;
+  }
   return `
         <div class="edc-bca-keypad">
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
@@ -13451,6 +13525,10 @@ function renderFastCashier() {
 // ==========================================
 let ramadhanDepositBusy = false;
 let ramadhanQrPollTimer = null;
+let ramadhanDraftSyncTimer = null;
+let ramadhanDraftStatus = "idle"; // idle | syncing | synced | offline
+let ramadhanDraftLastFetchAtMs = 0;
+let ramadhanDraftDirty = false;
 
 function ramadhanQueueKey(username = state.user?.username) {
   return "rocky_ramadhan_queue_v1_" + key(username || "staff");
@@ -13468,13 +13546,14 @@ function readRamadhanQueue() {
         items,
         activeQr: raw.activeQr && raw.activeQr.qrCode ? raw.activeQr : null,
         replaceDepositId: String(raw.replaceDepositId || ""),
+        updatedAtMs: Number(raw.updatedAtMs || 0),
       };
     }
   } catch {}
-  return { dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" };
+  return { dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: 0 };
 }
 
-function writeRamadhanQueue(nextQueue) {
+function writeRamadhanQueue(nextQueue, skipCloudMark = false) {
   try {
     const items = Array.isArray(nextQueue?.items) ? nextQueue.items : [];
     const payload = {
@@ -13482,11 +13561,172 @@ function writeRamadhanQueue(nextQueue) {
       items,
       activeQr: nextQueue?.activeQr || null,
       replaceDepositId: String(nextQueue?.replaceDepositId || ""),
+      updatedAtMs: Number(nextQueue?.updatedAtMs || Date.now()),
     };
     localStorage.setItem(ramadhanQueueKey(), JSON.stringify(payload));
+    if (!skipCloudMark) {
+      ramadhanDraftDirty = true;
+    }
     return payload;
   } catch {
     return nextQueue;
+  }
+}
+
+function updateRamadhanCloudBadgeDom() {
+  const el = $("ramadhanCloudStatusPill");
+  if (!el) return;
+  el.classList.remove("is-syncing", "is-warn");
+  if (ramadhanDraftStatus === "syncing") {
+    el.classList.add("is-syncing");
+    el.textContent = "⏳ Mencadangkan...";
+  } else if (ramadhanDraftStatus === "offline") {
+    el.classList.add("is-warn");
+    el.textContent = "⚠ Backup Lokal HP";
+  } else {
+    el.textContent = "☁ Backup Aman";
+  }
+}
+
+async function flushRamadhanDraftToCloud(keepalive = false) {
+  if (!hasRamadhanAccess() || !getStaffSessionToken()) return;
+  if (ramadhanDraftSyncTimer) {
+    clearTimeout(ramadhanDraftSyncTimer);
+    ramadhanDraftSyncTimer = null;
+  }
+  const q = readRamadhanQueue();
+  ramadhanDraftDirty = false;
+  ramadhanDraftStatus = "syncing";
+  updateRamadhanCloudBadgeDom();
+  try {
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-draft-sync`, {
+      method: "POST",
+      keepalive: Boolean(keepalive),
+      headers: staffAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        dateKey: q.dateKey,
+        items: q.items,
+        activeQr: q.activeQr,
+        replaceDepositId: q.replaceDepositId,
+        updatedAtMs: q.updatedAtMs || Date.now(),
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.ok) {
+      if (data.staleRejected && data.draft) {
+        writeRamadhanQueue(data.draft, true);
+        if (state.page === "ramadhan_cashier") render();
+      }
+      ramadhanDraftStatus = "synced";
+      updateRamadhanCloudBadgeDom();
+      return { ok: true, status: res.status };
+    }
+    ramadhanDraftStatus = "offline";
+    ramadhanDraftDirty = true;
+    updateRamadhanCloudBadgeDom();
+    return { ok: false, status: res.status, error: data?.error || `HTTP ${res.status}` };
+  } catch (err) {
+    ramadhanDraftStatus = "offline";
+    ramadhanDraftDirty = true;
+    updateRamadhanCloudBadgeDom();
+    return { ok: false, status: 0, error: err?.message || "Koneksi terputus" };
+  }
+}
+
+async function manualSyncRamadhanDraft() {
+  if (!hasRamadhanAccess()) return;
+  const q = readRamadhanQueue();
+  if (q.items.length > 0) {
+    const res = await flushRamadhanDraftToCloud(false);
+    if (res?.ok) {
+      toast("☁ Antrean aman & tersimpan di server!");
+    } else if (res?.status === 404) {
+      toast("Server Edge Function perlu di-redeploy dulu (/ramadhan-draft-sync)", true);
+    } else {
+      toast(`Belum terhubung ke cloud (${res?.error || "offline"})`, true);
+    }
+    return;
+  }
+  ramadhanDraftStatus = "syncing";
+  updateRamadhanCloudBadgeDom();
+  const pullRes = await syncRamadhanDraftFromCloud(true);
+  if (pullRes?.restoredCount > 0) return;
+  if (pullRes?.ok) {
+    toast("✓ Terhubung ke cloud · Belum ada antrean yang perlu dipulihkan");
+  } else if (pullRes?.status === 404) {
+    toast("Server Edge Function perlu di-redeploy dulu (/ramadhan-draft-get)", true);
+  } else {
+    toast(`Gagal cek backup cloud (${pullRes?.error || "offline"})`, true);
+  }
+}
+
+function scheduleRamadhanDraftSync(immediate = false, keepalive = false) {
+  if (!hasRamadhanAccess()) return;
+  if (ramadhanDraftSyncTimer) {
+    clearTimeout(ramadhanDraftSyncTimer);
+    ramadhanDraftSyncTimer = null;
+  }
+  if (immediate) {
+    flushRamadhanDraftToCloud(keepalive).catch(() => {});
+    return;
+  }
+  ramadhanDraftStatus = "syncing";
+  updateRamadhanCloudBadgeDom();
+  ramadhanDraftSyncTimer = setTimeout(() => {
+    ramadhanDraftSyncTimer = null;
+    flushRamadhanDraftToCloud(false).catch(() => {});
+  }, 3000);
+}
+
+async function syncRamadhanDraftFromCloud(force = false) {
+  if (!hasRamadhanAccess() || !getStaffSessionToken()) return { ok: false };
+  if (!force && (ramadhanDraftDirty || ramadhanDraftSyncTimer)) return { ok: false };
+  const now = Date.now();
+  if (!force && now - ramadhanDraftLastFetchAtMs < 25000) return { ok: false };
+  ramadhanDraftLastFetchAtMs = now;
+  try {
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-draft-get`, {
+      headers: staffAuthHeaders(),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      ramadhanDraftStatus = "offline";
+      updateRamadhanCloudBadgeDom();
+      return { ok: false, status: res.status, error: data?.error || `HTTP ${res.status}` };
+    }
+    if (!data.draft) {
+      ramadhanDraftStatus = "synced";
+      updateRamadhanCloudBadgeDom();
+      return { ok: true, restoredCount: 0 };
+    }
+    const srv = data.draft;
+    const loc = readRamadhanQueue();
+    const srvItems = Array.isArray(srv.items) ? srv.items : [];
+    const srvTs = Number(srv.updatedAtMs || 0);
+    const srvSettledTs = Number(srv.lastSettledAtMs || 0);
+    const locTs = Number(loc.updatedAtMs || 0);
+
+    if (srvSettledTs > 0 && loc.items.length > 0 && locTs < srvSettledTs && srvItems.length === 0) {
+      writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: srvSettledTs }, true);
+      ramadhanDraftStatus = "synced";
+      if (state.page === "ramadhan_cashier") render();
+      return { ok: true, restoredCount: 0 };
+    }
+    if (srvItems.length > 0 && (loc.items.length === 0 || srvTs > locTs)) {
+      writeRamadhanQueue(srv, true);
+      ramadhanDraftStatus = "synced";
+      toast(`☁ Pulihkan ${srvItems.length} transaksi belum disetor`);
+      if (state.page === "ramadhan_cashier") render();
+      return { ok: true, restoredCount: srvItems.length };
+    } else {
+      ramadhanDraftStatus = "synced";
+      updateRamadhanCloudBadgeDom();
+      return { ok: true, restoredCount: 0 };
+    }
+  } catch (err) {
+    ramadhanDraftStatus = "offline";
+    updateRamadhanCloudBadgeDom();
+    return { ok: false, status: 0, error: err?.message || "Koneksi terputus" };
   }
 }
 
@@ -13510,6 +13750,7 @@ function ramadhanMarkQueueModified(q) {
     q.replaceDepositId = q.activeQr.depositId;
     q.activeQr = null;
   }
+  q.updatedAtMs = Date.now();
   return writeRamadhanQueue(q);
 }
 
@@ -13541,6 +13782,7 @@ function ramadhanAddItem(method = "cash") {
   updateFastCashierDisplay();
   toast(`+ Rp ${rp(amount)} (${nextMethod === "edc" ? "EDC" : "Tunai"}) masuk antrean`);
   render();
+  scheduleRamadhanDraftSync(false);
 }
 
 function ramadhanToggleItemMethod(itemId) {
@@ -13553,6 +13795,7 @@ function ramadhanToggleItemMethod(itemId) {
   };
   ramadhanMarkQueueModified(q);
   render();
+  scheduleRamadhanDraftSync(false);
 }
 
 function ramadhanRemoveItem(itemId) {
@@ -13560,6 +13803,7 @@ function ramadhanRemoveItem(itemId) {
   q.items = q.items.filter((x) => String(x.id) !== String(itemId));
   ramadhanMarkQueueModified(q);
   render();
+  scheduleRamadhanDraftSync(false);
 }
 
 function ramadhanClearQueue() {
@@ -13569,9 +13813,10 @@ function ramadhanClearQueue() {
   if (q.activeQr?.depositId) {
     cancelRamadhanQrOnServer(q.activeQr.depositId).catch(() => {});
   }
-  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" });
+  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: Date.now() });
   toast("Antrean setoran dikosongkan");
   render();
+  scheduleRamadhanDraftSync(true);
 }
 
 function stopRamadhanQrPolling() {
@@ -13598,7 +13843,13 @@ function handleRamadhanDepositSettled(depositId, quietReload = false) {
   }
   const doneAmount = Number(q.activeQr?.grandTotal || 0);
   stopRamadhanQrPolling();
-  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" });
+  if (ramadhanDraftSyncTimer) {
+    clearTimeout(ramadhanDraftSyncTimer);
+    ramadhanDraftSyncTimer = null;
+  }
+  ramadhanDraftDirty = false;
+  ramadhanDraftStatus = "synced";
+  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: Date.now() }, true);
   try {
     const hasOpenQrModal = Boolean($("ramadhanQrModalBox"));
     if (hasOpenQrModal) closeModal(true);
@@ -13761,7 +14012,9 @@ async function generateRamadhanDepositQr() {
     }
     q.activeQr = data.deposit;
     q.replaceDepositId = "";
+    q.updatedAtMs = Date.now();
     writeRamadhanQueue(q);
+    scheduleRamadhanDraftSync(true);
     showLoad(false);
     render();
     openRamadhanQrModal(data.deposit);
@@ -13782,6 +14035,7 @@ function renderRamadhanCashier() {
   if (!isAttendanceFreeUser() && !todayAtt()) {
     return renderStaffAttendancePrompt();
   }
+  syncRamadhanDraftFromCloud(false).catch(() => {});
   const meta = buildStaffQuickDashboardMeta();
   const q = summarizeRamadhanQueue();
   const rowsReversed = [...q.items].map((it, i) => ({ ...it, numIdx: i + 1 })).reverse();
@@ -13826,14 +14080,13 @@ function renderRamadhanCashier() {
       <div class="edc-bca-card">
         <div class="edc-bca-header ramadhan-header-card">
           <div class="edc-bca-label-row">
-            <span class="edc-bca-label">🌙 Mode Ramadhan · Multi-Trx</span>
             <span class="edc-bca-chip">${esc(meta.staffName)}</span>
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
             ${meta.displayVal}
           </div>
         </div>
-        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "ramadhanAddItem('cash')", "Tambah Tunai ke Antrean", "+ TUNAI")}
+        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "ramadhanAddItem('cash')", "Tambah Tunai ke Antrean", "+ TUNAI", "ramadhan")}
         <div class="ramadhan-action-split">
           <button type="button" class="ramadhan-add-btn cash" onclick="ramadhanAddItem('cash')">
             <span>+ TUNAI</span>
@@ -13845,10 +14098,11 @@ function renderRamadhanCashier() {
       </div>
 
       <div class="ramadhan-deposit-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span style="font-size:12px;font-weight:950;color:#065f46;text-transform:uppercase;letter-spacing:0.4px;">Kolom Setoran</span>
             <span style="background:#d1fae5;color:#047857;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;">${q.itemCount} trx</span>
+            <button type="button" id="ramadhanCloudStatusPill" onclick="manualSyncRamadhanDraft()" title="Ketuk untuk backup atau pulihkan antrean dari cloud" class="ramadhan-cloud-pill${ramadhanDraftStatus === "syncing" ? " is-syncing" : (ramadhanDraftStatus === "offline" ? " is-warn" : "")}">${ramadhanDraftStatus === "syncing" ? "⏳ Mencadangkan..." : (ramadhanDraftStatus === "offline" ? "⚠ Backup Lokal HP" : "☁ Backup Aman")}</button>
           </div>
           ${q.itemCount > 0 ? `<button type="button" onclick="ramadhanClearQueue()" style="background:none;border:none;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer;">Kosongkan</button>` : ""}
         </div>
@@ -13901,6 +14155,7 @@ window.openRamadhanQrModal = openRamadhanQrModal;
 window.cancelRamadhanQrAndResume = cancelRamadhanQrAndResume;
 window.checkRamadhanDepositStatusOnce = checkRamadhanDepositStatusOnce;
 window.reopenActiveRamadhanQr = reopenActiveRamadhanQr;
+window.manualSyncRamadhanDraft = manualSyncRamadhanDraft;
 
 // Support physical keyboard / bluetooth keypad
 window.addEventListener("keydown", (e) => {
@@ -13913,8 +14168,8 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
     fastCashierClear();
   } else if (e.key === "Enter") {
-    if (hasRamadhanAccess()) ramadhanAddItem("cash");
-    else openFastCashierPaymentModal();
+    if (state.page === "ramadhan_cashier") ramadhanAddItem("cash");
+    else if (!hasRamadhanAccess()) openFastCashierPaymentModal();
   }
 });
 
@@ -13923,7 +14178,21 @@ window.addEventListener("pageshow", () => {
   try {
     fastCashierNominal = 0;
     if (typeof updateFastCashierDisplay === "function") updateFastCashierDisplay();
+    if (hasRamadhanAccess()) syncRamadhanDraftFromCloud(true).catch(() => {});
   } catch (_) {}
+});
+
+window.addEventListener("pagehide", () => {
+  if (ramadhanDraftDirty && hasRamadhanAccess()) {
+    scheduleRamadhanDraftSync(true, true);
+  }
+});
+
+window.addEventListener("online", () => {
+  if (hasRamadhanAccess()) {
+    if (ramadhanDraftDirty) scheduleRamadhanDraftSync(true, false);
+    else syncRamadhanDraftFromCloud(true).catch(() => {});
+  }
 });
 
 document.addEventListener("visibilitychange", () => {
@@ -13931,7 +14200,12 @@ document.addEventListener("visibilitychange", () => {
     try {
       fastCashierNominal = 0;
       if (typeof updateFastCashierDisplay === "function") updateFastCashierDisplay();
+      if (ramadhanDraftDirty && hasRamadhanAccess()) {
+        scheduleRamadhanDraftSync(true, true);
+      }
     } catch (_) {}
+  } else if (hasRamadhanAccess()) {
+    syncRamadhanDraftFromCloud(false).catch(() => {});
   }
 });
 
