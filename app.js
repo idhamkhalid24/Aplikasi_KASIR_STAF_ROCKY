@@ -1,7 +1,78 @@
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { initStaffAiCoach } from "./ai_coach.js?v=20261209_16";
 
-let staffAiCoachCard = () => "", staffStoreInfoStrip = () => "";
+const ROCKY_STORE_INFO_CACHE_KEY = "rocky_staff_store_info_v1";
+const staffStoreInfoState = { loadedAt: 0, busy: false, info: null };
+try {
+  const savedStore = JSON.parse(localStorage.getItem(ROCKY_STORE_INFO_CACHE_KEY) || "null");
+  if (savedStore && typeof savedStore === "object") staffStoreInfoState.info = savedStore;
+} catch {}
+
+async function refreshStaffStoreInfo(force = false) {
+  if (staffStoreInfoState.busy) return;
+  if (!force && staffStoreInfoState.loadedAt && Date.now() - staffStoreInfoState.loadedAt < 15 * 60 * 1000) return;
+  staffStoreInfoState.busy = true;
+  try {
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/store-info`);
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.ok && data.storeInfo) {
+      const prev = JSON.stringify(staffStoreInfoState.info || null);
+      staffStoreInfoState.info = data.storeInfo;
+      staffStoreInfoState.loadedAt = Date.now();
+      try { localStorage.setItem(ROCKY_STORE_INFO_CACHE_KEY, JSON.stringify(data.storeInfo)); } catch {}
+      if (prev !== JSON.stringify(data.storeInfo)) render();
+    }
+  } catch {
+  } finally {
+    staffStoreInfoState.busy = false;
+  }
+}
+
+function showStaffStoreInfoDetail() {
+  const info = staffStoreInfoState.info;
+  if (!info) return;
+  const lines = [];
+  if (info.bmkgKondisi) {
+    lines.push(`BMKG (${info.wilayah || "Cicurug"}): ${info.bmkgKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}`);
+  }
+  if (info.bmkgBesok) lines.push(`Prakiraan Besok (BMKG): ${info.bmkgBesok}`);
+  if (info.bmkgGempa) lines.push(`Gempa Terkini (BMKG): ${info.bmkgGempa}`);
+  if (info.holidayToday) lines.push(`Libur Hari Ini: ${info.holidayToday.nama}`);
+  else if (info.holidayTomorrow) lines.push(`Libur Besok: ${info.holidayTomorrow.nama}`);
+  else if (info.holidayNext) lines.push(`Libur Terdekat (${info.holidayNext.tanggal}): ${info.holidayNext.nama}`);
+  if (lines.length) toast(lines.join(" | "));
+}
+window.showStaffStoreInfoDetail = showStaffStoreInfoDetail;
+
+function staffStoreInfoStrip() {
+  const info = staffStoreInfoState.info;
+  if (!info || typeof info !== "object") return "";
+  const rows = [];
+  if (info.bmkgKondisi) {
+    rows.push(
+      `<div style="font-size:10px;font-weight:850;color:#ffffff;line-height:1.3">BMKG: ${esc(info.bmkgKondisi)}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}</div>`
+    );
+    if (info.bmkgBesok) {
+      rows.push(
+        `<div style="font-size:9.2px;font-weight:700;color:rgba(255,255,255,.86);line-height:1.25">Besok: ${esc(info.bmkgBesok)}</div>`
+      );
+    }
+  }
+  let holidayText = "";
+  if (info.holidayToday) holidayText = `Libur: ${info.holidayToday.nama}`;
+  else if (info.holidayTomorrow) holidayText = `Libur Besok: ${info.holidayTomorrow.nama}`;
+  else if (info.holidayNext) {
+    const dt = String(info.holidayNext.tanggal || "");
+    const shortDt = dt.length >= 10 ? `${dt.slice(8, 10)}/${dt.slice(5, 7)}` : dt;
+    holidayText = `Libur ${shortDt}: ${info.holidayNext.nama}`;
+  }
+  if (holidayText) {
+    rows.push(
+      `<div style="font-size:9.5px;font-weight:850;color:#fef08a;line-height:1.3;margin-top:2px">${esc(holidayText)}</div>`
+    );
+  }
+  if (!rows.length) return "";
+  return `<div onclick="event.stopPropagation();showStaffStoreInfoDetail()" style="min-width:0;flex:1;text-align:right;position:relative;z-index:2;cursor:pointer">${rows.join("")}</div>`;
+}
 
 // === SUPABASE MIGRATION CONFIG ===
 // Disamakan dengan Server Pusat. Jangan taruh service_role / sb_secret di frontend.
@@ -4385,9 +4456,7 @@ async function loadStaffData(opts = {}) {
   syncPendingStaffQrisFromServer().catch(() => {});
   flushExpiredPendingStaffQris().catch(() => {});
   startStaffRealtime();
-  if (typeof window.maybeAutoRunStaffAiCoach === "function") {
-    setTimeout(() => window.maybeAutoRunStaffAiCoach(), 1500);
-  }
+  setTimeout(() => refreshStaffStoreInfo(false), 600);
 
   // FASE 2 (background, TIDAK menahan tampilan): nyusul ambil data "legacy" /
   // tanpa filter tanggal, buat nangkep dokumen lama yang dateKey/monthKey-nya
@@ -8224,7 +8293,7 @@ function home() {
       todayBonus = todayTxBonus + manualToday;
     const syncBtnDaily = `<button class="refresh-icon-btn sync-header-btn" aria-label="Sync data" title="Tahan untuk Pusat Sinkronisasi" style="position:absolute!important; top:16px!important; right:16px!important; z-index:10; background:rgba(255,255,255,0.2); border-color:rgba(255,255,255,0.4); color:#fff;"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring" style="border-color:#fff"></span></button>`;
     const manualCard = "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative">${syncBtnDaily}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-right:42px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${prayerStatCard("daily")}${manualCard}${staffAiCoachCard(false)}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative">${syncBtnDaily}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-right:42px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${prayerStatCard("daily")}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8236,7 +8305,7 @@ function home() {
     takenBonus = bonusWithdrawn(),
     sisaBonus = remainingBonus();
   const { cashFisik } = getTodayCashFisik();
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div>${prayerStatCard()} --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div><button class="refresh-icon-btn sync-header-btn" aria-label="Sync data" title="Tahan untuk Pusat Sinkronisasi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring"></span></button></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffAiCoachCard(false)}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div>${prayerStatCard()} --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div><button class="refresh-icon-btn sync-header-btn" aria-label="Sync data" title="Tahan untuk Pusat Sinkronisasi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring"></span></button></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -13705,9 +13774,6 @@ function renderFastCashier() {
       <!-- Remote Display Samsung (jika diizinkan Admin) -->
       ${samdexRemoteCard() ? `<div style="margin-top:10px;">${samdexRemoteCard()}</div>` : ''}
 
-      <!-- AI Coach Pribadi Staff -->
-      ${staffAiCoachCard(true)}
-
       <!-- Catatan Markas (Pesan Penting) -->
       ${staffDailyNoteCard()}
     </div>
@@ -17076,41 +17142,5 @@ window.switchDigitalPayToCash = switchDigitalPayToCash;
 window.confirmDigitalEdcPaid = confirmDigitalEdcPaid;
 window.cancelDigitalEdcPaid = cancelDigitalEdcPaid;
 window.updateZidStoreList = updateZidStoreList;
-
-({ staffAiCoachCard, staffStoreInfoStrip } = initStaffAiCoach({
-  ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL,
-  getStaffSessionToken,
-  state,
-  todayKey,
-  yesterdayKey,
-  monthKey,
-  liveTx,
-  todayTx,
-  monthTx,
-  todayTotal,
-  monthTotal,
-  todayAtt,
-  attDate,
-  monthAttendDays,
-  totalBonus,
-  bonusWithdrawn,
-  remainingBonus,
-  isDaily,
-  isDigitalTxUnsettled,
-  settledTxAmount,
-  txBonusSum,
-  manualBonusToday,
-  deleted,
-  recordMatchesCurrentAccount,
-  txDate,
-  ms,
-  timeID,
-  key,
-  rp,
-  esc,
-  toast,
-  modal,
-  render: () => render(),
-}));
 
 
