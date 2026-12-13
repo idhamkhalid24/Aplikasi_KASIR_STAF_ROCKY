@@ -10965,6 +10965,12 @@ function home() {
   function go(p, opts = {}) {
     p = p === "leave" ? "unlock" : p;
     p = p === "history" || p === "unlock" || p === "fast_cashier" || p === "ramadhan_cashier" || p === "ppob_hub" || p === "ppob" || p === "zidstore" ? p : "home";
+    if (p === "home" && typeof getStaffHomePageName === "function") {
+      p = getStaffHomePageName();
+    }
+    if (p === "fast_cashier" && typeof hasRamadhanAccess === "function" && hasRamadhanAccess()) {
+      p = "ramadhan_cashier";
+    }
     if (p === "ramadhan_cashier" && !hasRamadhanAccess()) {
       toast("Mode Ramadhan khusus untuk user Mode Staff.");
       p = typeof getStaffHomePageName === "function" ? getStaffHomePageName() : "home";
@@ -12866,12 +12872,17 @@ let fastCashierNominal = 0;
 let fastCashierSubmitting = false;
 
 function isRamadhanAutoThousandsMode() {
-  return state.page === "ramadhan_cashier";
+  if (state.page === "ramadhan_cashier") return true;
+  if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess()) {
+    return !["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page);
+  }
+  return false;
 }
 
 function fastCashierAddDigit(digit) {
   if (isRamadhanAutoThousandsMode()) {
-    const cur = Math.max(0, Math.round(Number(fastCashierNominal || 0)));
+    const rawNom = Number(fastCashierNominal);
+    const cur = Number.isFinite(rawNom) ? Math.max(0, Math.round(rawNom)) : 0;
     let thousands = Math.floor(cur / 1000);
     let rem = cur % 1000;
     if (digit === "500") {
@@ -13112,7 +13123,7 @@ async function confirmFastCashierEdc(amount) {
   } finally {
     fastCashierSubmitting = false;
     showLoad(false);
-    state.page = "fast_cashier";
+    state.page = typeof getStaffHomePageName === "function" ? getStaffHomePageName() : "fast_cashier";
     render();
   }
 }
@@ -13215,7 +13226,7 @@ async function submitFastCashierTx(method = "cash", customAmount = null) {
   } finally {
     fastCashierSubmitting = false;
       showLoad(false);
-      state.page = "fast_cashier";
+      state.page = typeof getStaffHomePageName === "function" ? getStaffHomePageName() : "fast_cashier";
       render();
   }
 }
@@ -13634,6 +13645,7 @@ let ramadhanDraftSyncTimer = null;
 let ramadhanDraftStatus = "idle"; // idle | syncing | synced | offline
 let ramadhanDraftLastFetchAtMs = 0;
 let ramadhanDraftDirty = false;
+let ramadhanLastSettledDepositId = "";
 
 function ramadhanQueueKey(username = state.user?.username) {
   return "rocky_ramadhan_queue_v1_" + key(username || "staff");
@@ -13977,11 +13989,20 @@ function checkRamadhanSettledFromTxRows(rows) {
 
 function handleRamadhanDepositSettled(depositId, quietReload = false) {
   const q = readRamadhanQueue();
-  if (q.activeQr && q.activeQr.depositId && depositId && q.activeQr.depositId !== depositId) {
+  const targetId = String(depositId || "");
+  if (q.activeQr && q.activeQr.depositId && targetId && q.activeQr.depositId !== targetId) {
     return;
   }
+  if (targetId && ramadhanLastSettledDepositId === targetId && !q.activeQr && !(q.items && q.items.length)) {
+    try {
+      if ($("ramadhanQrModalBox")) closeModal(true);
+    } catch {}
+    return;
+  }
+  if (targetId) ramadhanLastSettledDepositId = targetId;
   const doneAmount = Number(q.activeQr?.grandTotal || 0);
   stopRamadhanQrPolling();
+  ramadhanDepositBusy = false;
   if (ramadhanDraftSyncTimer) {
     clearTimeout(ramadhanDraftSyncTimer);
     ramadhanDraftSyncTimer = null;
@@ -13990,9 +14011,16 @@ function handleRamadhanDepositSettled(depositId, quietReload = false) {
   ramadhanDraftStatus = "synced";
   writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: Date.now() }, true);
   try {
+    fastCashierNominal = 0;
+    if (typeof updateFastCashierDisplay === "function") updateFastCashierDisplay();
+  } catch {}
+  try {
     const hasOpenQrModal = Boolean($("ramadhanQrModalBox"));
     if (hasOpenQrModal) closeModal(true);
   } catch {}
+  if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess() && !["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page)) {
+    state.page = "ramadhan_cashier";
+  }
   toast(`✓ Setoran${doneAmount > 0 ? ` Rp ${rp(doneAmount)}` : ""} sudah di-scan DeX & masuk Riwayat!`);
   if (!quietReload && typeof loadStaffData === "function") {
     loadStaffData({ skipFlush: true, silent: true }).catch(() => {});
@@ -14174,6 +14202,9 @@ function renderRamadhanCashier() {
   if (!isAttendanceFreeUser() && !todayAtt()) {
     return renderStaffAttendancePrompt();
   }
+  if (!["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page)) {
+    state.page = "ramadhan_cashier";
+  }
   syncRamadhanDraftFromCloud(false).catch(() => {});
   const meta = buildStaffQuickDashboardMeta();
   const q = summarizeRamadhanQueue();
@@ -14293,6 +14324,7 @@ window.triggerRamadhanNavSetor = triggerRamadhanNavSetor;
 // Support physical keyboard / bluetooth keypad
 window.addEventListener("keydown", (e) => {
   if (!["home", "fast_cashier", "ramadhan_cashier"].includes(state.page)) return;
+  if (document.querySelector(".modal-wrap.show")) return;
   if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   if (e.key >= "0" && e.key <= "9") {
     fastCashierAddDigit(e.key);
@@ -14301,7 +14333,7 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
     fastCashierClear();
   } else if (e.key === "Enter") {
-    if (state.page === "ramadhan_cashier") ramadhanAddItem("cash");
+    if (isRamadhanAutoThousandsMode()) ramadhanAddItem("cash");
     else if (!hasRamadhanAccess()) openFastCashierPaymentModal();
   }
 });
