@@ -12886,7 +12886,8 @@ function fastCashierAddDigit(digit) {
     } else if (digit === "00") {
       if (s) s += "00";
     } else {
-      const d = String(digit || "");
+      const d = (digit === null || digit === undefined) ? "" : String(digit);
+      if (!/^\d$/.test(d)) return;
       if (d === "0" && !s) return;
       s += d;
     }
@@ -12944,12 +12945,26 @@ function fastCashierClear() {
   updateFastCashierDisplay();
 }
 
+function formatFastCashierDisplayHtml() {
+  const cur = Math.max(0, Math.round(Number(fastCashierNominal || 0)));
+  if (isRamadhanAutoThousandsMode()) {
+    if (cur <= 0) {
+      return `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
+    }
+    const thousands = Math.floor(cur / 1000);
+    const rem = cur % 1000;
+    const suffix = "." + String(rem).padStart(3, "0");
+    return `Rp ${rp(thousands)}<span class="edc-bca-cursor"></span><span class="ramadhan-auto-suffix${rem > 0 ? " is-half" : ""}">${suffix}</span>`;
+  }
+  return cur > 0
+    ? `Rp ${rp(cur)}<span class="edc-bca-cursor"></span>`
+    : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
+}
+
 function updateFastCashierDisplay() {
   const el = $("fastNominalDisplay");
   if (el) {
-    el.innerHTML = fastCashierNominal > 0
-      ? `Rp ${rp(fastCashierNominal)}<span class="edc-bca-cursor"></span>`
-      : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
+    el.innerHTML = formatFastCashierDisplayHtml();
   }
   const clearBtn = $("fastClearBtn");
   if (clearBtn) {
@@ -13292,9 +13307,7 @@ function buildStaffQuickDashboardMeta() {
   const tx = todayTx();
   const txCount = tx.filter(t => !isDigitalTxUnsettled(t)).length;
   const todayOmset = todayTotal();
-  const displayVal = fastCashierNominal > 0
-    ? `Rp ${rp(fastCashierNominal)}<span class="edc-bca-cursor"></span>`
-    : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
+  const displayVal = formatFastCashierDisplayHtml();
   const clearOpacity = fastCashierNominal > 0 ? "1" : "0.4";
   const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
   const isOpsOpen = state.data.opsCardOpen === true;
