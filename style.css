@@ -4184,8 +4184,8 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   animation: edcCaretBlink 1.1s steps(2, start) infinite;
 }
 .ramadhan-auto-suffix {
-  color: rgba(255, 255, 255, 0.5);
-  font-weight: 700;
+  color: #fde68a;
+  font-weight: 850;
 }
 .ramadhan-auto-suffix.is-half {
   color: #fde68a;
