@@ -2832,9 +2832,6 @@ function closeModal(force = false) {
     txProductSuggestTouching = false;
   } catch(e) {}
   try {
-    if (typeof stopPrayerAyat === "function") stopPrayerAyat(false);
-  } catch (e) {}
-  try {
     if (typeof stopQrisPolling === "function") stopQrisPolling();
   } catch (e) {}
   try {
@@ -3205,7 +3202,8 @@ top = function (title, sub) {
   const remoteBtns = canUseSamdexRemote()
     ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
     : "";
-  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${headerTopLink("Member", "member", MEMBER_URL, "member top-member")}${headerTxStatus()}${headerTopAction(neo ? "Tema Majoo" : "Tema Neo", neo ? "sun" : "neo", 'onclick="toggleTheme()"', "top-theme")}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
+  const syncBtn = `<button type="button" class="btn sm top-icon-btn top-refresh top-sync sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)">${headerTopIcon("refresh")}<span class="longpress-ring"></span></button>`;
+  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${headerTopLink("Member", "member", MEMBER_URL, "member top-member")}${headerTxStatus()}${syncBtn}${headerTopAction(neo ? "Tema Majoo" : "Tema Neo", neo ? "sun" : "neo", 'onclick="toggleTheme()"', "top-theme")}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
 };
 headerGuideItems = function () {
   const neo = isNeoTheme();
@@ -6555,398 +6553,6 @@ function browserPrintReceiptText() {
   );
 }
 
-/* ===== JADWAL SHALAT RINGAN - OFFLINE / TANPA API =====
-   Koordinat jadwal mengikuti koordinat absen: OFFICE_LOC. */
-const PRAYER_COORD = { lat: OFFICE_LOC.lat, lng: OFFICE_LOC.lng, tz: 7 };
-const PRAYER_CFG = {
-  fajrAngle: 20,
-  ishaAngle: 18,
-  asrFactor: 1,
-  dhuhrOffset: 2,
-  maghribOffset: 2,
-};
-function prayerDayOfYear(d) {
-  const start = new Date(d.getFullYear(), 0, 0);
-  return Math.floor((d - start) / 86400000);
-}
-function prayerDeg(x) {
-  return (x * Math.PI) / 180;
-}
-function prayerRad(x) {
-  return (x * 180) / Math.PI;
-}
-function prayerPad(n) {
-  return String(Math.floor(Math.abs(n))).padStart(2, "0");
-}
-function prayerFmtMin(min) {
-  min = ((Math.round(min) % 1440) + 1440) % 1440;
-  const h = Math.floor(min / 60),
-    m = min % 60;
-  return `${prayerPad(h)}:${prayerPad(m)}`;
-}
-function prayerSolarData(date) {
-  const n = prayerDayOfYear(date);
-  const g = ((2 * Math.PI) / 365) * (n - 1);
-  const eq =
-    229.18 *
-    (0.000075 +
-      0.001868 * Math.cos(g) -
-      0.032077 * Math.sin(g) -
-      0.014615 * Math.cos(2 * g) -
-      0.040849 * Math.sin(2 * g));
-  const dec =
-    0.006918 -
-    0.399912 * Math.cos(g) +
-    0.070257 * Math.sin(g) -
-    0.006758 * Math.cos(2 * g) +
-    0.000907 * Math.sin(2 * g) -
-    0.002697 * Math.cos(3 * g) +
-    0.00148 * Math.sin(3 * g);
-  const noon = 720 - 4 * PRAYER_COORD.lng - eq + PRAYER_COORD.tz * 60;
-  return { dec, noon };
-}
-function prayerHourAngle(latRad, dec, altDeg) {
-  const alt = prayerDeg(altDeg);
-  const cosH =
-    (Math.sin(alt) - Math.sin(latRad) * Math.sin(dec)) /
-    (Math.cos(latRad) * Math.cos(dec));
-  return prayerRad(Math.acos(Math.max(-1, Math.min(1, cosH))));
-}
-function prayerTimesForDate(date = new Date()) {
-  const { dec, noon } = prayerSolarData(date),
-    lat = prayerDeg(PRAYER_COORD.lat);
-  const sunAngle = (angle, afterNoon) => {
-    const h = prayerHourAngle(lat, dec, -Math.abs(angle));
-    return noon + (afterNoon ? h * 4 : -h * 4);
-  };
-  const sunrise = sunAngle(0.833, false),
-    sunset = sunAngle(0.833, true);
-  const diff = Math.abs(lat - dec);
-  const asrAlt = prayerRad(
-    Math.atan(1 / (PRAYER_CFG.asrFactor + Math.tan(diff))),
-  );
-  const asr = noon + prayerHourAngle(lat, dec, asrAlt) * 4;
-  return [
-    { key: "subuh", name: "Subuh", min: sunAngle(PRAYER_CFG.fajrAngle, false) },
-    { key: "dzuhur", name: "Dzuhur", min: noon + PRAYER_CFG.dhuhrOffset },
-    { key: "ashar", name: "Ashar", min: asr },
-    { key: "maghrib", name: "Maghrib", min: sunset + PRAYER_CFG.maghribOffset },
-    { key: "isya", name: "Isya", min: sunAngle(PRAYER_CFG.ishaAngle, true) },
-  ].map((x) => ({ ...x, time: prayerFmtMin(x.min) }));
-}
-function nextPrayerInfo() {
-  const now = new Date();
-  const cur = now.getHours() * 60 + now.getMinutes();
-  const today = prayerTimesForDate(now);
-  let next = today.find((p) => Math.round(p.min) > cur);
-  let label = "hari ini";
-  if (!next) {
-    const tomorrow = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-    );
-    next = prayerTimesForDate(tomorrow)[0];
-    label = "besok";
-  }
-  return { next, label, today };
-}
-function prayerStatCard(extraClass = "") {
-  const info = nextPrayerInfo(),
-    p = info.next;
-  const tap = ` onclick="requestOpenPrayerAyat()" role="button" tabindex="0" title="Double Klik untuk Putar ayat" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();requestOpenPrayerAyat()}"`;
-  if (extraClass === "daily") {
-    return `<div class="card prayer-daily-banner"${tap}><div class="prayer-daily-icon">☪</div><div class="prayer-daily-main"><div class="prayer-daily-label">Jadwal Shalat</div><div class="prayer-daily-foot">${p.name} ${info.label} · Double Klik untuk Putar ayat</div></div><div class="prayer-daily-time">${p.time}</div></div>`;
-  }
-  const cls = extraClass ? ` prayer-${extraClass}-card` : "";
-  return `<div class="stat prayer-stat-card${cls}"${tap}><div class="stat-label">Jadwal Shalat</div><div class="stat-val">${p.time}</div><div class="stat-foot">${p.name} · Double Klik untuk Putar ayat</div></div>`;
-}
-
-const PRAYER_AYAT_TOTAL = 6236;
-const PRAYER_AYAT_CACHE_PREFIX = "rocky_prayer_random_ayah_";
-let prayerAyatAudio = null,
-  prayerAyatAudioSrc = "",
-  prayerAyatPlaying = false,
-  prayerAyatPaused = false,
-  lastPrayerAyatTap = 0,
-  prayerAyatLoadingPromise = null;
-function prayerAyatDateKey(d = new Date()) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function prayerAyatSeed(str) {
-  let h = 2166136261;
-  str = String(str || "");
-  for (let i = 0; i < str.length; i++)
-    h = Math.imul(h ^ str.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-function prayerAyatNumber(d = new Date()) {
-  const seed = prayerAyatSeed(prayerAyatDateKey(d));
-  return (seed % PRAYER_AYAT_TOTAL) + 1;
-}
-function prayerAyatCacheKey(dateKey = prayerAyatDateKey()) {
-  return PRAYER_AYAT_CACHE_PREFIX + dateKey;
-}
-function prayerAyatAudioUrl(num = prayerAyatNumber()) {
-  return `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${num}.mp3`;
-}
-function readPrayerAyatCache(dateKey = prayerAyatDateKey()) {
-  try {
-    const raw = JSON.parse(
-      localStorage.getItem(prayerAyatCacheKey(dateKey)) || "null",
-    );
-    if (raw && raw.dateKey === dateKey && Number(raw.num) > 0) return raw;
-  } catch (e) {}
-  return null;
-}
-function savePrayerAyatCache(ayat) {
-  try {
-    if (!ayat || !ayat.dateKey) return;
-    localStorage.setItem(
-      prayerAyatCacheKey(ayat.dateKey),
-      JSON.stringify(ayat),
-    );
-    Object.keys(localStorage)
-      .filter(
-        (k) =>
-          k.indexOf(PRAYER_AYAT_CACHE_PREFIX) === 0 &&
-          k !== prayerAyatCacheKey(ayat.dateKey),
-      )
-      .slice(0, -7)
-      .forEach((k) => localStorage.removeItem(k));
-  } catch (e) {}
-}
-function cleanPrayerAyatText(v) {
-  return String(v || "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-function normalizePrayerAyatApi(json, num, dateKey) {
-  const rows = Array.isArray(json?.data) ? json.data : [];
-  const ar =
-    rows.find(
-      (x) => String(x?.edition?.language || "").toLowerCase() === "ar",
-    ) ||
-    rows[0] ||
-    {};
-  const id =
-    rows.find(
-      (x) => String(x?.edition?.language || "").toLowerCase() === "id",
-    ) ||
-    rows[1] ||
-    {};
-  const surah = ar.surah || id.surah || {};
-  const surahName = surah.englishName || surah.name || "Al-Qur’an";
-  const ayahNo = ar.numberInSurah || id.numberInSurah || num;
-  return {
-    num,
-    dateKey,
-    ref: `QS. ${surahName}: ${ayahNo}`,
-    arabic: cleanPrayerAyatText(ar.text) || "Teks Arab belum tersedia.",
-    translation: cleanPrayerAyatText(id.text) || "Terjemahan belum tersedia.",
-    audio: prayerAyatAudioUrl(num),
-    loaded: true,
-  };
-}
-function currentPrayerAyat() {
-  const dateKey = prayerAyatDateKey(),
-    num = prayerAyatNumber();
-  const cached = readPrayerAyatCache(dateKey);
-  if (cached && Number(cached.num) === num)
-    return {
-      ...cached,
-      audio: cached.audio || prayerAyatAudioUrl(num),
-      loaded: true,
-    };
-  return {
-    num,
-    dateKey,
-    ref: `Ayat Harian #${num}`,
-    arabic: "Memuat ayat harian...",
-    translation: "Ayat Al-Qur’an dipilih otomatis setiap ganti tanggal.",
-    audio: prayerAyatAudioUrl(num),
-    loaded: false,
-  };
-}
-async function fetchPrayerAyatToday(force = false) {
-  const dateKey = prayerAyatDateKey(),
-    num = prayerAyatNumber();
-  if (!force) {
-    const cached = readPrayerAyatCache(dateKey);
-    if (cached && Number(cached.num) === num)
-      return {
-        ...cached,
-        audio: cached.audio || prayerAyatAudioUrl(num),
-        loaded: true,
-      };
-  }
-  if (prayerAyatLoadingPromise) return prayerAyatLoadingPromise;
-  prayerAyatLoadingPromise = (async () => {
-    try {
-      const url = `https://api.alquran.cloud/v1/ayah/${num}/editions/quran-uthmani,id.indonesian`;
-      const res = await fetch(url, { cache: "force-cache" });
-      if (!res.ok) throw new Error("Gagal memuat ayat");
-      const json = await res.json();
-      const ayat = normalizePrayerAyatApi(json, num, dateKey);
-      savePrayerAyatCache(ayat);
-      return ayat;
-    } finally {
-      prayerAyatLoadingPromise = null;
-    }
-  })();
-  return prayerAyatLoadingPromise;
-}
-function getPrayerAyatAudio() {
-  const ayat = currentPrayerAyat();
-  if (!prayerAyatAudio || prayerAyatAudioSrc !== ayat.audio) {
-    try {
-      if (prayerAyatAudio) {
-        prayerAyatAudio.pause();
-        prayerAyatAudio.currentTime = 0;
-      }
-    } catch (e) {}
-    prayerAyatAudioSrc = ayat.audio;
-    prayerAyatAudio = new Audio(ayat.audio);
-    prayerAyatAudio.preload = "none";
-    prayerAyatAudio.onplaying = () => {
-      prayerAyatPlaying = true;
-      prayerAyatPaused = false;
-      updatePrayerAyatUI();
-    };
-    prayerAyatAudio.onpause = () => {
-      prayerAyatPlaying = false;
-      prayerAyatPaused =
-        prayerAyatAudio &&
-        prayerAyatAudio.currentTime > 0 &&
-        !prayerAyatAudio.ended;
-      updatePrayerAyatUI();
-    };
-    prayerAyatAudio.onended = () => {
-      prayerAyatPlaying = false;
-      prayerAyatPaused = false;
-      updatePrayerAyatUI();
-    };
-    prayerAyatAudio.onerror = () => {
-      prayerAyatPlaying = false;
-      prayerAyatPaused = false;
-      updatePrayerAyatUI(
-        "Audio tilawah gagal dimuat. Cek internet lalu coba Play lagi.",
-      );
-    };
-    prayerAyatAudio.onwaiting = () =>
-      updatePrayerAyatUI("Memuat audio tilawah...");
-  }
-  return prayerAyatAudio;
-}
-function updatePrayerAyatUI(customStatus = "") {
-  const btn = $("prayerAyatPlayBtn"),
-    st = $("prayerAyatStatus");
-  const audio = prayerAyatAudio;
-  const isPlaying = !!(audio && !audio.paused && !audio.ended);
-  const isPaused = !!(
-    audio &&
-    audio.paused &&
-    audio.currentTime > 0 &&
-    !audio.ended
-  );
-  if (btn) btn.innerHTML = isPlaying ? "⏸ Pause" : "▶ Play";
-  if (st)
-    st.textContent =
-      customStatus ||
-      (isPlaying
-        ? "Sedang memutar tilawah"
-        : isPaused
-          ? "Dijeda"
-          : "Klik Play untuk memutar tilawah");
-}
-function playPrayerAyat() {
-  const audio = getPrayerAyatAudio();
-  try {
-    if (audio.ended) audio.currentTime = 0;
-  } catch (e) {}
-  updatePrayerAyatUI("Memuat audio tilawah...");
-  const playPromise = audio.play();
-  if (playPromise && typeof playPromise.catch === "function") {
-    playPromise.catch(() => {
-      prayerAyatPlaying = false;
-      prayerAyatPaused = false;
-      updatePrayerAyatUI("Klik Play untuk memutar tilawah");
-    });
-  }
-}
-function togglePrayerAyat() {
-  const audio = getPrayerAyatAudio();
-  try {
-    if (!audio.paused && !audio.ended) {
-      audio.pause();
-      updatePrayerAyatUI();
-      return;
-    }
-    playPrayerAyat();
-  } catch (e) {
-    toast("Gagal memutar audio");
-  }
-}
-function stopPrayerAyat(closePopup = true) {
-  try {
-    if (prayerAyatAudio) {
-      prayerAyatAudio.pause();
-      prayerAyatAudio.currentTime = 0;
-    }
-  } catch (e) {}
-  prayerAyatPlaying = false;
-  prayerAyatPaused = false;
-  updatePrayerAyatUI();
-  if (closePopup) closeModal(true);
-}
-function prayerAyatModalBody(ayat) {
-  const loading = !ayat.loaded;
-  return `<div class="prayer-ayat-box"><div id="prayerAyatRef" class="prayer-ayat-ref">${esc(ayat.ref)}</div><div id="prayerAyatArabic" class="prayer-ayat-arabic">${esc(ayat.arabic)}</div><div id="prayerAyatTranslation" class="prayer-ayat-translation">“${esc(ayat.translation)}”</div><div id="prayerAyatStatus" class="prayer-ayat-status">${loading ? "Memuat teks ayat harian..." : "Klik Play untuk memutar tilawah"}</div><div class="prayer-ayat-controls"><button id="prayerAyatPlayBtn" type="button" class="btn primary" onclick="togglePrayerAyat()">▶ Play</button><button type="button" class="btn danger" onclick="stopPrayerAyat(true)">Close</button></div></div>`;
-}
-function updatePrayerAyatContent(ayat) {
-  const ref = $("prayerAyatRef"),
-    ar = $("prayerAyatArabic"),
-    tr = $("prayerAyatTranslation");
-  if (ref) ref.textContent = ayat.ref;
-  if (ar) ar.textContent = ayat.arabic;
-  if (tr) tr.textContent = `“${ayat.translation}”`;
-}
-async function loadPrayerAyatForModal() {
-  try {
-    updatePrayerAyatUI("Memuat teks ayat harian...");
-    const ayat = await fetchPrayerAyatToday(false);
-    updatePrayerAyatContent(ayat);
-    updatePrayerAyatUI();
-  } catch (e) {
-    updatePrayerAyatUI(
-      "Teks ayat gagal dimuat. Audio masih bisa dicoba jika internet tersedia.",
-    );
-  }
-}
-function requestOpenPrayerAyat() {
-  const now = Date.now(),
-    ayat = currentPrayerAyat();
-  if (now - lastPrayerAyatTap > 2500) {
-    lastPrayerAyatTap = now;
-    toast(`Klik sekali lagi untuk memutar ${ayat.ref}`);
-    return;
-  }
-  lastPrayerAyatTap = 0;
-  openPrayerAyat(true);
-}
-function openPrayerAyat(autoPlay = false) {
-  const ayat = currentPrayerAyat();
-  modal("Ayat Hari Ini", prayerAyatModalBody(ayat), "", "prayer-ayat-modal");
-  updatePrayerAyatUI(
-    ayat.loaded
-      ? "Klik Play untuk memutar tilawah"
-      : "Memuat teks ayat harian...",
-  );
-  loadPrayerAyatForModal();
-  if (autoPlay) playPrayerAyat();
-}
-
 window.loadAdminTransactions = async (showNotice) => {
   if (!state.data.opsAccess) return;
   try {
@@ -8291,9 +7897,8 @@ function home() {
     const todayTxBonus = txBonusSum(settledTx),
       manualToday = manualBonusToday(),
       todayBonus = todayTxBonus + manualToday;
-    const syncBtnDaily = `<button class="refresh-icon-btn sync-header-btn" aria-label="Sync data" title="Tahan untuk Pusat Sinkronisasi" style="position:absolute!important; top:16px!important; right:16px!important; z-index:10; background:rgba(255,255,255,0.2); border-color:rgba(255,255,255,0.4); color:#fff;"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring" style="border-color:#fff"></span></button>`;
     const manualCard = "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative">${syncBtnDaily}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-right:42px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${prayerStatCard("daily")}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8305,7 +7910,7 @@ function home() {
     takenBonus = bonusWithdrawn(),
     sisaBonus = remainingBonus();
   const { cashFisik } = getTodayCashFisik();
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div>${prayerStatCard()} --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div><button class="refresh-icon-btn sync-header-btn" aria-label="Sync data" title="Tahan untuk Pusat Sinkronisasi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring"></span></button></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div> --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -11792,10 +11397,6 @@ function home() {
       syncBelanjakuBridgeQueue().catch(() => {});
     });
   } catch (e) {}
-  window.requestOpenPrayerAyat = requestOpenPrayerAyat;
-  window.openPrayerAyat = openPrayerAyat;
-  window.togglePrayerAyat = togglePrayerAyat;
-  window.stopPrayerAyat = stopPrayerAyat;
   window.openStaffNoteLink = openStaffNoteLink;
   window.login = login;
   window.logout = logout;

@@ -132,8 +132,6 @@ html[data-theme="neo"] body {
 [data-theme="neo"] .header-guide-item,
 [data-theme="neo"] .staff-home-note-card,
 [data-theme="neo"] .stock-empty-card,
-[data-theme="neo"] .prayer-stat-card,
-[data-theme="neo"] .prayer-daily-banner,
 [data-theme="neo"] .payment-simple-qris,
 [data-theme="neo"] .tx-detail-card,
 [data-theme="neo"] .tx-product-render-list li {
@@ -347,7 +345,6 @@ html[data-theme="neo"] body {
 [data-theme="neo"] .icon,
 [data-theme="neo"] .staff-home-note-ico,
 [data-theme="neo"] .header-guide-mini-ico,
-[data-theme="neo"] .prayer-daily-icon,
 [data-theme="neo"] .payment-simple-ico {
   background: var(--neo-yellow) !important;
   border: 2px solid var(--neo-ink) !important;

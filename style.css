@@ -2634,218 +2634,6 @@
       .stock-empty-svg{width:17px!important;height:17px!important}
     }
 
-    /* ===== JADWAL SHALAT CARD - ISLAMI / COMPACT ===== */
-    .prayer-stat-card{
-      position:relative;
-      border-color:rgba(16,185,129,.38)!important;
-      background:
-        radial-gradient(circle at top right,rgba(245,158,11,.24),transparent 42%),
-        linear-gradient(135deg,rgba(16,185,129,.16),var(--card) 100%)!important;
-      overflow:hidden;
-    }
-    .prayer-stat-card::after{
-      content:"☪";
-      position:absolute;
-      right:10px;
-      top:8px;
-      font-size:18px;
-      line-height:1;
-      color:#d97706;
-      opacity:.24;
-      pointer-events:none;
-    }
-    .prayer-stat-card .stat-label{
-      color:#047857!important;
-      padding-right:22px;
-    }
-    .prayer-stat-card .stat-val{
-      color:#0f766e!important;
-      font-size:22px!important;
-      line-height:1.12;
-      white-space:nowrap;
-    }
-    .prayer-stat-card .stat-foot{
-      color:var(--text2)!important;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-    .prayer-daily-card{
-      margin-top:8px!important;
-      min-height:64px!important;
-      display:grid!important;
-      grid-template-columns:minmax(0,1fr) auto;
-      grid-template-rows:auto auto;
-      column-gap:10px;
-      align-items:center;
-    }
-    .prayer-daily-card .stat-label{grid-column:1;grid-row:1;padding-right:0!important}
-    .prayer-daily-card .stat-foot{grid-column:1;grid-row:2;margin-top:2px!important}
-    .prayer-daily-card .stat-val{grid-column:2;grid-row:1 / span 2;margin-top:0!important;text-align:right;font-size:21px!important}
-    .prayer-daily-card::after{right:52px;top:50%;transform:translateY(-50%);font-size:20px}
-    [data-theme="dark"] .prayer-stat-card{
-      background:
-        radial-gradient(circle at top right,rgba(245,158,11,.18),transparent 42%),
-        linear-gradient(135deg,rgba(52,211,153,.13),var(--card) 100%)!important;
-      border-color:rgba(52,211,153,.32)!important;
-    }
-    [data-theme="dark"] .prayer-stat-card .stat-label{color:#34d399!important}
-    [data-theme="dark"] .prayer-stat-card .stat-val{color:#6ee7b7!important}
-    [data-theme="dark"] .prayer-stat-card::after{color:#fbbf24;opacity:.20}
-    @media(max-width:360px){
-      .prayer-stat-card .stat-val{font-size:16px!important}
-      .prayer-daily-card{min-height:58px!important;column-gap:8px!important}
-      .prayer-daily-card .stat-val{font-size:17px!important}
-      .prayer-daily-card::after{right:44px;font-size:18px!important}
-    }
-
-    /* ===== MODE HARIAN: JADWAL SHALAT BANNER RAPIH ===== */
-    .prayer-daily-banner{
-      margin-top:8px!important;
-      padding:10px 12px!important;
-      min-height:58px!important;
-      display:flex!important;
-      align-items:center!important;
-      gap:10px!important;
-      border-color:rgba(16,185,129,.42)!important;
-      background:
-        linear-gradient(135deg,rgba(16,185,129,.16),rgba(245,158,11,.10) 55%,var(--card) 100%)!important;
-      box-shadow:var(--shadow)!important;
-      overflow:hidden!important;
-    }
-    .prayer-daily-icon{
-      width:34px!important;
-      height:34px!important;
-      min-width:34px!important;
-      border-radius:13px!important;
-      display:inline-flex!important;
-      align-items:center!important;
-      justify-content:center!important;
-      background:rgba(16,185,129,.14)!important;
-      border:1.5px solid rgba(16,185,129,.28)!important;
-      color:#047857!important;
-      font-size:15px!important;
-      line-height:1!important;
-      font-weight:900!important;
-    }
-    .prayer-daily-main{min-width:0!important;flex:1!important}
-    .prayer-daily-label{
-      font-size:9px!important;
-      text-transform:uppercase!important;
-      letter-spacing:.07em!important;
-      font-weight:900!important;
-      color:#047857!important;
-      line-height:1.15!important;
-    }
-    .prayer-daily-foot{
-      margin-top:4px!important;
-      font-size:10.5px!important;
-      color:var(--text2)!important;
-      font-weight:750!important;
-      line-height:1.25!important;
-      white-space:nowrap!important;
-      overflow:hidden!important;
-      text-overflow:ellipsis!important;
-    }
-    .prayer-daily-time{
-      min-width:62px!important;
-      text-align:right!important;
-      font-size:21px!important;
-      line-height:1!important;
-      font-weight:950!important;
-      letter-spacing:-.04em!important;
-      color:#0f766e!important;
-      font-variant-numeric:tabular-nums!important;
-      white-space:nowrap!important;
-    }
-    [data-theme="dark"] .prayer-daily-banner{
-      background:linear-gradient(135deg,rgba(52,211,153,.13),rgba(251,191,36,.08) 55%,var(--card) 100%)!important;
-      border-color:rgba(52,211,153,.35)!important;
-    }
-    [data-theme="dark"] .prayer-daily-icon{
-      background:rgba(52,211,153,.13)!important;
-      border-color:rgba(52,211,153,.28)!important;
-      color:#6ee7b7!important;
-    }
-    [data-theme="dark"] .prayer-daily-label{color:#34d399!important}
-    [data-theme="dark"] .prayer-daily-time{color:#6ee7b7!important}
-    @media(max-width:360px){
-      .prayer-daily-banner{min-height:52px!important;padding:9px 10px!important;gap:8px!important}
-      .prayer-daily-icon{width:30px!important;height:30px!important;min-width:30px!important;border-radius:11px!important;font-size:13px!important}
-      .prayer-daily-label{font-size:8px!important}
-      .prayer-daily-foot{font-size:9px!important;margin-top:3px!important}
-      .prayer-daily-time{font-size:18px!important;min-width:54px!important}
-    }
-
-
-    /* ===== POPUP AYAT JADWAL SHALAT ===== */
-    .prayer-stat-card,.prayer-daily-banner{
-      cursor:pointer!important;
-      touch-action:manipulation!important;
-      transition:transform .12s ease,box-shadow .12s ease!important;
-    }
-    .prayer-stat-card:active,.prayer-daily-banner:active{transform:scale(.985)!important}
-    .modal.prayer-ayat-modal{
-      max-width:410px!important;
-      border-color:rgba(16,185,129,.40)!important;
-      background:
-        radial-gradient(circle at top right,rgba(245,158,11,.13),transparent 38%),
-        linear-gradient(135deg,rgba(16,185,129,.08),var(--card) 100%)!important;
-    }
-    .prayer-ayat-box{text-align:center!important;padding:2px 2px 0!important}
-    .prayer-ayat-ref{
-      display:inline-flex!important;align-items:center!important;justify-content:center!important;
-      padding:4px 10px!important;border-radius:999px!important;
-      background:rgba(245,158,11,.13)!important;
-      border:1.5px solid rgba(245,158,11,.24)!important;
-      color:#b45309!important;font-size:10.5px!important;font-weight:900!important;
-      letter-spacing:.02em!important;
-    }
-    .prayer-ayat-arabic{
-      margin-top:12px!important;
-      padding:12px!important;
-      border-radius:14px!important;
-      background:rgba(16,185,129,.08)!important;
-      border:1.5px solid rgba(16,185,129,.18)!important;
-      color:var(--text)!important;
-      font-size:20px!important;
-      line-height:1.8!important;
-      direction:rtl!important;
-      font-weight:800!important;
-    }
-    .prayer-ayat-translation{
-      margin-top:10px!important;
-      color:var(--text2)!important;
-      font-size:12.5px!important;
-      line-height:1.55!important;
-      font-weight:750!important;
-    }
-    .prayer-ayat-status{
-      margin-top:9px!important;
-      font-size:10.5px!important;
-      color:var(--muted)!important;
-      font-weight:700!important;
-    }
-    .prayer-ayat-controls{
-      margin-top:13px!important;
-      display:grid!important;
-      grid-template-columns:1fr 1fr!important;
-      gap:8px!important;
-    }
-    .prayer-ayat-controls .btn{min-height:40px!important;border-radius:13px!important;font-size:12px!important}
-    [data-theme="dark"] .modal.prayer-ayat-modal{
-      background:linear-gradient(135deg,rgba(52,211,153,.11),var(--card) 100%)!important;
-      border-color:rgba(52,211,153,.34)!important;
-    }
-    [data-theme="dark"] .prayer-ayat-ref{color:#fbbf24!important;background:rgba(251,191,36,.10)!important;border-color:rgba(251,191,36,.20)!important}
-    @media(max-width:360px){
-      .modal.prayer-ayat-modal{max-width:calc(100vw - 22px)!important}
-      .prayer-ayat-arabic{font-size:17px!important;line-height:1.75!important;padding:10px!important}
-      .prayer-ayat-translation{font-size:11.5px!important}
-      .prayer-ayat-controls .btn{min-height:36px!important;font-size:11px!important}
-    }
-
-
     /* ===== STAFF HOME: SAMAKAN UKURAN CARD GRID ===== */
     .staff-stat-grid > .stat{
       min-height:67px!important;
@@ -2868,25 +2656,13 @@
       margin-top:4px!important;
       line-height:1.25!important;
     }
-    .staff-stat-grid .prayer-stat-card .stat-val{
-      font-size:18px!important;
-    }
-    .staff-stat-grid .prayer-stat-card::after{
-      top:8px!important;
-      right:10px!important;
-      font-size:16px!important;
-    }
     @media(max-width:360px){
       .staff-stat-grid > .stat{
         min-height:62px!important;
         padding:10px 9px!important;
       }
-      .staff-stat-grid .stat-val,
-      .staff-stat-grid .prayer-stat-card .stat-val{
+      .staff-stat-grid .stat-val{
         font-size:16px!important;
-      }
-      .staff-stat-grid .prayer-stat-card::after{
-        font-size:14px!important;
       }
     }
 
@@ -3948,10 +3724,20 @@
   border-color:rgba(0,177,160,.36)!important;
   color:var(--majoo-teal-dark,var(--blue))!important;
 }
-.top .top-refresh{
+.top .top-refresh,
+.top .top-sync{
   background:var(--blue-light)!important;
   border-color:var(--blue-mid)!important;
   color:var(--blue)!important;
+  position:relative!important;
+  overflow:hidden!important;
+}
+.top .top-sync.syncing svg{
+  animation:syncSpin .7s linear infinite;
+}
+.top .top-sync .longpress-ring{
+  inset:0;
+  border-width:2px;
 }
 .top .top-theme{
   background:var(--amber-light)!important;
@@ -4038,6 +3824,9 @@
   height:15px!important;
 }
 @media(max-width:360px){
+  .top-actions{
+    gap:4px!important;
+  }
   .top .top-icon-btn,
   .top-back-btn,
   .trx-head-status{
