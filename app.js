@@ -2832,6 +2832,9 @@ function closeModal(force = false) {
     txProductSuggestTouching = false;
   } catch(e) {}
   try {
+    if (typeof stopRamadhanQrPolling === "function") stopRamadhanQrPolling();
+  } catch (e) {}
+  try {
     if (typeof stopQrisPolling === "function") stopQrisPolling();
   } catch (e) {}
   try {
@@ -3336,9 +3339,11 @@ function nav() {
   }
   n.style.display = "flex";
 
-  const isFast = state.user?.fastCashierAccess === true;
+  const isFast = typeof hasFastOrRamadhanAccess === "function"
+    ? hasFastOrRamadhanAccess()
+    : (state.user?.ramadhanAccess === true || state.user?.fastCashierAccess === true);
   const showPpobAccess = canShowDigiflazzMenu() || canShowZidStoreMenu();
-  const isHomeLike = state.page === "home" || state.page === "fast_cashier";
+  const isHomeLike = state.page === "home" || state.page === "fast_cashier" || state.page === "ramadhan_cashier";
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
   const showPpobFab = !isFast && showPpobAccess && state.page === "home";
@@ -3476,7 +3481,10 @@ function renderNow() {
     return renderZidStore();
   }
 
-  // HANYA staff yang diberi akses Kasir Cepat oleh admin yang masuk ke Kasir Cepat:
+  // HANYA staff Mode Staff yang diberi akses Mode Ramadhan / Kasir Cepat oleh admin yang masuk ke kasir cepat:
+  if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess() && typeof renderRamadhanCashier === "function") {
+    return renderRamadhanCashier();
+  }
   if (state.user?.fastCashierAccess === true) {
     return renderFastCashier();
   }
@@ -3568,6 +3576,9 @@ function startStaffRealtime() {
         // Jangan hapus riwayat lokal hanya karena polling Supabase kebetulan membawa hasil parsial.
         // Server tetap jadi sumber update: row dengan id sama akan dioverwrite, row deleted akan tersaring oleh liveTx().
         mergeScopedRows("tx", rows);
+        if (typeof checkRamadhanSettledFromTxRows === "function") {
+          checkRamadhanSettledFromTxRows(rows);
+        }
         applyPendingToState();
         state.lastSyncMs = Date.now();
         state.syncError = "";
@@ -3995,7 +4006,7 @@ function startStaffRealtime() {
         if (typeof applyPpobSettingsDoc === "function") {
           const data = snap && snap.exists && snap.exists() ? (snap.data() || {}) : {};
           const changed = applyPpobSettingsDoc(data);
-          if (changed && ["ppob", "ppob_hub", "home", "fast_cashier"].includes(state.page)) {
+          if (changed && ["ppob", "ppob_hub", "home", "fast_cashier", "ramadhan_cashier"].includes(state.page)) {
             if (state.page === "ppob" && typeof renderPpob === "function") renderPpob({ skipFetch: true });
             else debouncedRender();
           }
@@ -4012,7 +4023,7 @@ function startStaffRealtime() {
         if (typeof applyZidStoreSettingsDoc === "function") {
           const data = snap && snap.exists && snap.exists() ? (snap.data() || {}) : {};
           const changed = applyZidStoreSettingsDoc(data);
-          if (changed && ["zidstore", "ppob_hub", "home", "fast_cashier"].includes(state.page)) {
+          if (changed && ["zidstore", "ppob_hub", "home", "fast_cashier", "ramadhan_cashier"].includes(state.page)) {
             if (state.page === "zidstore" && typeof renderZidStore === "function") renderZidStore({ skipFetch: true });
             else debouncedRender();
           }
@@ -4094,6 +4105,7 @@ function startStaffRealtime() {
           ...state.user,
           qrisAccess: fresh.qrisAccess === true,
           fastCashierAccess: fresh.fastCashierAccess === true,
+          ramadhanAccess: fresh.ramadhanAccess === true,
           ppobAccess: fresh.ppobAccess === true,
           zidstoreAccess: fresh.zidstoreAccess === true,
           transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
@@ -4375,6 +4387,7 @@ async function loadStaffData(opts = {}) {
         role: fresh.role || "staff",
         qrisAccess: fresh.qrisAccess === true,
         fastCashierAccess: fresh.fastCashierAccess === true,
+        ramadhanAccess: fresh.ramadhanAccess === true,
         ppobAccess: fresh.ppobAccess === true,
         zidstoreAccess: fresh.zidstoreAccess === true,
         transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
@@ -4410,6 +4423,7 @@ async function loadStaffData(opts = {}) {
         role: state.user.role,
         qrisAccess: state.user.qrisAccess === true,
         fastCashierAccess: state.user.fastCashierAccess === true,
+        ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
         transactionBonusRate: state.user.transactionBonusRate,
@@ -5357,6 +5371,7 @@ async function latestBonusSnapshotForSave() {
       role: fresh.role || "staff",
       qrisAccess: (fresh.qrisAccess !== undefined ? fresh.qrisAccess === true : state.user?.qrisAccess === true),
       fastCashierAccess: (fresh.fastCashierAccess !== undefined ? fresh.fastCashierAccess === true : state.user?.fastCashierAccess === true),
+      ramadhanAccess: (fresh.ramadhanAccess !== undefined ? fresh.ramadhanAccess === true : state.user?.ramadhanAccess === true),
       ppobAccess: (fresh.ppobAccess !== undefined ? fresh.ppobAccess === true : state.user?.ppobAccess === true),
       zidstoreAccess: (fresh.zidstoreAccess !== undefined ? fresh.zidstoreAccess === true : state.user?.zidstoreAccess === true),
       transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
@@ -7818,7 +7833,22 @@ window.cancelStaffWithdrawBonusRequest = async (id) => {
 
 
 function home() {
-  const fastCashierBanner = state.user?.fastCashierAccess === true
+  const ramadhanBanner = hasRamadhanAccess()
+    ? `<div class="card" style="margin-top:10px;margin-bottom:12px;background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);border:1.5px solid #6ee7b7;cursor:pointer;padding:12px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(5,150,105,0.08);" onclick="go('ramadhan_cashier')">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🌙</div>
+            <div>
+              <div style="font-weight:800;font-size:13.5px;color:#065f46;">Mode Ramadhan (Multi-Trx)</div>
+              <div style="font-size:11px;color:#047857;">Input banyak transaksi paralel &amp; setor via QR DeX</div>
+            </div>
+          </div>
+          <button type="button" class="btn" style="background:#059669;color:#fff;font-weight:800;font-size:11.5px;padding:6px 12px;border-radius:10px;border:none;">Buka</button>
+        </div>
+      </div>`
+    : "";
+
+  const fastCashierBanner = !ramadhanBanner && state.user?.fastCashierAccess === true
     ? `<div class="card" style="margin-top:10px;margin-bottom:12px;background:linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);border:1.5px solid #fdba74;cursor:pointer;padding:12px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(234,88,12,0.08);" onclick="go('fast_cashier')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -7898,7 +7928,7 @@ function home() {
       manualToday = manualBonusToday(),
       todayBonus = todayTxBonus + manualToday;
     const manualCard = "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -7910,7 +7940,7 @@ function home() {
     takenBonus = bonusWithdrawn(),
     sisaBonus = remainingBonus();
   const { cashFisik } = getTodayCashFisik();
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div> --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div> --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -10539,8 +10569,8 @@ function home() {
           "masuk",
         );
       toast("Absen berhasil");
-      if (state.user?.fastCashierAccess === true) {
-        state.page = "fast_cashier";
+      if (typeof getStaffHomePageName === "function" && getStaffHomePageName() !== "home") {
+        state.page = getStaffHomePageName();
       }
     } catch (e) {
       console.error(e);
@@ -10575,8 +10605,8 @@ function home() {
         syncDailyTargetState();
         addPending({ type: "att_add", id, user: u, payload, createdAtMs: now });
         toast("Koneksi gagal. Absen disimpan lokal & akan sync otomatis.");
-        if (state.user?.fastCashierAccess === true) {
-          state.page = "fast_cashier";
+        if (typeof getStaffHomePageName === "function" && getStaffHomePageName() !== "home") {
+          state.page = getStaffHomePageName();
         }
       }
     } finally {
@@ -10624,6 +10654,7 @@ function home() {
         role: data.role || "staff",
         qrisAccess: data.qrisAccess === true,
         fastCashierAccess: data.fastCashierAccess === true,
+        ramadhanAccess: data.ramadhanAccess === true,
         ppobAccess: data.ppobAccess === true,
         zidstoreAccess: data.zidstoreAccess === true,
         transactionBonusRate: hasBonusValue(data.transactionBonusRate)
@@ -10655,6 +10686,7 @@ function home() {
         role: state.user.role,
         qrisAccess: state.user.qrisAccess === true,
         fastCashierAccess: state.user.fastCashierAccess === true,
+        ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
         transactionBonusRate: state.user.transactionBonusRate,
@@ -10673,8 +10705,8 @@ function home() {
       localStorage.removeItem(LEGACY_SESSION);
       showLoad(false);
       await loadStaffData();
-      if (state.user?.fastCashierAccess === true && todayAtt()) {
-        state.page = "fast_cashier";
+      if (typeof getStaffHomePageName === "function" && getStaffHomePageName() !== "home" && (isAttendanceFreeUser() || todayAtt())) {
+        state.page = getStaffHomePageName();
       }
       toast(`Masuk: ${state.user.name}`);
     } catch (e) {
@@ -10771,6 +10803,7 @@ function home() {
             role: data.role || "staff",
             qrisAccess: data.qrisAccess === true,
         fastCashierAccess: data.fastCashierAccess === true,
+        ramadhanAccess: data.ramadhanAccess === true,
         ppobAccess: data.ppobAccess === true,
         zidstoreAccess: data.zidstoreAccess === true,
             transactionBonusRate: hasBonusValue(data.transactionBonusRate)
@@ -10802,6 +10835,7 @@ function home() {
             role: state.user.role,
             qrisAccess: state.user.qrisAccess === true,
         fastCashierAccess: state.user.fastCashierAccess === true,
+        ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
             transactionBonusRate: state.user.transactionBonusRate,
@@ -10819,8 +10853,8 @@ function home() {
           localStorage.setItem(SESSION, JSON.stringify(saved));
           localStorage.removeItem(LEGACY_SESSION);
           await loadStaffData();
-          if (state.user?.fastCashierAccess === true && todayAtt()) {
-            state.page = "fast_cashier";
+          if (typeof getStaffHomePageName === "function" && getStaffHomePageName() !== "home" && (isAttendanceFreeUser() || todayAtt())) {
+            state.page = getStaffHomePageName();
             render();
           }
           return;
@@ -10853,7 +10887,11 @@ function home() {
   }
   function go(p, opts = {}) {
     p = p === "leave" ? "unlock" : p;
-    p = p === "history" || p === "unlock" || p === "fast_cashier" || p === "ppob_hub" || p === "ppob" || p === "zidstore" ? p : "home";
+    p = p === "history" || p === "unlock" || p === "fast_cashier" || p === "ramadhan_cashier" || p === "ppob_hub" || p === "ppob" || p === "zidstore" ? p : "home";
+    if (p === "ramadhan_cashier" && !hasRamadhanAccess()) {
+      toast("Mode Ramadhan khusus untuk user Mode Staff.");
+      p = typeof getStaffHomePageName === "function" ? getStaffHomePageName() : "home";
+    }
     try {
       fastCashierNominal = 0;
       if (typeof updateFastCashierDisplay === "function") updateFastCashierDisplay();
@@ -10883,7 +10921,9 @@ function home() {
       render();
       return true;
     }
-    const homePage = state.user?.fastCashierAccess === true ? "fast_cashier" : "home";
+    const homePage = typeof getStaffHomePageName === "function"
+      ? getStaffHomePageName()
+      : (state.user?.fastCashierAccess === true ? "fast_cashier" : "home");
     if (state.page !== homePage) {
       state.page = homePage;
       syncAppBrowserHistory(homePage, "push");
@@ -10911,7 +10951,9 @@ function home() {
         syncAppBrowserHistory(state.page || "home", "push");
         return;
       }
-      const homePage = state.user?.fastCashierAccess === true ? "fast_cashier" : "home";
+      const homePage = typeof getStaffHomePageName === "function"
+      ? getStaffHomePageName()
+      : (state.user?.fastCashierAccess === true ? "fast_cashier" : "home");
       if (state.user && state.page !== homePage) {
         state.page = homePage;
         render();
@@ -13092,14 +13134,25 @@ function showFastCashierBonusDetail() {
   }
 }
 
-function renderFastCashier() {
-  // Jika staff biasa dan belum absen hari ini, wajib absen masuk dulu (kecuali karyawan harian yang bebas absen)
-  if (!isAttendanceFreeUser() && !todayAtt()) {
-    return renderStaffAttendancePrompt();
-  }
+function isModeStaffOnly(u = state.user) {
+  if (!u) return false;
+  const r = String(u.role || "staff").toLowerCase().trim();
+  return r === "staff" && !isDailyUser(u) && !isAdmin(u);
+}
+function hasRamadhanAccess(u = state.user) {
+  return isModeStaffOnly(u) && u?.ramadhanAccess === true;
+}
+function hasFastOrRamadhanAccess(u = state.user) {
+  return hasRamadhanAccess(u) || u?.fastCashierAccess === true;
+}
+function getStaffHomePageName(u = state.user) {
+  if (hasRamadhanAccess(u)) return "ramadhan_cashier";
+  if (u?.fastCashierAccess === true) return "fast_cashier";
+  return "home";
+}
 
+function buildStaffQuickDashboardMeta() {
   const staffName = state.user?.name || state.user?.username || "Staff";
-  const hasQris = state.user?.qrisAccess === true;
   const isRegularStaff = !isDailyUser(state.user) && !isAdmin(state.user);
   const attendDays = monthAttendDays();
   const currentMonthLabel = monthID(monthKey());
@@ -13110,12 +13163,9 @@ function renderFastCashier() {
     ? `Rp ${rp(fastCashierNominal)}<span class="edc-bca-cursor"></span>`
     : `<span class="edc-bca-display-zero">Rp 0</span><span class="edc-bca-cursor"></span>`;
   const clearOpacity = fastCashierNominal > 0 ? "1" : "0.4";
-  const clearPointer = "auto";
-
   const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
   const isOpsOpen = state.data.opsCardOpen === true;
 
-  // Data Bonus / Gaji untuk Card ke-3 di Summary Strip
   let bonusCardLabel = "BONUS BULAN INI";
   let bonusCardVal = 0;
   let bonusCardColor = "#7c3aed";
@@ -13144,15 +13194,14 @@ function renderFastCashier() {
     }
   }
 
-  // Cek apakah withdraw bonus aktif / pending untuk staf biasa sebagai penanda logo "W"
   let fastCashierWithdrawBadge = "";
   try {
     if (typeof isStaffBiasa === "function" && isStaffBiasa()) {
-      const pendingReq = (state.data?.manual || []).find(b => 
-        !deleted(b) && 
-        isBonusWithdrawalRow(b) && 
-        canReceiveManualBonusRow(b) && 
-        recordMatchesCurrentAccount(b) && 
+      const pendingReq = (state.data?.manual || []).find(b =>
+        !deleted(b) &&
+        isBonusWithdrawalRow(b) &&
+        canReceiveManualBonusRow(b) &&
+        recordMatchesCurrentAccount(b) &&
         b.status === "pending"
       );
 
@@ -13185,47 +13234,49 @@ function renderFastCashier() {
     console.error("Gagal cek status withdraw bonus badge:", err);
   }
 
-  const fastCashierPpobBanner = ((state.user?.ppobAccess === true || state.user?.fastCashierAccess === true) && getVisiblePpobTabs().length > 0)
-    ? `<div class="card" style="margin-bottom:12px;background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);border:1.5px solid #6ee7b7;cursor:pointer;padding:11px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(5,150,105,0.08);" onclick="go('ppob')">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#059669 0%,#10b981 100%);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(5,150,105,0.28);flex-shrink:0;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="3" ry="3" stroke="#ffffff" stroke-width="2"></rect>
-                <path d="M12 18h.01" stroke="#ffffff" stroke-width="2.5"></path>
-                <polygon points="13 6 9 12 13 12 11 17 16 11 12 11 13 6" fill="#fde047" stroke="#fde047" stroke-width="0.8"></polygon>
-              </svg>
-            </div>
-            <div>
-              <div style="font-weight:800;font-size:13px;color:#065f46;">Jual Produk Digital (PPOB)</div>
-              <div style="font-size:10.5px;color:#047857;">${esc(getPpobVisibleMenuLabel())}</div>
-            </div>
-          </div>
-          <button type="button" class="btn" style="background:#059669;color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
-        </div>
-      </div>`
-    : "";
+  return {
+    staffName,
+    isRegularStaff,
+    attendDays,
+    currentMonthLabel,
+    txCount,
+    todayOmset,
+    displayVal,
+    clearOpacity,
+    cashFisik,
+    opsTotal,
+    qrisTotal,
+    bonusTotal,
+    isOpsOpen,
+    bonusCardLabel,
+    bonusCardVal,
+    bonusCardColor,
+    warningIcon,
+    fastCashierWithdrawBadge,
+  };
+}
 
-  const fastCashierZidStoreBanner = canShowZidStoreMenu()
-    ? `<div class="card" style="margin-bottom:12px;background:linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);border:1.5px solid #a5b4fc;cursor:pointer;padding:11px 14px;border-radius:16px;box-shadow:0 3px 10px rgba(79,70,229,0.08);" onclick="go('zidstore')">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4f46e5 0%,#6366f1 100%);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            </div>
-            <div>
-              <div style="font-weight:800;font-size:13px;color:#312e81;">ZidStore (PPOB &amp; Akrab)</div>
-              <div style="font-size:10.5px;color:#4338ca;">${esc(getZidStoreVisibleMenuLabel())}</div>
-            </div>
-          </div>
-          <button type="button" class="btn" style="background:#4f46e5;color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;border:none;">Buka ⚡</button>
-        </div>
-      </div>`
-    : "";
+function renderStaffQuickHeaderAndStatsHtml(meta) {
+  const {
+    staffName,
+    isRegularStaff,
+    attendDays,
+    currentMonthLabel,
+    txCount,
+    todayOmset,
+    cashFisik,
+    opsTotal,
+    qrisTotal,
+    bonusTotal,
+    isOpsOpen,
+    bonusCardLabel,
+    bonusCardVal,
+    bonusCardColor,
+    warningIcon,
+    fastCashierWithdrawBadge,
+  } = meta;
 
-  page.innerHTML = `
-    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
-      <!-- Top Bar: Cash Fisik & Masuk Kerja (khusus staf biasa) berdampingan di kiri & Nama Staf + Keluar di kanan -->
+  return `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:2px 1px;gap:4px;flex-wrap:nowrap;width:100%;">
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:nowrap;">
           ${state.data.opsAccess ? `
@@ -13253,9 +13304,13 @@ function renderFastCashier() {
         </div>
 
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+          <button type="button" class="sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)" style="min-height:24px;padding:3px 6px;border-radius:8px;">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>
+            <span class="longpress-ring"></span>
+          </button>
           <div style="display:inline-flex;align-items:center;gap:3px;background:#f8fafc;border:1.5px solid #e2e8f0;padding:3px 7px;border-radius:9px;font-size:11px;font-weight:800;color:#0f172a;">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#0284c7" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span style="max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(staffName)}</span>
+            <span style="max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(staffName)}</span>
           </div>
           <button type="button" onclick="logout()" title="Keluar Akun" style="padding:3px 7px;font-size:10.5px;font-weight:800;border-radius:8px;border:none;background:#fee2e2;color:#dc2626;cursor:pointer;display:inline-flex;align-items:center;gap:2px;-webkit-tap-highlight-color:transparent;">
             Keluar
@@ -13263,10 +13318,8 @@ function renderFastCashier() {
         </div>
       </div>
 
-      <!-- Banner Update APK (muncul otomatis jika ada APK versi baru di Toko_Rocky_Apk) -->
       ${staffApkUpdateBanner()}
 
-      <!-- Detail Operasional & QRIS saat Cash Fisik di-klik buka -->
       ${state.data.opsAccess && isOpsOpen ? `
         <div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:16px; padding:10px 12px; margin-bottom:10px; ">
           <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:8px; width:100%;">
@@ -13291,9 +13344,6 @@ function renderFastCashier() {
         </div>
       ` : ''}
 
-      <!-- Banner PPOB dipindah ke tombol melayang #ppobFab -->
-
-      <!-- Summary Strip: Omset Hari Ini (Gabung Total Trx) & Bonus Bulan Ini (2 Kolom Sejajar) -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
         <div style="position:relative;background:var(--card,#fff);border:1.5px solid var(--border,#e2e8f0);border-radius:16px;padding:12px 14px;text-align:center;overflow:hidden;">
           <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:0.3px;">
@@ -13310,26 +13360,16 @@ function renderFastCashier() {
         </div>
       </div>
 
-      <!-- Bar Target Hari Ini -->
       <div style="margin-bottom:10px;">
         ${dailyTargetCard()}
       </div>
 
-      <!-- Card Buka Fitur (jika ada akses kerja terkunci) -->
       ${unlockHomeCard() ? `<div style="margin-bottom:10px;">${unlockHomeCard()}</div>` : ''}
+  `;
+}
 
-      <!-- Mesin EDC BCA Clean (Mode Kasir Cepat) -->
-      <div class="edc-bca-card">
-        <div class="edc-bca-header">
-          <div class="edc-bca-label-row">
-            <span class="edc-bca-label">Jumlah Pembayaran</span>
-            <span class="edc-bca-chip">${esc(staffName)}</span>
-          </div>
-          <div id="fastNominalDisplay" class="edc-bca-display">
-            ${displayVal}
-          </div>
-        </div>
-
+function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr, okTitle, okLabel) {
+  return `
         <div class="edc-bca-keypad">
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
@@ -13346,17 +13386,20 @@ function renderFastCashier() {
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
-          <button type="button" class="edc-bca-key-ok" onclick="openFastCashierPaymentModal()" aria-label="Proses Pembayaran">
+          <button type="button" class="edc-bca-key-ok" onclick="${okActionAttr}" aria-label="${esc(okTitle)}">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>BAYAR</span>
+            <span>${esc(okLabel)}</span>
           </button>
 
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(0)">0</button>
           <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('00')">00</button>
           <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('000')">000</button>
         </div>
-      </div>
+  `;
+}
 
+function renderStaffQuickFooterHtml() {
+  return `
       ${(canShowDigiflazzMenu() || canShowZidStoreMenu()) ? `
         <button type="button" class="edc-ppob-strip" onclick="go('ppob_hub')">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -13372,11 +13415,469 @@ function renderFastCashier() {
         </button>
       ` : ''}
 
-      <!-- Remote Display Samsung (jika diizinkan Admin) -->
       ${samdexRemoteCard() ? `<div style="margin-top:10px;">${samdexRemoteCard()}</div>` : ''}
 
-      <!-- Catatan Markas (Pesan Penting) -->
       ${staffDailyNoteCard()}
+  `;
+}
+
+function renderFastCashier() {
+  if (!isAttendanceFreeUser() && !todayAtt()) {
+    return renderStaffAttendancePrompt();
+  }
+  const meta = buildStaffQuickDashboardMeta();
+  page.innerHTML = `
+    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
+      ${renderStaffQuickHeaderAndStatsHtml(meta)}
+      <div class="edc-bca-card">
+        <div class="edc-bca-header">
+          <div class="edc-bca-label-row">
+            <span class="edc-bca-label">Jumlah Pembayaran</span>
+            <span class="edc-bca-chip">${esc(meta.staffName)}</span>
+          </div>
+          <div id="fastNominalDisplay" class="edc-bca-display">
+            ${meta.displayVal}
+          </div>
+        </div>
+        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "openFastCashierPaymentModal()", "Proses Pembayaran", "BAYAR")}
+      </div>
+      ${renderStaffQuickFooterHtml()}
+    </div>
+  `;
+}
+
+// ==========================================
+// MODE RAMADHAN (MULTI-TRANSAKSI PARALEL + QR SETORAN UNIK)
+// ==========================================
+let ramadhanDepositBusy = false;
+let ramadhanQrPollTimer = null;
+
+function ramadhanQueueKey(username = state.user?.username) {
+  return "rocky_ramadhan_queue_v1_" + key(username || "staff");
+}
+
+function readRamadhanQueue() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ramadhanQueueKey()) || "null");
+    if (raw && typeof raw === "object") {
+      const items = Array.isArray(raw.items)
+        ? raw.items.filter((x) => x && Number(x.amount || 0) > 0)
+        : [];
+      return {
+        dateKey: String(raw.dateKey || todayKey()).slice(0, 10) || todayKey(),
+        items,
+        activeQr: raw.activeQr && raw.activeQr.qrCode ? raw.activeQr : null,
+        replaceDepositId: String(raw.replaceDepositId || ""),
+      };
+    }
+  } catch {}
+  return { dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" };
+}
+
+function writeRamadhanQueue(nextQueue) {
+  try {
+    const items = Array.isArray(nextQueue?.items) ? nextQueue.items : [];
+    const payload = {
+      dateKey: items.length ? (nextQueue.dateKey || todayKey()) : todayKey(),
+      items,
+      activeQr: nextQueue?.activeQr || null,
+      replaceDepositId: String(nextQueue?.replaceDepositId || ""),
+    };
+    localStorage.setItem(ramadhanQueueKey(), JSON.stringify(payload));
+    return payload;
+  } catch {
+    return nextQueue;
+  }
+}
+
+function summarizeRamadhanQueue(q = readRamadhanQueue()) {
+  let cashTotal = 0;
+  let edcTotal = 0;
+  for (const it of q.items || []) {
+    const amt = Math.round(Number(it.amount || 0));
+    if (amt <= 0) continue;
+    if (it.method === "edc") edcTotal += amt;
+    else cashTotal += amt;
+  }
+  const grandTotal = cashTotal + edcTotal;
+  const itemCount = (q.items || []).length;
+  const isStaleDate = itemCount > 0 && Boolean(q.dateKey) && q.dateKey !== todayKey();
+  return { ...q, cashTotal, edcTotal, grandTotal, itemCount, isStaleDate };
+}
+
+function ramadhanMarkQueueModified(q) {
+  if (q.activeQr && q.activeQr.depositId) {
+    q.replaceDepositId = q.activeQr.depositId;
+    q.activeQr = null;
+  }
+  return writeRamadhanQueue(q);
+}
+
+function ramadhanAddItem(method = "cash") {
+  if (!hasRamadhanAccess()) {
+    return toast("Mode Ramadhan khusus untuk user Mode Staff.");
+  }
+  const amount = Math.round(Number(fastCashierNominal || 0));
+  if (!amount || amount <= 0) {
+    return toast("Masukkan nominal transaksi dulu!");
+  }
+  if (!canTx()) {
+    return toast(txBlockedMessage());
+  }
+  const q = summarizeRamadhanQueue();
+  if (q.isStaleDate) {
+    return toast(`Ada sisa setoran tgl ${q.dateKey} belum di-scan DeX! Buat QR & setor dulu sisa kemarin.`);
+  }
+  const nextMethod = method === "edc" ? "edc" : "cash";
+  if (!q.items.length) q.dateKey = todayKey();
+  q.items.push({
+    id: "rmdit_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    amount,
+    method: nextMethod,
+    createdAtMs: Date.now(),
+  });
+  ramadhanMarkQueueModified(q);
+  fastCashierNominal = 0;
+  updateFastCashierDisplay();
+  toast(`+ Rp ${rp(amount)} (${nextMethod === "edc" ? "EDC" : "Tunai"}) masuk antrean`);
+  render();
+}
+
+function ramadhanToggleItemMethod(itemId) {
+  const q = readRamadhanQueue();
+  const idx = q.items.findIndex((x) => String(x.id) === String(itemId));
+  if (idx < 0) return;
+  q.items[idx] = {
+    ...q.items[idx],
+    method: q.items[idx].method === "edc" ? "cash" : "edc",
+  };
+  ramadhanMarkQueueModified(q);
+  render();
+}
+
+function ramadhanRemoveItem(itemId) {
+  const q = readRamadhanQueue();
+  q.items = q.items.filter((x) => String(x.id) !== String(itemId));
+  ramadhanMarkQueueModified(q);
+  render();
+}
+
+function ramadhanClearQueue() {
+  const q = summarizeRamadhanQueue();
+  if (!q.itemCount) return;
+  if (!confirm(`Kosongkan ${q.itemCount} antrean (Total Rp ${rp(q.grandTotal)}) yang belum disetor?`)) return;
+  if (q.activeQr?.depositId) {
+    cancelRamadhanQrOnServer(q.activeQr.depositId).catch(() => {});
+  }
+  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" });
+  toast("Antrean setoran dikosongkan");
+  render();
+}
+
+function stopRamadhanQrPolling() {
+  if (ramadhanQrPollTimer) {
+    clearInterval(ramadhanQrPollTimer);
+    ramadhanQrPollTimer = null;
+  }
+}
+
+function checkRamadhanSettledFromTxRows(rows) {
+  const q = readRamadhanQueue();
+  const activeId = q.activeQr?.depositId;
+  if (!activeId || !Array.isArray(rows) || !rows.length) return;
+  const hit = rows.some((r) => !deleted(r) && String(r.ramadhanDepositId || "") === activeId);
+  if (hit) {
+    handleRamadhanDepositSettled(activeId, true);
+  }
+}
+
+function handleRamadhanDepositSettled(depositId, quietReload = false) {
+  const q = readRamadhanQueue();
+  if (q.activeQr && q.activeQr.depositId && depositId && q.activeQr.depositId !== depositId) {
+    return;
+  }
+  const doneAmount = Number(q.activeQr?.grandTotal || 0);
+  stopRamadhanQrPolling();
+  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "" });
+  try {
+    const hasOpenQrModal = Boolean($("ramadhanQrModalBox"));
+    if (hasOpenQrModal) closeModal(true);
+  } catch {}
+  toast(`✓ Setoran${doneAmount > 0 ? ` Rp ${rp(doneAmount)}` : ""} sudah di-scan DeX & masuk Riwayat!`);
+  if (!quietReload && typeof loadStaffData === "function") {
+    loadStaffData({ skipFlush: true, silent: true }).catch(() => {});
+  }
+  render();
+}
+
+async function cancelRamadhanQrOnServer(depositId) {
+  if (!depositId) return { ok: true };
+  const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-cancel`, {
+    method: "POST",
+    headers: staffAuthHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ depositId }),
+  });
+  const data = await res.json().catch(() => null);
+  return { ok: Boolean(res.ok && data?.ok), status: res.status, data };
+}
+
+async function checkRamadhanDepositStatusOnce(manual = false) {
+  const q = readRamadhanQueue();
+  const activeId = q.activeQr?.depositId;
+  if (!activeId) return;
+  try {
+    const res = await fetch(
+      `${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-status?depositId=${encodeURIComponent(activeId)}`,
+      { headers: staffAuthHeaders() }
+    );
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok || !data.deposit) {
+      if (manual) toast(data?.error || "Status QR belum terbaca");
+      return;
+    }
+    const st = data.deposit.status;
+    if (st === "settled") {
+      handleRamadhanDepositSettled(activeId, false);
+    } else if (st === "canceled") {
+      stopRamadhanQrPolling();
+      q.activeQr = null;
+      writeRamadhanQueue(q);
+      try { if ($("ramadhanQrModalBox")) closeModal(true); } catch {}
+      toast("QR sebelumnya dibatalkan. Silakan buat QR baru.", true);
+      render();
+    } else if (manual) {
+      toast("QR masih menunggu di-scan scanner USB DeX");
+    }
+  } catch {
+    if (manual) toast("Gagal cek status ke server");
+  }
+}
+
+function startRamadhanQrPolling() {
+  stopRamadhanQrPolling();
+  ramadhanQrPollTimer = setInterval(() => {
+    if (!$("ramadhanQrModalBox")) {
+      stopRamadhanQrPolling();
+      return;
+    }
+    checkRamadhanDepositStatusOnce(false);
+  }, 2500);
+}
+
+async function cancelRamadhanQrAndResume() {
+  const q = readRamadhanQueue();
+  const activeId = q.activeQr?.depositId;
+  stopRamadhanQrPolling();
+  if (activeId) {
+    showLoad(true);
+    try {
+      const res = await cancelRamadhanQrOnServer(activeId);
+      if (res.status === 409 && res.data?.alreadySettled) {
+        showLoad(false);
+        return handleRamadhanDepositSettled(activeId, false);
+      }
+    } catch {}
+    showLoad(false);
+  }
+  q.activeQr = null;
+  q.replaceDepositId = "";
+  writeRamadhanQueue(q);
+  closeModal(true);
+  toast("QR dibatalkan — silakan lanjut tambah transaksi");
+  render();
+}
+
+function openRamadhanQrModal(dep) {
+  if (!dep || !dep.qrCode) return;
+  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=14&format=png&data=${encodeURIComponent(dep.qrCode)}`;
+  const body = `
+    <div id="ramadhanQrModalBox" style="text-align:center;">
+      <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.5px;">QR Unik Sekali Pakai · Mode Ramadhan</div>
+      <div style="font-size:28px;font-weight:950;color:#0f172a;margin:4px 0;">Rp ${rp(dep.grandTotal || 0)}</div>
+      <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:10px;">
+        ${Number(dep.itemCount || 0)} trx · Tunai <b>Rp ${rp(dep.cashTotal || 0)}</b>${Number(dep.edcTotal || 0) > 0 ? ` · EDC <b style="color:#ea580c">Rp ${rp(dep.edcTotal || 0)}</b>` : ""}
+      </div>
+      <div style="background:#ffffff;border:2px solid #10b981;border-radius:18px;padding:12px;display:inline-block;margin:4px auto 10px;">
+        <img src="${qrImgUrl}" alt="QR Setoran Ramadhan" style="width:230px;height:230px;display:block;border-radius:8px;background:#fff;">
+      </div>
+      <div style="font-size:11px;font-family:monospace;color:#64748b;margin-bottom:8px;">${esc(dep.depositId || "")}</div>
+      <div style="padding:8px 12px;border-radius:11px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:11.5px;font-weight:800;line-height:1.4;">
+        Arahkan QR ini ke Scanner USB Samsung DeX.<br>
+        Setelah berbunyi beep, antrean otomatis tersimpan &amp; reset ke Rp 0.
+      </div>
+    </div>
+  `;
+  const actions = `
+    <button type="button" class="btn" onclick="cancelRamadhanQrAndResume()" style="background:#fff7ed;border:1.5px solid #fdba74;color:#c2410c;font-weight:850;border-radius:13px;">
+      + Tambah Transaksi
+    </button>
+    <button type="button" class="btn primary" onclick="checkRamadhanDepositStatusOnce(true)" style="background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:850;border-radius:13px;">
+      Cek Status Scan
+    </button>
+  `;
+  modal("QR Setoran Ramadhan", body, actions, "tx-modal");
+  startRamadhanQrPolling();
+}
+
+function reopenActiveRamadhanQr() {
+  const q = readRamadhanQueue();
+  if (!q.activeQr) return toast("Belum ada QR aktif. Tekan SETOR dulu.");
+  openRamadhanQrModal(q.activeQr);
+  checkRamadhanDepositStatusOnce(false);
+}
+
+async function generateRamadhanDepositQr() {
+  if (ramadhanDepositBusy) return;
+  if (!hasRamadhanAccess()) {
+    return toast("Mode Ramadhan khusus untuk user Mode Staff.");
+  }
+  const q = summarizeRamadhanQueue();
+  if (!q.itemCount || q.grandTotal <= 0) {
+    return toast("Belum ada transaksi untuk disetor!");
+  }
+  if (!canTx()) {
+    return toast(txBlockedMessage());
+  }
+  ramadhanDepositBusy = true;
+  showLoad(true);
+  try {
+    const verified = await verifyTransactionAllowedServer(todayKey());
+    if (!verified.ok) {
+      showLoad(false);
+      return toast(verified.msg || "Transaksi ditolak. Cek absen ulang.");
+    }
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-create`, {
+      method: "POST",
+      headers: staffAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        sourceDateKey: q.dateKey || todayKey(),
+        items: q.items,
+        replaceDepositId: q.replaceDepositId || q.activeQr?.depositId || "",
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok || !data.deposit) {
+      throw new Error(data?.error || "Gagal membuat QR setoran");
+    }
+    q.activeQr = data.deposit;
+    q.replaceDepositId = "";
+    writeRamadhanQueue(q);
+    showLoad(false);
+    render();
+    openRamadhanQrModal(data.deposit);
+  } catch (err) {
+    showLoad(false);
+    toast(err?.message || "Gagal membuat QR setoran", true);
+  } finally {
+    ramadhanDepositBusy = false;
+  }
+}
+
+function renderRamadhanCashier() {
+  if (!hasRamadhanAccess()) {
+    return typeof renderFastCashier === "function" && state.user?.fastCashierAccess === true
+      ? renderFastCashier()
+      : home();
+  }
+  if (!isAttendanceFreeUser() && !todayAtt()) {
+    return renderStaffAttendancePrompt();
+  }
+  const meta = buildStaffQuickDashboardMeta();
+  const q = summarizeRamadhanQueue();
+  const rowsReversed = [...q.items].map((it, i) => ({ ...it, numIdx: i + 1 })).reverse();
+
+  const staleBanner = q.isStaleDate
+    ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:800;line-height:1.45;">
+        ⚠ Ada ${q.itemCount} transaksi tgl <b>${esc(q.dateKey)}</b> (Total Rp ${rp(q.grandTotal)}) belum disetor ke DeX. Klik <b>SETOR &amp; BUAT QR</b> lalu scan di DeX sebelum input hari ini.
+      </div>`
+    : "";
+
+  const activeQrBanner = q.activeQr
+    ? `<div onclick="reopenActiveRamadhanQr()" style="cursor:pointer;margin-bottom:10px;padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.5px solid #34d399;color:#065f46;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-size:11.5px;font-weight:850;">QR Setoran siap scan DeX · Rp ${rp(q.activeQr.grandTotal || q.grandTotal)}</div>
+        <span style="background:#059669;color:#fff;font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:9px;white-space:nowrap;">Buka QR</span>
+      </div>`
+    : "";
+
+  const listHtml = rowsReversed.length
+    ? rowsReversed.map((it) => {
+        const isEdc = it.method === "edc";
+        return `
+          <div class="ramadhan-queue-row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              <span style="font-size:11px;font-weight:900;color:#64748b;min-width:22px;">#${it.numIdx}</span>
+              <span class="num" style="font-size:15px;font-weight:950;color:var(--text,#0f172a);">Rp ${rp(it.amount)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="ramadhan-method-toggle ${isEdc ? "edc" : "cash"}" onclick="ramadhanToggleItemMethod('${esc(it.id)}')" title="Ketuk untuk ubah Tunai / EDC">${isEdc ? "EDC ⇄" : "Tunai ⇄"}</button>
+              <button type="button" class="ramadhan-del-btn" onclick="ramadhanRemoveItem('${esc(it.id)}')" aria-label="Hapus item">×</button>
+            </div>
+          </div>
+        `;
+      }).join("")
+    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>+ TUNAI</b> atau <b>+ EDC</b>.</div>`;
+
+  page.innerHTML = `
+    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
+      ${renderStaffQuickHeaderAndStatsHtml(meta)}
+      ${staleBanner}
+      ${activeQrBanner}
+
+      <div class="edc-bca-card">
+        <div class="edc-bca-header ramadhan-header-card">
+          <div class="edc-bca-label-row">
+            <span class="edc-bca-label">🌙 Mode Ramadhan · Multi-Trx</span>
+            <span class="edc-bca-chip">${esc(meta.staffName)}</span>
+          </div>
+          <div id="fastNominalDisplay" class="edc-bca-display">
+            ${meta.displayVal}
+          </div>
+        </div>
+        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "ramadhanAddItem('cash')", "Tambah Tunai ke Antrean", "+ TUNAI")}
+        <div class="ramadhan-action-split">
+          <button type="button" class="ramadhan-add-btn cash" onclick="ramadhanAddItem('cash')">
+            <span>+ TUNAI</span>
+          </button>
+          <button type="button" class="ramadhan-add-btn edc" onclick="ramadhanAddItem('edc')">
+            <span>+ EDC</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ramadhan-deposit-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:12px;font-weight:950;color:#065f46;text-transform:uppercase;letter-spacing:0.4px;">Kolom Setoran</span>
+            <span style="background:#d1fae5;color:#047857;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;">${q.itemCount} trx</span>
+          </div>
+          ${q.itemCount > 0 ? `<button type="button" onclick="ramadhanClearQueue()" style="background:none;border:none;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer;">Kosongkan</button>` : ""}
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding-bottom:8px;border-bottom:1px dashed #a7f3d0;">
+          <div>
+            <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;">Total Setoran</div>
+            <div class="num" style="font-size:22px;font-weight:950;color:#059669;">Rp ${rp(q.grandTotal)}</div>
+          </div>
+          <div style="text-align:right;font-size:11px;font-weight:800;color:#475569;line-height:1.5;">
+            <div>Tunai: <b class="num" style="color:#047857;">Rp ${rp(q.cashTotal)}</b></div>
+            <div>EDC: <b class="num" style="color:#ea580c;">Rp ${rp(q.edcTotal)}</b></div>
+          </div>
+        </div>
+
+        <div class="ramadhan-queue-list">
+          ${listHtml}
+        </div>
+
+        ${q.activeQr
+          ? `<button type="button" class="ramadhan-setor-btn" onclick="reopenActiveRamadhanQr()">
+              BUKA QR SETORAN · Rp ${rp(q.activeQr.grandTotal || q.grandTotal)}
+            </button>`
+          : `<button type="button" class="ramadhan-setor-btn" onclick="generateRamadhanDepositQr()" ${q.itemCount === 0 ? "disabled" : ""}>
+              SETOR &amp; BUAT QR UNIK${q.grandTotal > 0 ? ` · Rp ${rp(q.grandTotal)}` : ""}
+            </button>`}
+      </div>
+
+      ${renderStaffQuickFooterHtml()}
     </div>
   `;
 }
@@ -13391,10 +13892,19 @@ window.finishStaffQris = finishStaffQris;
 window.showFastCashierBonusDetail = showFastCashierBonusDetail;
 window.openFastCashierPaymentModal = openFastCashierPaymentModal;
 window.selectFastCashierPayment = selectFastCashierPayment;
+window.ramadhanAddItem = ramadhanAddItem;
+window.ramadhanToggleItemMethod = ramadhanToggleItemMethod;
+window.ramadhanRemoveItem = ramadhanRemoveItem;
+window.ramadhanClearQueue = ramadhanClearQueue;
+window.generateRamadhanDepositQr = generateRamadhanDepositQr;
+window.openRamadhanQrModal = openRamadhanQrModal;
+window.cancelRamadhanQrAndResume = cancelRamadhanQrAndResume;
+window.checkRamadhanDepositStatusOnce = checkRamadhanDepositStatusOnce;
+window.reopenActiveRamadhanQr = reopenActiveRamadhanQr;
 
 // Support physical keyboard / bluetooth keypad
 window.addEventListener("keydown", (e) => {
-  if (state.page !== "home" && state.page !== "fast_cashier") return;
+  if (!["home", "fast_cashier", "ramadhan_cashier"].includes(state.page)) return;
   if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   if (e.key >= "0" && e.key <= "9") {
     fastCashierAddDigit(e.key);
@@ -13403,7 +13913,8 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
     fastCashierClear();
   } else if (e.key === "Enter") {
-    openFastCashierPaymentModal();
+    if (hasRamadhanAccess()) ramadhanAddItem("cash");
+    else openFastCashierPaymentModal();
   }
 });
 
@@ -15435,7 +15946,7 @@ async function loadPpobAndZidBalancesFromDb(force = false) {
     updatePpobBalanceUi();
     if (menusChanged) {
       if (typeof nav === "function") nav();
-      if (state.page === "ppob_hub" || state.page === "home" || state.page === "fast_cashier") {
+      if (state.page === "ppob_hub" || state.page === "home" || state.page === "fast_cashier" || state.page === "ramadhan_cashier") {
         debouncedRender();
       }
     }

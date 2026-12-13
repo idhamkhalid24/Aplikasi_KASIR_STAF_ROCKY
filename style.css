@@ -4191,3 +4191,125 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
 .tx-row.tx-row-card-mini.tx-row-ppob-orange .tx-card-delete {
   background: #ffffff !important;
 }
+
+/* ===== MODE RAMADHAN (MULTI-TRANSAKSI + QR SETORAN) ===== */
+.ramadhan-header-card {
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%) !important;
+}
+.ramadhan-action-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--card, #ffffff);
+  border-top: 1px solid #e2e8f0;
+}
+[data-theme="dark"] .ramadhan-action-split {
+  background: #0f172a;
+  border-top-color: #1e293b;
+}
+.ramadhan-add-btn {
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.ramadhan-add-btn:active { transform: scale(0.98); }
+.ramadhan-add-btn.cash {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+.ramadhan-add-btn.edc {
+  background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+}
+.ramadhan-deposit-card {
+  background: var(--card, #ffffff);
+  border: 1.5px solid #a7f3d0;
+  border-radius: 18px;
+  padding: 12px 13px;
+  margin-bottom: 12px;
+}
+[data-theme="dark"] .ramadhan-deposit-card {
+  background: #0f172a;
+  border-color: #065f46;
+}
+.ramadhan-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  margin: 10px 0;
+}
+.ramadhan-queue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+[data-theme="dark"] .ramadhan-queue-row {
+  background: #1e293b;
+  border-color: #334155;
+}
+.ramadhan-method-toggle {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.ramadhan-method-toggle.cash {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+.ramadhan-method-toggle.edc {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fdba74;
+}
+.ramadhan-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ramadhan-setor-btn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.ramadhan-setor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
