@@ -3328,6 +3328,7 @@ function nav() {
     af = $("absenFab"),
     pf = $("ppobFab"),
     nQris = $("nav-qris"),
+    nRamadhanSetor = $("nav-ramadhan-setor"),
     nHome = $("nav-home");
 
   if (!state.user) {
@@ -3335,6 +3336,7 @@ function nav() {
     if (f) f.style.display = "none";
     if (af) af.style.display = "none";
     if (pf) pf.style.display = "none";
+    if (nRamadhanSetor) nRamadhanSetor.style.display = "none";
     return;
   }
   n.style.display = "flex";
@@ -3349,7 +3351,17 @@ function nav() {
   const showPpobFab = !isFast && showPpobAccess && state.page === "home";
   const showAbsen = !isFast && showStaffAbsenFab();
 
-  if (nQris) nQris.style.display = state.user?.qrisAccess === true ? "flex" : "none";
+  const isRamadhanUser = typeof hasRamadhanAccess === "function"
+    ? hasRamadhanAccess()
+    : (String(state.user?.role || "staff").toLowerCase() === "staff" && state.user?.ramadhanAccess === true);
+  const canUseQris = typeof hasStaffQrisAccess === "function" ? hasStaffQrisAccess() : (state.user?.qrisAccess === true && !isRamadhanUser);
+  if (nQris) nQris.style.display = canUseQris ? "flex" : "none";
+  if (nRamadhanSetor) {
+    nRamadhanSetor.style.display = isRamadhanUser ? "flex" : "none";
+    if (isRamadhanUser && typeof syncRamadhanNavSetorButton === "function") {
+      syncRamadhanNavSetorButton();
+    }
+  }
   if (nHome) {
     const span = nHome.querySelector("span");
     if (span) span.textContent = isFast ? "Kasir" : "Home";
@@ -9887,7 +9899,7 @@ function home() {
       paymentChannel: isQrisLocked ? "qris_barcode" : String(draft?.paymentChannel || ""),
       paymentLabel: isQrisLocked ? "QRIS Barcode" : String(draft?.paymentLabel || ""),
     };
-    const hasQris = state.user?.qrisAccess === true;
+    const hasQris = hasStaffQrisAccess();
     const choicesHtml = isQrisLocked
       ? `<div style="text-align:center;font-size:12px;font-weight:700;color:var(--text,#0f172a);background:var(--amber-light,#fef6e4);border:1.5px solid var(--amber-mid,#fddea0);border-radius:12px;padding:10px 12px;margin-bottom:10px;">Nominal & metode dikunci sesuai QRIS<br><b style="font-size:15px;color:var(--text,#0f172a)">Rp ${rp(lockedAmount)}</b> <span style="font-family:monospace;font-size:10.5px;color:var(--text,#0f172a)">(${esc(lockedOrderId)})</span></div>
          <div class="payment-simple-choices">
@@ -11966,7 +11978,9 @@ function broadcastQrisSuccessToDexDisplay(payload) {
 
 function openStaffQrisModal() {
   if (!state.user) return toast("Silakan login terlebih dahulu");
-  if (state.user?.qrisAccess !== true) return toast("Anda tidak memiliki akses ke fitur QRIS.");
+  if (!hasStaffQrisAccess()) {
+    return toast(hasRamadhanAccess() ? "Mode Ramadhan hanya menggunakan Tunai / EDC (QRIS dinonaktifkan)." : "Anda tidak memiliki akses ke fitur QRIS.");
+  }
   if (!canTx()) return toast(txBlockedMessage());
 
   // Cek apakah ada pembayaran QRIS aktif yang belum selesai (< 5 menit)
@@ -13033,7 +13047,7 @@ function openFastCashierPaymentModal() {
     return toast(txBlockedMessage());
   }
 
-  const hasQris = state.user?.qrisAccess === true;
+  const hasQris = hasStaffQrisAccess();
 
   const title = "Pilih Metode Pembayaran";
   const body = `
@@ -13086,8 +13100,8 @@ async function submitFastCashierTx(method = "cash", customAmount = null) {
 
   // 1. Jika QRIS: Tampilkan barcode QRIS untuk discan pelanggan (wajib ada izin qrisAccess dari admin)
   if (method === "qris" || method === "qris_transfer") {
-    if (state.user?.qrisAccess !== true) {
-      return toast("Anda tidak memiliki izin pembayaran QRIS dari Admin!");
+    if (!hasStaffQrisAccess()) {
+      return toast(hasRamadhanAccess() ? "Mode Ramadhan hanya menggunakan Tunai / EDC (QRIS dinonaktifkan)!" : "Anda tidak memiliki izin pembayaran QRIS dari Admin!");
     }
     return startFastCashierQris(amount);
   }
@@ -13190,6 +13204,11 @@ function isModeStaffOnly(u = state.user) {
 }
 function hasRamadhanAccess(u = state.user) {
   return isModeStaffOnly(u) && u?.ramadhanAccess === true;
+}
+function hasStaffQrisAccess(u = state.user) {
+  if (!u) return false;
+  if (hasRamadhanAccess(u)) return false;
+  return u.qrisAccess === true;
 }
 function hasFastOrRamadhanAccess(u = state.user) {
   return hasRamadhanAccess(u) || u?.fastCashierAccess === true;
@@ -13305,24 +13324,46 @@ function buildStaffQuickDashboardMeta() {
   };
 }
 
+function renderStaffQuickInlineStatsHtml(meta) {
+  const {
+    txCount,
+    todayOmset,
+    bonusCardLabel,
+    bonusCardVal,
+    warningIcon,
+    fastCashierWithdrawBadge,
+  } = meta;
+  const compactBonusLabel = bonusCardLabel === "BONUS BULAN INI" ? "BONUS BLN INI" : bonusCardLabel;
+  return `
+          <div class="edc-header-mini-group">
+            <div class="edc-header-mini-stat">
+              <div class="edc-mini-k">
+                <span>OMSET</span>
+                <span class="edc-mini-count">${txCount}x</span>
+              </div>
+              <div class="edc-mini-v num">Rp ${rp(todayOmset)}</div>
+              ${warningIcon}
+            </div>
+            <div class="edc-header-mini-stat is-clickable" onclick="showFastCashierBonusDetail()" title="Klik untuk rincian bonus"${fastCashierWithdrawBadge ? ' style="padding-right:24px;"' : ''}>
+              ${fastCashierWithdrawBadge}
+              <div class="edc-mini-k">${compactBonusLabel}</div>
+              <div class="edc-mini-v num">Rp ${rp(bonusCardVal)}</div>
+            </div>
+          </div>
+  `;
+}
+
 function renderStaffQuickHeaderAndStatsHtml(meta) {
   const {
     staffName,
     isRegularStaff,
     attendDays,
     currentMonthLabel,
-    txCount,
-    todayOmset,
     cashFisik,
     opsTotal,
     qrisTotal,
     bonusTotal,
     isOpsOpen,
-    bonusCardLabel,
-    bonusCardVal,
-    bonusCardColor,
-    warningIcon,
-    fastCashierWithdrawBadge,
   } = meta;
 
   return `
@@ -13393,23 +13434,7 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
         </div>
       ` : ''}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <div style="position:relative;background:var(--card,#fff);border:1.5px solid var(--border,#e2e8f0);border-radius:16px;padding:12px 14px;text-align:center;overflow:hidden;">
-          <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:0.3px;">
-            <span>OMSET HARI INI</span>
-            <span style="background:#e0f2fe;color:#0284c7;font-size:10.5px;font-weight:950;padding:1px 6px;border-radius:6px;line-height:1.2;">${txCount}x</span>
-          </div>
-          <div class="num" style="font-size:18px;font-weight:950;color:var(--primary,#0284c7);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Rp ${rp(todayOmset)}</div>
-          ${warningIcon}
-        </div>
-        <div onclick="showFastCashierBonusDetail()" title="Klik untuk rincian bonus" style="position:relative;cursor:pointer;background:var(--card,#fff);border:1.5px solid var(--border,#e2e8f0);border-radius:16px;padding:12px 14px;text-align:center;-webkit-tap-highlight-color:transparent;overflow:hidden;">
-          ${fastCashierWithdrawBadge}
-          <div style="font-size:11px;font-weight:800;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bonusCardLabel}</div>
-          <div class="num" style="font-size:18px;font-weight:950;color:${bonusCardColor};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Rp ${rp(bonusCardVal)}</div>
-        </div>
-      </div>
-
-      <div style="margin-bottom:10px;">
+      <div style="margin-bottom:8px;">
         ${dailyTargetCard()}
       </div>
 
@@ -13437,8 +13462,7 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
           <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear edc-bca-key-tall-utility" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
 
-          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(0)">0</button>
-          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('00')">00</button>
+          <button type="button" class="edc-bca-key edc-bca-key-wide-zero" onclick="fastCashierAddDigit(0)">0</button>
           <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('500')" title="Tambah atau hapus Rp 500">+500</button>
         </div>
   `;
@@ -13506,7 +13530,7 @@ function renderFastCashier() {
       <div class="edc-bca-card">
         <div class="edc-bca-header">
           <div class="edc-bca-label-row">
-            <span class="edc-bca-label">Jumlah Pembayaran</span>
+            ${renderStaffQuickInlineStatsHtml(meta)}
             <span class="edc-bca-chip">${esc(meta.staffName)}</span>
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
@@ -13567,10 +13591,44 @@ function writeRamadhanQueue(nextQueue, skipCloudMark = false) {
     if (!skipCloudMark) {
       ramadhanDraftDirty = true;
     }
+    syncRamadhanNavSetorButton(payload);
     return payload;
   } catch {
     return nextQueue;
   }
+}
+
+function syncRamadhanNavSetorButton(queueOverride = null) {
+  const btn = $("nav-ramadhan-setor");
+  if (!btn) return;
+  const q = queueOverride || readRamadhanQueue();
+  const count = Array.isArray(q?.items) ? q.items.length : 0;
+  const hasQr = Boolean(q?.activeQr && q.activeQr.qrCode);
+  btn.classList.toggle("is-empty", count === 0 && !hasQr);
+  const badgeEl = $("nav-ramadhan-setor-count");
+  if (badgeEl) {
+    badgeEl.style.display = count > 0 ? "inline-flex" : "none";
+    badgeEl.textContent = String(count);
+  }
+  const labelEl = $("nav-ramadhan-setor-label");
+  if (labelEl) {
+    labelEl.textContent = hasQr ? "BUKA QR" : "SETOR";
+  }
+}
+
+function triggerRamadhanNavSetor() {
+  if (!hasRamadhanAccess()) return;
+  const q = readRamadhanQueue();
+  if (q.activeQr && q.activeQr.qrCode) {
+    reopenActiveRamadhanQr();
+    return;
+  }
+  if (!q.items || !q.items.length) {
+    if (state.page !== "ramadhan_cashier") go("ramadhan_cashier");
+    toast("Belum ada antrean. Ketik nominal lalu tekan + TUNAI / + EDC.");
+    return;
+  }
+  generateRamadhanDepositQr();
 }
 
 function updateRamadhanCloudBadgeDom() {
@@ -14042,7 +14100,7 @@ function renderRamadhanCashier() {
 
   const staleBanner = q.isStaleDate
     ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:800;line-height:1.45;">
-        ⚠ Ada ${q.itemCount} transaksi tgl <b>${esc(q.dateKey)}</b> (Total Rp ${rp(q.grandTotal)}) belum disetor ke DeX. Klik <b>SETOR &amp; BUAT QR</b> lalu scan di DeX sebelum input hari ini.
+        ⚠ Ada ${q.itemCount} transaksi tgl <b>${esc(q.dateKey)}</b> (Total Rp ${rp(q.grandTotal)}) belum disetor ke DeX. Klik tombol <b>SETOR</b> di bawah lalu scan di DeX sebelum input hari ini.
       </div>`
     : "";
 
@@ -14080,6 +14138,7 @@ function renderRamadhanCashier() {
       <div class="edc-bca-card">
         <div class="edc-bca-header ramadhan-header-card">
           <div class="edc-bca-label-row">
+            ${renderStaffQuickInlineStatsHtml(meta)}
             <span class="edc-bca-chip">${esc(meta.staffName)}</span>
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
@@ -14121,14 +14180,6 @@ function renderRamadhanCashier() {
         <div class="ramadhan-queue-list">
           ${listHtml}
         </div>
-
-        ${q.activeQr
-          ? `<button type="button" class="ramadhan-setor-btn" onclick="reopenActiveRamadhanQr()">
-              BUKA QR SETORAN · Rp ${rp(q.activeQr.grandTotal || q.grandTotal)}
-            </button>`
-          : `<button type="button" class="ramadhan-setor-btn" onclick="generateRamadhanDepositQr()" ${q.itemCount === 0 ? "disabled" : ""}>
-              SETOR &amp; BUAT QR UNIK${q.grandTotal > 0 ? ` · Rp ${rp(q.grandTotal)}` : ""}
-            </button>`}
       </div>
 
       ${renderStaffQuickFooterHtml()}
@@ -14156,6 +14207,7 @@ window.cancelRamadhanQrAndResume = cancelRamadhanQrAndResume;
 window.checkRamadhanDepositStatusOnce = checkRamadhanDepositStatusOnce;
 window.reopenActiveRamadhanQr = reopenActiveRamadhanQr;
 window.manualSyncRamadhanDraft = manualSyncRamadhanDraft;
+window.triggerRamadhanNavSetor = triggerRamadhanNavSetor;
 
 // Support physical keyboard / bluetooth keypad
 window.addEventListener("keydown", (e) => {
@@ -15359,16 +15411,22 @@ function getDigitalPayMeta(method, tunaiFallbackLabel = "Tunai (PPOB)") {
 
 function renderDigitalPaymentPickerHtml(accent = "#059669") {
   selectedDigitalPayMethod = "cash";
-  const hasQris = state.user?.qrisAccess === true;
-  const opts = [
-    { key: "cash", icon: "💵", label: "Tunai", sub: "Bayar cash" },
-    { key: "qris_transfer", icon: "📱", label: "QRIS Barcode", sub: hasQris ? "Scan Midtrans" : "Perlu izin Admin" },
-    { key: "transfer", icon: "💳", label: "Via EDC", sub: "Transfer / Kartu" },
-  ];
+  const hasQris = hasStaffQrisAccess();
+  const isRamadhan = typeof hasRamadhanAccess === "function" && hasRamadhanAccess();
+  const opts = isRamadhan
+    ? [
+        { key: "cash", icon: "💵", label: "Tunai", sub: "Bayar cash" },
+        { key: "transfer", icon: "💳", label: "Via EDC", sub: "Transfer / Kartu" },
+      ]
+    : [
+        { key: "cash", icon: "💵", label: "Tunai", sub: "Bayar cash" },
+        { key: "qris_transfer", icon: "📱", label: "QRIS Barcode", sub: hasQris ? "Scan Midtrans" : "Perlu izin Admin" },
+        { key: "transfer", icon: "💳", label: "Via EDC", sub: "Transfer / Kartu" },
+      ];
   return `
     <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;" data-dig-accent="${esc(accent)}">
       <div style="font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:7px;">Metode Pembayaran Pembeli</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <div style="display:grid;grid-template-columns:repeat(${opts.length},1fr);gap:6px;">
         ${opts.map((o, idx) => `
           <button type="button" class="dig-pay-choice" data-dig-pay="${o.key}" onclick="selectDigitalPayMethod('${o.key}', '${esc(accent)}')" style="border-radius:11px;padding:8px 5px;cursor:pointer;text-align:center;border:1.5px solid ${idx === 0 ? accent : "#cbd5e1"};background:${idx === 0 ? (accent === "#4f46e5" ? "#eef2ff" : "#ecfdf5") : "#fff"};color:#0f172a;">
             <div style="font-size:15px;line-height:1.1;">${o.icon}</div>
@@ -15381,8 +15439,8 @@ function renderDigitalPaymentPickerHtml(accent = "#059669") {
 }
 
 function selectDigitalPayMethod(method, accent = "#059669") {
-  if (method === "qris_transfer" && state.user?.qrisAccess !== true) {
-    return toast("Anda tidak memiliki izin pembayaran QRIS dari Admin!", true);
+  if (method === "qris_transfer" && !hasStaffQrisAccess()) {
+    return toast(hasRamadhanAccess() ? "Mode Ramadhan tidak mengizinkan QRIS. Gunakan Tunai atau EDC." : "Anda tidak memiliki izin pembayaran QRIS dari Admin!", true);
   }
   selectedDigitalPayMethod = method || "cash";
   document.querySelectorAll(".dig-pay-choice").forEach(btn => {
@@ -15439,8 +15497,8 @@ async function confirmDigitalEdcPaid() {
 
 async function startPostSuccessQrisPayment(tx) {
   if (!tx) return;
-  if (state.user?.qrisAccess !== true) {
-    return toast("Anda tidak memiliki izin pembayaran QRIS dari Admin! Silakan klik Ganti Tunai di detail transaksi.", true);
+  if (!hasStaffQrisAccess()) {
+    return toast(hasRamadhanAccess() ? "Mode Ramadhan tidak mengizinkan QRIS! Silakan klik Ganti Tunai atau Via EDC." : "Anda tidak memiliki izin pembayaran QRIS dari Admin! Silakan klik Ganti Tunai di detail transaksi.", true);
   }
   const sell = Number(tx.price_sell || tx.amount || 0);
   if (!sell || sell <= 0) return toast("Nominal tagihan tidak valid");
