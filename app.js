@@ -6817,11 +6817,15 @@ window.closeOpsModal = () => {
 };
 
 window.toggleOpsCard = () => {
+  if (!state.data.opsAccess) return;
   state.data.opsCardOpen = !state.data.opsCardOpen;
   render();
 };
 
 window.openOpsModal = () => {
+  if (!state.data.opsAccess) {
+    return toast("Hanya staff dengan akses Operasional yang bisa menulis Ops.", true);
+  }
   let m = document.getElementById("customOpsModalWrap");
   if (!m) {
     m = document.createElement("div");
@@ -6937,6 +6941,9 @@ function getTodayCashFisik() {
 }
 
 window.openCashOutModal = () => {
+  if (!state.data.opsAccess) {
+    return toast("Hanya staff dengan akses Operasional yang bisa menulis QRIS Ops.", true);
+  }
   const { cashFisik, qrisTotal, tabunganTotal } = getTodayCashFisik();
 
   let m = document.getElementById("customCashOutModalWrap");
@@ -7081,26 +7088,96 @@ window.openStaffBonusWdListModal = () => {
   modal("Withdraw Bonus Hari Ini", body, `<button type="button" class="btn primary block" style="height:44px;font-weight:900;border-radius:12px;" onclick="closeModal(true)">Tutup</button>`);
 };
 
-function opsAccessCard() {
-  if (!state.data.opsAccess) return "";
-  const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
-  const isOpen = state.data.opsCardOpen === true;
+function getTodayReserveDrawerSummary() {
+  const reserve = state.staffChangeReserve;
+  if (!reserve || reserve.deleted) {
+    return null;
+  }
+  const myKey = key(state.user?.username);
+  const byMe = key(reserve.username) === myKey;
+  const reserveTime = Number(reserve.created_at_ms || 0);
+  const baseAmount = Number(reserve.amount || 0);
+  const timeLabel = reserveTime
+    ? new Date(reserveTime).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
+    : "";
 
-  return `
-    <div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:18px; padding:11px 12px; margin-bottom:10px;  overflow:hidden;">
+  const map = new Map();
+  for (const t of (state.data.targetTx || [])) {
+    if (!deleted(t) && !isDigitalTxUnsettled(t) && txDate(t) === todayKey()) map.set(t.id, t);
+  }
+  for (const t of todayTx()) {
+    if (!deleted(t) && !isDigitalTxUnsettled(t)) map.set(t.id, t);
+  }
+  let cashBaru = 0;
+  for (const t of map.values()) {
+    if (ms(t) <= reserveTime) continue;
+    const pm = String(t.paymentMethod || t.paymentLabel || "").toLowerCase();
+    if (!pm.includes("qris") && !pm.includes("transfer")) {
+      cashBaru += Number(t.amount || 0);
+    }
+  }
+  const totalKembalian = baseAmount + cashBaru;
+  const authorName = String(reserve.user_name || reserve.username || "Staff").trim();
+  const note = String(reserve.note || "").trim();
+  return {
+    id: reserve.id,
+    reserve,
+    byMe,
+    authorName,
+    timeLabel,
+    baseAmount,
+    cashBaru,
+    totalKembalian,
+    note,
+  };
+}
+
+function opsAccessCard() {
+  const canWriteOps = Boolean(state.data.opsAccess);
+  const reserveInfo = getTodayReserveDrawerSummary();
+  if (!canWriteOps && !reserveInfo) return "";
+
+  const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
+  const isOpen = canWriteOps && state.data.opsCardOpen === true;
+  const headerClickAttr = canWriteOps ? `onclick="toggleOpsCard()"` : "";
+  const headerCursorStyle = canWriteOps ? "cursor:pointer;" : "";
+
+  const cardWrapStyle = reserveInfo
+    ? "background:#f8fff9; border:1.5px solid #c3fae8; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden;"
+    : "background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden;";
+
+  const topContent = reserveInfo
+    ? `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; ${headerCursorStyle}" ${headerClickAttr}>
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
+            <span style="color:#6c757d; font-size:13px; font-weight:700;">${esc(reserveInfo.authorName)}</span>
+            ${reserveInfo.timeLabel ? `<span style="font-size:10px; font-weight:700; color:#6c757d; background:#e9ecef; border-radius:99px; padding:1px 7px;">${esc(reserveInfo.timeLabel)}</span>` : ""}
+          </div>
+          ${reserveInfo.note ? `<div style="font-size:11px; color:#6c757d;">${esc(reserveInfo.note)}</div>` : ""}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span class="num" style="font-weight:900; color:#0ca678; font-family:monospace; font-size:17px;">Rp ${rp(reserveInfo.totalKembalian)}</span>
+          ${canWriteOps ? `<span style="min-height:22px; display:inline-flex; align-items:center; gap:3px; font-size:9px; background:#dbeafe; color:#1d4ed8; border:1.5px solid #93c5fd; border-radius:999px; padding:2px 7px; font-weight:900;">Ops <span style="display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'}); transition:transform 0.2s;">▾</span></span>` : ""}
+        </div>
+      </div>
+      ${!reserveInfo.byMe ? `<div style="margin-top:8px; padding:6px 10px; background:#fff9db; border:1px solid #ffd43b; border-radius:8px; font-size:11px; color:#7c5700;"><b>closing :</b> estimasi uang laci</div>` : ""}
+    `
+    : `
       <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOpsCard()">
         <div style="min-width:0;">
           <div style="font-size:10px; font-weight:950; color:#2563eb; text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">Cash Fisik Hari Ini</div>
           <div class="num" style="font-size:22px; color:${cashFisik < 0 ? 'var(--red)' : '#2563eb'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp(cashFisik)}</div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
-
           <span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:#dbeafe; color:#1d4ed8; border:2px solid #111; border-radius:999px; padding:3px 7px; font-weight:950; box-shadow:2px 2px 0 #111; line-height:1; white-space:nowrap;">HARI INI</span>
           <span style="font-size:16px; color:#2563eb; font-weight:900; transition:transform 0.2s; display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'});">▾</span>
         </div>
       </div>
-      ${isOpen ? `
-      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #bfdbfe;">
+    `;
+
+  const opsExpandHtml = (canWriteOps && isOpen) ? `
+      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed ${reserveInfo ? '#a7f3d0' : '#bfdbfe'};">
         <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:8px; width:100%;">
           <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:2px solid #111; box-shadow:2px 2px 0 #111; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
           <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:2px solid #111; box-shadow:2px 2px 0 #111; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
@@ -7120,9 +7197,9 @@ function opsAccessCard() {
             <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#059669;" onclick="openStaffBonusWdListModal()">Rp ${rp(bonusTotal || 0)}</b>
           </div>
         </div>
-      </div>` : ''}
-    </div>
-  `;
+      </div>` : '';
+
+  return `<div style="${cardWrapStyle}">${topContent}${opsExpandHtml}</div>`;
 }
 
 function applySamdexRemoteSettingsDoc(data, currentUsername = key(state.user?.username || "")) {
@@ -8195,6 +8272,7 @@ function home() {
       }
       // Re-render history page
       if (state.page === "history") history();
+      else render();
     } catch (e) {
       console.error("[saveStaffChangeReserve] ERROR:", e);
       toast((e.message || e.details || JSON.stringify(e) || "Gagal simpan kembalian"), true);
@@ -8224,6 +8302,7 @@ function home() {
       state.staffChangeReserve = null;
       toast("Sisa kembalian dihapus");
       if (state.page === "history") history();
+      else render();
       try {
         const kasir = state.user?.name || state.user?.username || "Staff";
         const formatRp = (num) => "Rp " + Number(Math.round(num || 0)).toLocaleString("id-ID");
@@ -8414,29 +8493,15 @@ function home() {
         }
       }
     } else {
-      const byMe = key(reserve.username) === myKey;
-      const reserveTime = Number(reserve.created_at_ms || 0);
-      const baseAmount = Number(reserve.amount || 0);
-      const timeLabel = reserveTime
-        ? new Date(reserveTime).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-        : "";
-
-      // Hitung transaksi cash BARU setelah kembalian diset (sama persis logika admin)
-      const map = new Map();
-      for (const t of (state.data.targetTx || [])) {
-        if (!deleted(t) && !isDigitalTxUnsettled(t) && txDate(t) === todayKey()) map.set(t.id, t);
-      }
-      for (const t of todayTx()) {
-        if (!deleted(t) && !isDigitalTxUnsettled(t)) map.set(t.id, t);
-      }
-      const globalToday = Array.from(map.values());
-      const txAfter = globalToday.filter(t => {
-        if (ms(t) <= reserveTime) return false;
-        const pm = String(t.paymentMethod || t.paymentLabel || "").toLowerCase();
-        return !pm.includes("qris") && !pm.includes("transfer");
-      });
-      const cashBaru = txAfter.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-      const totalKembalian = baseAmount + cashBaru;
+      const resInfo = getTodayReserveDrawerSummary() || {
+        byMe: key(reserve.username) === myKey,
+        totalKembalian: Number(reserve.amount || 0),
+        timeLabel: "",
+        note: reserve.note || "",
+      };
+      const byMe = resInfo.byMe;
+      const timeLabel = resInfo.timeLabel;
+      const totalKembalian = resInfo.totalKembalian;
 
       const noteHtml = reserve.note ? `<div style="font-size:11px;color:#6c757d;margin-top:2px">${esc(reserve.note)}</div>` : "";
       const deleteBtn = byMe
@@ -13366,17 +13431,20 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
     isOpsOpen,
   } = meta;
 
+  const canWriteOps = Boolean(state.data.opsAccess);
+  const reserveInfo = typeof getTodayReserveDrawerSummary === "function" ? getTodayReserveDrawerSummary() : null;
+
   return `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:2px 1px;gap:4px;flex-wrap:nowrap;width:100%;">
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:nowrap;">
-          ${state.data.opsAccess ? `
-            <div onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional" style="cursor:pointer;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:3px 6px;display:inline-flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
+          ${(canWriteOps || reserveInfo) ? `
+            <div ${canWriteOps ? 'onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional"' : 'title="Estimasi uang laci (kembalian closing)"'} style="${canWriteOps ? 'cursor:pointer;' : ''}background:${reserveInfo ? '#f0fdf4' : '#eff6ff'};border:1.5px solid ${reserveInfo ? '#86efac' : '#bfdbfe'};border-radius:10px;padding:3px 6px;display:inline-flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
               <div>
-                <div style="font-size:8.5px;font-weight:950;color:#2563eb;text-transform:uppercase;letter-spacing:0.3px;line-height:1;">Cash Fisik</div>
-                <div class="num" style="font-size:13px;font-weight:950;color:${cashFisik < 0 ? 'var(--red)' : '#1d4ed8'};line-height:1.1;margin-top:1px;">Rp ${rp(cashFisik)}</div>
+                <div style="font-size:8.5px;font-weight:950;color:${reserveInfo ? '#047857' : '#2563eb'};text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? esc(reserveInfo.authorName) : 'Cash Fisik'}</div>
+                <div class="num" style="font-size:13px;font-weight:950;color:${reserveInfo ? '#059669' : (cashFisik < 0 ? 'var(--red)' : '#1d4ed8')};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : cashFisik)}</div>
               </div>
-              <span style="font-size:8px;background:#dbeafe;color:#1d4ed8;padding:1px 3px;border-radius:4px;font-weight:900;line-height:1;">HARI INI</span>
-              <span style="font-size:10px;color:#2563eb;font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>
+              <span style="font-size:8px;background:${reserveInfo ? '#dcfce7' : '#dbeafe'};color:${reserveInfo ? '#047857' : '#1d4ed8'};padding:1px 3px;border-radius:4px;font-weight:900;line-height:1;">${reserveInfo ? esc(reserveInfo.timeLabel || 'CLOSING') : 'HARI INI'}</span>
+              ${canWriteOps ? `<span style="font-size:10px;color:${reserveInfo ? '#047857' : '#2563eb'};font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>` : ''}
             </div>
           ` : ''}
 
@@ -13625,7 +13693,7 @@ function triggerRamadhanNavSetor() {
   }
   if (!q.items || !q.items.length) {
     if (state.page !== "ramadhan_cashier") go("ramadhan_cashier");
-    toast("Belum ada antrean. Ketik nominal lalu tekan + TUNAI / + EDC.");
+    toast("Belum ada antrean. Ketik nominal lalu tekan + TUNAI / + TRANSFER.");
     return;
   }
   generateRamadhanDepositQr();
@@ -13838,7 +13906,7 @@ function ramadhanAddItem(method = "cash") {
   ramadhanMarkQueueModified(q);
   fastCashierNominal = 0;
   updateFastCashierDisplay();
-  toast(`+ Rp ${rp(amount)} (${nextMethod === "edc" ? "EDC" : "Tunai"}) masuk antrean`);
+  toast(`+ Rp ${rp(amount)} (${nextMethod === "edc" ? "Transfer" : "Tunai"}) masuk antrean`);
   render();
   scheduleRamadhanDraftSync(false);
 }
@@ -14004,7 +14072,7 @@ function openRamadhanQrModal(dep) {
       <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.5px;">QR Unik Sekali Pakai · Mode Ramadhan</div>
       <div style="font-size:28px;font-weight:950;color:#0f172a;margin:4px 0;">Rp ${rp(dep.grandTotal || 0)}</div>
       <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:10px;">
-        ${Number(dep.itemCount || 0)} trx · Tunai <b>Rp ${rp(dep.cashTotal || 0)}</b>${Number(dep.edcTotal || 0) > 0 ? ` · EDC <b style="color:#ea580c">Rp ${rp(dep.edcTotal || 0)}</b>` : ""}
+        ${Number(dep.itemCount || 0)} trx · Tunai <b>Rp ${rp(dep.cashTotal || 0)}</b>${Number(dep.edcTotal || 0) > 0 ? ` · Transfer <b style="color:#ea580c">Rp ${rp(dep.edcTotal || 0)}</b>` : ""}
       </div>
       <div style="background:#ffffff;border:2px solid #10b981;border-radius:18px;padding:12px;display:inline-block;margin:4px auto 10px;">
         <img src="${qrImgUrl}" alt="QR Setoran Ramadhan" style="width:230px;height:230px;display:block;border-radius:8px;background:#fff;">
@@ -14121,13 +14189,13 @@ function renderRamadhanCashier() {
               <span class="num" style="font-size:15px;font-weight:950;color:var(--text,#0f172a);">Rp ${rp(it.amount)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              <button type="button" class="ramadhan-method-toggle ${isEdc ? "edc" : "cash"}" onclick="ramadhanToggleItemMethod('${esc(it.id)}')" title="Ketuk untuk ubah Tunai / EDC">${isEdc ? "EDC ⇄" : "Tunai ⇄"}</button>
+              <button type="button" class="ramadhan-method-toggle ${isEdc ? "edc" : "cash"}" onclick="ramadhanToggleItemMethod('${esc(it.id)}')" title="Ketuk untuk ubah Tunai / Transfer">${isEdc ? "Transfer ⇄" : "Tunai ⇄"}</button>
               <button type="button" class="ramadhan-del-btn" onclick="ramadhanRemoveItem('${esc(it.id)}')" aria-label="Hapus item">×</button>
             </div>
           </div>
         `;
       }).join("")
-    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>+ TUNAI</b> atau <b>+ EDC</b>.</div>`;
+    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>+ TUNAI</b> atau <b>+ TRANSFER</b>.</div>`;
 
   page.innerHTML = `
     <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
@@ -14151,7 +14219,7 @@ function renderRamadhanCashier() {
             <span>+ TUNAI</span>
           </button>
           <button type="button" class="ramadhan-add-btn edc" onclick="ramadhanAddItem('edc')">
-            <span>+ EDC</span>
+            <span>+ TRANSFER</span>
           </button>
         </div>
       </div>
@@ -14173,7 +14241,7 @@ function renderRamadhanCashier() {
           </div>
           <div style="text-align:right;font-size:11px;font-weight:800;color:#475569;line-height:1.5;">
             <div>Tunai: <b class="num" style="color:#047857;">Rp ${rp(q.cashTotal)}</b></div>
-            <div>EDC: <b class="num" style="color:#ea580c;">Rp ${rp(q.edcTotal)}</b></div>
+            <div>Transfer: <b class="num" style="color:#ea580c;">Rp ${rp(q.edcTotal)}</b></div>
           </div>
         </div>
 
