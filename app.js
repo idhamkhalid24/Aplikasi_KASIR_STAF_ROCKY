@@ -4526,6 +4526,18 @@ async function loadStaffData(opts = {}) {
   flushExpiredPendingStaffQris().catch(() => {});
   startStaffRealtime();
   setTimeout(() => refreshStaffStoreInfo(false), 600);
+  if (
+    (state.data.opsAccess || (typeof getTodayReserveDrawerSummary === "function" && getTodayReserveDrawerSummary())) &&
+    typeof loadStaffDrawerYesterday === "function" &&
+    (!state.staffDrawerYesterday?.loaded || state.staffDrawerYesterday.dk !== yesterdayKey())
+  ) {
+    loadStaffDrawerYesterday()
+      .then(() => {
+        if (!state.user || key(state.user.username) !== u) return;
+        if (state.page === "home" && !document.querySelector(".modal-wrap.show") && typeof render === "function") render();
+      })
+      .catch(() => {});
+  }
 
   // FASE 2 (background, TIDAK menahan tampilan): nyusul ambil data "legacy" /
   // tanpa filter tanggal, buat nangkep dokumen lama yang dateKey/monthKey-nya
@@ -7177,6 +7189,14 @@ function opsAccessCard() {
   if (!canWriteOps && !reserveInfo) return "";
 
   const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
+  const ydKeyNow = typeof yesterdayKey === "function" ? yesterdayKey() : "";
+  const hasYdDrawerLoaded = Boolean(
+    state.staffDrawerYesterday &&
+    state.staffDrawerYesterday.loaded &&
+    (!ydKeyNow || !state.staffDrawerYesterday.dk || state.staffDrawerYesterday.dk === ydKeyNow) &&
+    typeof getYesterdayDrawerNominal === "function"
+  );
+  const ydNominal = hasYdDrawerLoaded ? Math.max(0, Number(getYesterdayDrawerNominal() || 0)) : 0;
   const isOpen = canWriteOps && state.data.opsCardOpen === true;
   const headerClickAttr = canWriteOps ? `onclick="toggleOpsCard()"` : "";
   const headerCursorStyle = canWriteOps ? "cursor:pointer;" : "";
@@ -7204,6 +7224,7 @@ function opsAccessCard() {
         <div style="min-width:0;">
           <div style="font-size:10px; font-weight:900; color:rgba(255,255,255,0.82); text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">Cash Fisik Hari Ini</div>
           <div class="num" style="font-size:22px; color:${cashFisik < 0 ? '#fecaca' : '#ffffff'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp(cashFisik)}</div>
+          ${(hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:10.5px; font-weight:700; color:rgba(255,255,255,0.9); margin-top:3px; line-height:1.2;">Sisa kemarin: Rp ${rp(ydNominal)} · Total laci: Rp ${rp(cashFisik + ydNominal)}</div>` : ""}
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:3px 9px; font-weight:850; box-shadow:none; line-height:1; white-space:nowrap;">HARI INI</span>
@@ -8074,33 +8095,39 @@ function home() {
   if (!state.staffDrawerYesterday) state.staffDrawerYesterday = { dws: null, txList: null, loaded: false };
 
   async function loadStaffDrawerYesterday() {
+    if (state._staffDrawerYesterdayPromise) return state._staffDrawerYesterdayPromise;
     const dk = yesterdayKey();
-    try {
-      const dwQ = query(collection(db, "drawer_withdrawals"), where("dateKey", "==", dk));
-      const dwSnap = await getDocs(dwQ);
-      const dws = dwSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
-
-      const txQ = query(collection(db, "transactions"), where("dateKey", "==", dk));
-      const txSnap = await getDocs(txQ);
-      const txList = txSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.deleted);
-
-      let reserve = null;
+    state._staffDrawerYesterdayPromise = (async () => {
       try {
-        const { data } = await supabase
-          .from("staff_change_reserve")
-          .select("*")
-          .eq("date_key", dk)
-          .eq("deleted", false)
-          .order("created_at_ms", { ascending: false })
-          .limit(1);
-        if (data && data[0]) reserve = data[0];
-      } catch(e) {}
+        const dwQ = query(collection(db, "drawer_withdrawals"), where("dateKey", "==", dk));
+        const dwSnap = await getDocs(dwQ);
+        const dws = dwSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
 
-      state.staffDrawerYesterday = { dws, txList, reserve, loaded: true, dk };
-    } catch (e) {
-      console.warn("Gagal load data laci kemarin", e);
-      state.staffDrawerYesterday = { dws: [], txList: [], reserve: null, loaded: true, dk };
-    }
+        const txQ = query(collection(db, "transactions"), where("dateKey", "==", dk));
+        const txSnap = await getDocs(txQ);
+        const txList = txSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.deleted);
+
+        let reserve = null;
+        try {
+          const { data } = await supabase
+            .from("staff_change_reserve")
+            .select("*")
+            .eq("date_key", dk)
+            .eq("deleted", false)
+            .order("created_at_ms", { ascending: false })
+            .limit(1);
+          if (data && data[0]) reserve = data[0];
+        } catch(e) {}
+
+        state.staffDrawerYesterday = { dws, txList, reserve, loaded: true, dk };
+      } catch (e) {
+        console.warn("Gagal load data laci kemarin", e);
+        state.staffDrawerYesterday = { dws: [], txList: [], reserve: null, loaded: true, dk };
+      } finally {
+        state._staffDrawerYesterdayPromise = null;
+      }
+    })();
+    return state._staffDrawerYesterdayPromise;
   }
 
   function getYesterdayDrawerNominal() {
@@ -13499,6 +13526,14 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
 
   const canWriteOps = Boolean(state.data.opsAccess);
   const reserveInfo = typeof getTodayReserveDrawerSummary === "function" ? getTodayReserveDrawerSummary() : null;
+  const ydKeyNow = typeof yesterdayKey === "function" ? yesterdayKey() : "";
+  const hasYdDrawerLoaded = Boolean(
+    state.staffDrawerYesterday &&
+    state.staffDrawerYesterday.loaded &&
+    (!ydKeyNow || !state.staffDrawerYesterday.dk || state.staffDrawerYesterday.dk === ydKeyNow) &&
+    typeof getYesterdayDrawerNominal === "function"
+  );
+  const ydNominal = hasYdDrawerLoaded ? Math.max(0, Number(getYesterdayDrawerNominal() || 0)) : 0;
   const wx = typeof getStaffHeaderWeatherFx === "function" ? getStaffHeaderWeatherFx() : { cls: "", html: "" };
 
   return `
@@ -13510,6 +13545,7 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
               <div>
                 <div style="font-size:8.5px;font-weight:900;color:rgba(255,255,255,0.88);text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? `${esc(reserveInfo.authorName)}${reserveInfo.timeLabel ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;opacity:0.9;"> · ${esc(reserveInfo.timeLabel)}</span>` : ''}` : 'Cash Fisik'}</div>
                 <div class="num" style="font-size:13px;font-weight:950;color:${!reserveInfo && cashFisik < 0 ? '#fecaca' : '#ffffff'};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : cashFisik)}</div>
+                ${(!reserveInfo && hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:8.5px;font-weight:750;color:rgba(255,255,255,0.92);line-height:1.15;margin-top:2px;white-space:nowrap;">Laci Rp ${rp(cashFisik + ydNominal)} (+${rp(ydNominal)})</div>` : ''}
               </div>
               ${!reserveInfo ? `<span style="font-size:8px;background:rgba(255,255,255,0.2);color:#ffffff;border:1px solid rgba(255,255,255,0.36);padding:2px 5px;border-radius:999px;font-weight:850;line-height:1;">HARI INI</span>` : ''}
               ${canWriteOps ? `<span style="font-size:10px;color:#ffffff;font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>` : ''}
