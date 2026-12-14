@@ -3222,9 +3222,11 @@ function getStaffHeaderWeatherFx() {
     return { cls: `top-wx top-wx-${kind}`, html: `<div class="top-weather-fx" aria-hidden="true">${flash}${spans}</div>` };
   }
   if (kind === "cloudy") {
+    const cloudSvg = (cls) =>
+      `<svg class="top-wx-cloud ${cls}" viewBox="0 0 88 38" fill="none" aria-hidden="true"><path d="M18 33h50a12 12 0 0 0 1-24A16 16 0 0 0 38 6a12 12 0 0 0-20 8 9.5 9.5 0 0 0 0 19Z" fill="currentColor"/></svg>`;
     return {
       cls: "top-wx top-wx-cloudy",
-      html: `<div class="top-weather-fx" aria-hidden="true"><span class="top-wx-cloud c1"></span><span class="top-wx-cloud c2"></span></div>`,
+      html: `<div class="top-weather-fx" aria-hidden="true">${cloudSvg("c1")}${cloudSvg("c2")}</div>`,
     };
   }
   return {
