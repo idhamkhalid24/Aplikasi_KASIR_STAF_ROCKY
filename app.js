@@ -7164,7 +7164,6 @@ function opsAccessCard() {
           ${canWriteOps ? `<span style="min-height:22px; display:inline-flex; align-items:center; gap:3px; font-size:9px; background:rgba(255,255,255,0.2); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:2px 8px; font-weight:850; box-shadow:none;">Ops <span style="display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'}); transition:transform 0.2s;">▾</span></span>` : ""}
         </div>
       </div>
-      ${!reserveInfo.byMe ? `<div style="margin-top:8px; padding:6px 10px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); border-radius:8px; font-size:11px; color:#ffffff;"><b>closing :</b> estimasi uang laci</div>` : ""}
     `
     : `
       <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOpsCard()">
@@ -8570,8 +8569,7 @@ function home() {
             ${deleteBtn}
           </div>
         </div>
-        ${disetorHtml}
-        ${!byMe ? `<div style="margin-top:8px;padding:6px 10px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);border-radius:8px;font-size:11px;color:#ffffff"><b>closing :</b> estimasi uang laci</div>` : ""}`;
+        ${disetorHtml}`;
     }
 
     const cardStyle = reserve
