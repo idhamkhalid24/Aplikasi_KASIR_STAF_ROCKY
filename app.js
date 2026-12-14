@@ -2992,22 +2992,24 @@ function isLowestStaffToday() {
 
 function syncHeroLine() {
   const pc = pendingForUser().length;
+  const isAttFree = typeof isAttendanceFreeUser === "function" && isAttendanceFreeUser();
   
   let attHtml = "";
   try {
     const a = typeof todayAtt === "function" ? todayAtt() : null;
     const c = typeof todayClosing === "function" ? todayClosing() : null;
-    const attLabel = c ? "Closing" : "Absen";
-    const attTime = c ? closingTimeText(c) : a ? timeID(ms(a)) : "--:--";
-    const attStatus = c ? "🔒" : a ? "✅" : "⏳";
-    attHtml = `<span style="margin-left:8px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:4px;"><b>${attLabel}: ${attTime}</b></span>`;
+    if (!isAttFree || c) {
+      const attLabel = c ? "Closing" : "Absen";
+      const attTime = c ? closingTimeText(c) : a ? timeID(ms(a)) : "--:--";
+      attHtml = `<span style="margin-left:8px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:4px;"><b>${attLabel}: ${attTime}</b></span>`;
+    }
   } catch(e) {}
 
   let avgHtml = "";
   try {
     if (
+      !isAttFree &&
       typeof isDaily === "function" && !isDaily() &&
-      typeof isRismaSpecialUser === "function" && !isRismaSpecialUser() &&
       typeof monthlyAttendancePerformance === "function"
     ) {
       const p = monthlyAttendancePerformance();
@@ -7145,26 +7147,24 @@ function opsAccessCard() {
   const headerClickAttr = canWriteOps ? `onclick="toggleOpsCard()"` : "";
   const headerCursorStyle = canWriteOps ? "cursor:pointer;" : "";
 
-  const cardWrapStyle = reserveInfo
-    ? "background:#f8fff9; border:1.5px solid #c3fae8; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden; box-shadow:none;"
-    : "background:linear-gradient(135deg,#00529c,#003e7e); border:none; border-radius:18px; padding:12px 14px; margin-bottom:10px; overflow:hidden; box-shadow:none; color:#ffffff;";
+  const cardWrapStyle = "background:#d6336c; border:none; border-radius:18px; padding:12px 14px; margin-bottom:10px; overflow:hidden; box-shadow:none; color:#ffffff;";
 
   const topContent = reserveInfo
     ? `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; ${headerCursorStyle}" ${headerClickAttr}>
         <div style="min-width:0;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
-            <span style="color:#6c757d; font-size:13px; font-weight:700;">${esc(reserveInfo.authorName)}</span>
-            ${reserveInfo.timeLabel ? `<span style="font-size:10px; font-weight:700; color:#6c757d; background:#e9ecef; border-radius:99px; padding:1px 7px;">${esc(reserveInfo.timeLabel)}</span>` : ""}
+            <span style="color:#ffffff; font-size:13.5px; font-weight:850;">${esc(reserveInfo.authorName)}</span>
+            ${reserveInfo.timeLabel ? `<span style="font-size:11px; font-weight:600; color:rgba(255,255,255,0.86);">· ${esc(reserveInfo.timeLabel)}</span>` : ""}
           </div>
-          ${reserveInfo.note ? `<div style="font-size:11px; color:#6c757d;">${esc(reserveInfo.note)}</div>` : ""}
+          ${reserveInfo.note ? `<div style="font-size:11px; color:rgba(255,255,255,0.86);">${esc(reserveInfo.note)}</div>` : ""}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-          <span class="num" style="font-weight:900; color:#0ca678; font-family:monospace; font-size:17px;">Rp ${rp(reserveInfo.totalKembalian)}</span>
-          ${canWriteOps ? `<span style="min-height:22px; display:inline-flex; align-items:center; gap:3px; font-size:9px; background:#dbeafe; color:#1d4ed8; border:1.5px solid #93c5fd; border-radius:999px; padding:2px 7px; font-weight:900;">Ops <span style="display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'}); transition:transform 0.2s;">▾</span></span>` : ""}
+          <span class="num" style="font-weight:900; color:#ffffff; font-size:17px;">Rp ${rp(reserveInfo.totalKembalian)}</span>
+          ${canWriteOps ? `<span style="min-height:22px; display:inline-flex; align-items:center; gap:3px; font-size:9px; background:rgba(255,255,255,0.2); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:2px 8px; font-weight:850; box-shadow:none;">Ops <span style="display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'}); transition:transform 0.2s;">▾</span></span>` : ""}
         </div>
       </div>
-      ${!reserveInfo.byMe ? `<div style="margin-top:8px; padding:6px 10px; background:#fff9db; border:1px solid #ffd43b; border-radius:8px; font-size:11px; color:#7c5700;"><b>closing :</b> estimasi uang laci</div>` : ""}
+      ${!reserveInfo.byMe ? `<div style="margin-top:8px; padding:6px 10px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); border-radius:8px; font-size:11px; color:#ffffff;"><b>closing :</b> estimasi uang laci</div>` : ""}
     `
     : `
       <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOpsCard()">
@@ -7180,12 +7180,12 @@ function opsAccessCard() {
     `;
 
   const opsExpandHtml = (canWriteOps && isOpen) ? `
-      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed ${reserveInfo ? '#a7f3d0' : 'rgba(255,255,255,0.28)'};">
+      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.28);">
         <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:8px; width:100%;">
           <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #fdba74; box-shadow:none; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
           <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #bfdbfe; box-shadow:none; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
         </div>
-        <div class="small" style="font-size:10.2px; color:${reserveInfo ? '#4b5563' : 'rgba(255,255,255,0.9)'}; line-height:1.35; font-weight:800; background:${reserveInfo ? '#f8fbff' : 'rgba(255,255,255,0.12)'}; border:1px solid ${reserveInfo ? '#dbeafe' : 'rgba(255,255,255,0.24)'}; border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
+        <div class="small" style="font-size:10.2px; color:rgba(255,255,255,0.9); line-height:1.35; font-weight:800; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.24); border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
         <div style="margin-top:7px; border:1px solid #dbeafe; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; background:white;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
             <span style="font-size:10px; color:var(--muted); font-weight:900;">Operasional Toko</span>
@@ -8508,9 +8508,9 @@ function home() {
       const timeLabel = resInfo.timeLabel;
       const totalKembalian = resInfo.totalKembalian;
 
-      const noteHtml = reserve.note ? `<div style="font-size:11px;color:#6c757d;margin-top:2px">${esc(reserve.note)}</div>` : "";
+      const noteHtml = reserve.note ? `<div style="font-size:11px;color:rgba(255,255,255,0.86);margin-top:2px">${esc(reserve.note)}</div>` : "";
       const deleteBtn = byMe
-        ? `<button onclick="window.deleteStaffChangeReserve('${esc(reserve.id)}')" style="padding:4px 8px;border-radius:6px;border:1.5px solid #e03131;background:#fff5f5;color:#e03131;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0">Hapus</button>`
+        ? `<button onclick="window.deleteStaffChangeReserve('${esc(reserve.id)}')" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.48);background:rgba(255,255,255,0.18);color:#ffffff;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0">Hapus</button>`
         : "";
 
       // Hitung total uang disetor khusus untuk pembuat
@@ -8550,32 +8550,35 @@ function home() {
         }
         const totalDisetor = cashFisik + ydNominal - totalKembalian;
         disetorHtml = `
-          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #c3fae8;display:flex;justify-content:space-between;align-items:center">
-            <span style="font-weight:800;color:#0ca678;font-size:12px">Total uang laci disetor:</span>
-            <span style="font-weight:900;color:#0ca678;font-size:14px">Rp ${rp(totalDisetor)}</span>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.32);display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:800;color:rgba(255,255,255,0.92);font-size:12px">Total uang laci disetor:</span>
+            <span class="num" style="font-weight:900;color:#ffffff;font-size:14.5px">Rp ${rp(totalDisetor)}</span>
           </div>`;
       }
 
       contentHtml = `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
           <div style="display:flex;flex-direction:column">
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="color:#6c757d;font-weight:600">${esc(reserve.user_name || reserve.username)}</span>
-              <span style="font-size:10px;font-weight:700;color:#6c757d;background:#e9ecef;border-radius:99px;padding:1px 6px">${timeLabel}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="color:#ffffff;font-weight:850;font-size:13.5px">${esc(reserve.user_name || reserve.username)}</span>
+              ${timeLabel ? `<span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.86)">· ${esc(timeLabel)}</span>` : ""}
             </div>
             ${noteHtml}
           </div>
-          <div style="display:flex;align-items:center;gap:12px">
-            <span style="font-weight:900;color:#0ca678;font-family:monospace;font-size:14px">Rp ${rp(totalKembalian)}</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="num" style="font-weight:900;color:#ffffff;font-size:15px">Rp ${rp(totalKembalian)}</span>
             ${deleteBtn}
           </div>
         </div>
         ${disetorHtml}
-        ${!byMe ? `<div style="margin-top:8px;padding:6px 10px;background:#fff9db;border:1px solid #ffd43b;border-radius:8px;font-size:11px;color:#7c5700"><b>closing :</b> estimasi uang laci</div>` : ""}`;
+        ${!byMe ? `<div style="margin-top:8px;padding:6px 10px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);border-radius:8px;font-size:11px;color:#ffffff"><b>closing :</b> estimasi uang laci</div>` : ""}`;
     }
 
+    const cardStyle = reserve
+      ? "margin-bottom:8px;background:#d6336c;border:none;border-radius:18px;box-shadow:none;padding:12px 14px;color:#ffffff"
+      : "margin-bottom:8px;background:#f8fff9;border:1.5px solid #c3fae8;box-shadow:none;padding:12px";
     return `
-    <div class="card" style="margin-bottom:8px;background:#f8fff9;border:1.5px solid #c3fae8;box-shadow:none;padding:12px">
+    <div class="card" style="${cardStyle}">
       ${contentHtml}
     </div>`;
   }
