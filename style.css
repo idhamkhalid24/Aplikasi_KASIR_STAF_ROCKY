@@ -4560,16 +4560,16 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   z-index: 0;
 }
 .top.top-wx-rain {
-  background: #f5faff !important;
+  background: #eef6ff !important;
 }
 .top.top-wx-storm {
-  background: #f1f5f9 !important;
+  background: #eef2ff !important;
 }
 .top.top-wx-cloudy {
-  background: #f8fafc !important;
+  background: #f0f9ff !important;
 }
 .top.top-wx-sunny {
-  background: #fffdf5 !important;
+  background: #fffbeb !important;
 }
 .top-wx-rain .top-weather-fx i,
 .top-wx-storm .top-weather-fx i {
@@ -4578,7 +4578,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   width: 1.5px;
   height: 14px;
   border-radius: 99px;
-  background: rgba(2, 132, 199, 0.36);
+  background: rgba(2, 132, 199, 0.45);
   transform: translate3d(0, 0, 0) rotate(14deg);
   animation-name: topWxRainFall;
   animation-timing-function: linear;
@@ -4587,7 +4587,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
 }
 .top-wx-storm .top-weather-fx i {
   height: 17px;
-  background: rgba(30, 64, 175, 0.44);
+  background: rgba(29, 78, 216, 0.48);
 }
 .top-weather-flash {
   position: absolute;
@@ -4599,7 +4599,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
 .top-wx-cloud {
   position: absolute;
   display: block;
-  color: rgba(100, 116, 139, 0.24);
+  color: rgba(56, 189, 248, 0.28);
   background: none !important;
   border-radius: 0 !important;
   will-change: transform;
@@ -4616,7 +4616,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   height: 22px;
   bottom: 4px;
   left: -65px;
-  color: rgba(148, 163, 184, 0.26);
+  color: rgba(96, 165, 250, 0.22);
   animation: topWxCloudDrift 24s linear infinite;
   animation-delay: -10s;
 }
@@ -4627,7 +4627,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   width: 130px;
   height: 130px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.34) 0%, rgba(254, 240, 138, 0.16) 45%, rgba(254, 240, 138, 0) 72%);
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.40) 0%, rgba(254, 240, 138, 0.20) 45%, rgba(254, 240, 138, 0) 72%);
   animation: topWxSunPulse 4.6s ease-in-out infinite;
   will-change: transform, opacity;
 }
