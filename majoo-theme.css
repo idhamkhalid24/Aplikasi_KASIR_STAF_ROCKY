@@ -21,15 +21,15 @@
   --line: #e5e7eb;          /* Gray 200 - Borders */
   --line2: #f3f4f6;         /* Gray 100 - Divider lines */
   
-  /* Primary Majoo Teal/Turquoise */
-  --blue: #0ea5e9;          /* Fallback blue if needed */
-  --majoo-teal: #00B1A0;    /* Majoo's signature color */
-  --majoo-teal-light: #e0f2f1;
-  --majoo-teal-dark: #008f81;
+  /* Primary Blue Palette (Matched to Mode Cepat #00529c -> #003e7e) */
+  --blue: #00529c;
+  --majoo-teal: #00529c;
+  --majoo-teal-light: #e0f2fe;
+  --majoo-teal-dark: #003e7e;
   
-  --hero1: #00B1A0;
-  --hero2: #009D8E;
-  --hero3: #00B1A0;
+  --hero1: #00529c;
+  --hero2: #003e7e;
+  --hero3: #00529c;
   
   --red: #ef4444;
   --red-dark: #dc2626;
@@ -105,21 +105,16 @@ h1, h2, h3, h4, h5, .title, .big, .stat-val, .item-title {
   color: #ffffff;
   border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: 0 4px 12px rgba(0, 177, 160, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 82, 156, 0.25);
   border: none;
   position: relative;
   overflow: hidden;
 }
 
-.hero::before {
-  content: "";
-  position: absolute;
-  right: -30px;
-  top: -30px;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+.hero::before,
+.hero::after {
+  content: none !important;
+  display: none !important;
 }
 
 .hero .sub { color: rgba(255, 255, 255, 0.85); }

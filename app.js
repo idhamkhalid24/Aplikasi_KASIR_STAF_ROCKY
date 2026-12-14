@@ -2867,26 +2867,21 @@ function closeModal(force = false) {
   });
 }
 const THEME_KEY = "rocky_staff_theme";
-function normalizeTheme(t) {
-  return ["neo", "neobrutalism", "brutal", "dark"].includes(
-    String(t || "").toLowerCase(),
-  )
-    ? "neo"
-    : "light";
+function normalizeTheme() {
+  return "light";
 }
 function getTheme() {
-  return normalizeTheme(localStorage.getItem(THEME_KEY) || "light");
+  return "light";
 }
 function isNeoTheme() {
-  return getTheme() === "neo";
+  return false;
 }
-function setTheme(t) {
-  const theme = normalizeTheme(t);
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem(THEME_KEY, theme);
+function setTheme() {
+  document.documentElement.setAttribute("data-theme", "light");
+  try { localStorage.setItem(THEME_KEY, "light"); } catch {}
 }
 function toggleTheme() {
-  setTheme(isNeoTheme() ? "light" : "neo");
+  setTheme("light");
   render();
 }
 function pendingKey() {
@@ -3005,25 +3000,38 @@ function syncHeroLine() {
     const attLabel = c ? "Closing" : "Absen";
     const attTime = c ? closingTimeText(c) : a ? timeID(ms(a)) : "--:--";
     const attStatus = c ? "🔒" : a ? "✅" : "⏳";
-    attHtml = `<span style="margin-left:8px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:4px;">${attStatus} <b>${attLabel}: ${attTime}</b></span>`;
+    attHtml = `<span style="margin-left:8px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:4px;"><b>${attLabel}: ${attTime}</b></span>`;
+  } catch(e) {}
+
+  let avgHtml = "";
+  try {
+    if (
+      typeof isDaily === "function" && !isDaily() &&
+      typeof isRismaSpecialUser === "function" && !isRismaSpecialUser() &&
+      typeof monthlyAttendancePerformance === "function"
+    ) {
+      const p = monthlyAttendancePerformance();
+      const avgLabel = p ? p.avgLabel : "--:--";
+      const avgExtra = p ? ` (${p.count} hr)` : "";
+      avgHtml = `<span style="margin-left:8px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:4px;">⏱ <b>Rata-rata: ${esc(avgLabel)}${avgExtra}</b></span>`;
+    }
   } catch(e) {}
 
   const msg = pc
-    ? `<b>${pc} data belum terkirim</b><span> • dicoba otomatis</span>${attHtml}`
-    : `<span>Sync terakhir: <b>${syncTimeText()}</b></span>${attHtml}`;
+    ? `<b>${pc} data belum terkirim</b><span> • dicoba otomatis</span>${attHtml}${avgHtml}`
+    : `<span>Sync terakhir: <b>${syncTimeText()}</b></span>${attHtml}${avgHtml}`;
   const err = state.syncError
     ? `<div class="hero-sync-error">${esc(state.syncError)}</div>`
     : "";
     
-  return `<div class="hero-sync" style="display:flex; align-items:center; justify-content:space-between;"><div>${msg}${err}</div><button class="hero-sync-btn" onclick="showForceUpdateConfirm()" aria-label="Update App">Click For Update</button></div>`;
+  return `<div class="hero-sync" style="display:flex; align-items:center; justify-content:space-between; gap:8px;"><div style="display:flex; align-items:center; flex-wrap:wrap; row-gap:4px; min-width:0; flex:1;">${msg}${err}</div><button class="hero-sync-btn" onclick="showForceUpdateConfirm()" aria-label="Update App">Click For Update</button></div>`;
 }
 function top(title, sub) {
-  const icon = isNeoTheme() ? "M" : "NB",
-    back = canAppBack()
-      ? '<button class="top-back-btn" onclick="appBack()" aria-label="Kembali">←</button>'
-      : "";
+  const back = canAppBack()
+    ? '<button class="top-back-btn" onclick="appBack()" aria-label="Kembali">←</button>'
+    : "";
   const syncBtn = `<button class="sync-header-btn" id="syncHeaderBtn" aria-label="Sync data"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg><span class="longpress-ring"></span></button>`;
-  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row"><a class="btn sm member" href="${MEMBER_URL}" target="_blank" rel="noopener">Member</a>${headerTxStatus()}${syncBtn}<button class="btn sm" onclick="toggleTheme()">${icon}</button><button class="btn sm danger" onclick="logout()">Keluar</button></div></div>`;
+  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row">${syncBtn}<button class="btn sm danger" onclick="logout()">Keluar</button></div></div>`;
 }
 function headerGuideNoteText() {
   const note = String(state.data.headerGuideNote || "").trim();
@@ -3138,21 +3146,7 @@ function cashDrawerStatusCard() {
   return `<div class="cash-drawer-staff-card ${cardStatus}"><div class="cash-drawer-staff-copy"><span class="cash-drawer-staff-label">Cash Fisik Hari Ini</span><b class="cash-drawer-staff-title">${esc(message)}</b></div><span class="cash-drawer-staff-badge">${esc(statusLabel)}</span></div>`;
 }
 function headerGuideItems() {
-  const themeIcon = isNeoTheme() ? "M" : "NB";
-  const lock = missedAttendanceLockForDate();
-  const free = isAttendanceFreeUser();
-  const locked = !!lock || isClosedToday() || (!free && !todayAtt());
-  const lockIcon = locked ? "🔒" : "🔓";
-  const lockText = lock
-    ? `Transaksi terkunci karena tidak ada absen ${dateID(lock.missedDate)}.`
-    : locked
-      ? "Transaksi terkunci karena belum absen atau sudah closing."
-      : isRismaSpecialUser()
-        ? "Risma bebas absen dan siap transaksi."
-        : isAjiSpecialUser()
-          ? "Aji bebas absen dan siap transaksi."
-          : "Transaksi terbuka dan siap digunakan.";
-  return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">M</span><div><div class="header-guide-title">Member</div><div class="header-guide-desc">Membuka halaman kode khusus member.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${lockIcon}</span><div><div class="header-guide-title">Status Transaksi</div><div class="header-guide-desc">${lockText}</div></div></div><div class="header-guide-item"><span class="header-guide-ico">↻</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">↯</span><div><div class="header-guide-title">↯ Update</div><div class="header-guide-desc">Hapus cache browser & muat ulang dari server. Pakai ini kalau ada update dari GitHub tapi tampilan masih lama.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${themeIcon}</span><div><div class="header-guide-title">Tema</div><div class="header-guide-desc">Ganti tampilan Majoo atau Neo Brutalism.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">⏻</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">!</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
+  return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">↻</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">↯</span><div><div class="header-guide-title">↯ Update</div><div class="header-guide-desc">Hapus cache browser & muat ulang dari server. Pakai ini kalau ada update dari GitHub tapi tampilan masih lama.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">⏻</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">!</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
 }
 function openHeaderGuideDetail() {
   modal(
@@ -3206,7 +3200,6 @@ headerTxStatus = function () {
   return `<span class="trx-head-status ${locked ? "locked" : "open"}" aria-label="Status transaksi: ${esc(label)}" title="Status transaksi: ${esc(label)}"><span class="lock-ico">${headerTopIcon(locked ? "lock" : "unlock")}</span><span class="trx-head-label">${esc(label)}</span></span>`;
 };
 top = function (title, sub) {
-  const neo = isNeoTheme();
   const back = canAppBack()
     ? `<button class="top-back-btn" onclick="appBack()" aria-label="Kembali" title="Kembali">${headerTopIcon("back")}</button>`
     : "";
@@ -3214,23 +3207,10 @@ top = function (title, sub) {
     ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
     : "";
   const syncBtn = `<button type="button" class="btn sm top-icon-btn top-refresh top-sync sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)">${headerTopIcon("refresh")}<span class="longpress-ring"></span></button>`;
-  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${headerTopLink("Member", "member", MEMBER_URL, "member top-member")}${headerTxStatus()}${syncBtn}${headerTopAction(neo ? "Tema Majoo" : "Tema Neo", neo ? "sun" : "neo", 'onclick="toggleTheme()"', "top-theme")}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
+  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${syncBtn}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
 };
 headerGuideItems = function () {
-  const neo = isNeoTheme();
-  const lock = missedAttendanceLockForDate();
-  const free = isAttendanceFreeUser();
-  const locked = !!lock || isClosedToday() || (!free && !todayAtt());
-  const lockText = lock
-    ? `Transaksi terkunci karena tidak ada absen ${dateID(lock.missedDate)}.`
-    : locked
-      ? "Transaksi terkunci karena belum absen atau sudah closing."
-      : isRismaSpecialUser()
-        ? "Risma bebas absen dan siap transaksi."
-        : isAjiSpecialUser()
-          ? "Aji bebas absen dan siap transaksi."
-          : "Transaksi terbuka dan siap digunakan.";
-  return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("member")}</span><div><div class="header-guide-title">Member</div><div class="header-guide-desc">Membuka halaman kode khusus member.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(locked ? "lock" : "unlock")}</span><div><div class="header-guide-title">Status Transaksi</div><div class="header-guide-desc">${lockText}</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(neo ? "sun" : "neo")}</span><div><div class="header-guide-title">Tema</div><div class="header-guide-desc">Ganti tampilan Majoo atau Neo Brutalism.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("logout")}</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
+  return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("logout")}</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
 };
 const PPOB_TABS = [
   { key: "pulsa", label: "Pulsa" },
@@ -3402,7 +3382,26 @@ function nav() {
 }
 function renderLogin() {
   nav();
-  page.innerHTML = `<div class="login"><div class="login-card"><div class="hero" style="text-align:center"><div class="big">ROCKY HIJAB</div><div class="sub">Koleksi Terbaik Untuk Muslimah Hebat</div></div><div class="card" style="margin-top:10px"><div class="field"><div class="label">Username Staff</div><input id="lu" autocomplete="username" placeholder="username"></div><div class="field"><div class="label">PIN</div><input id="lp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="PIN"></div><button class="btn primary block" onclick="login()">Masuk</button><div class="hint" style="margin-top:8px;text-align:center">Login Menggunakan Username Masing-Masing</div></div></div></div>`;
+  page.innerHTML = `<div class="login login-modern">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-brand-title">ROCKY HIJAB</div>
+        <div class="login-brand-sub">Koleksi Terbaik Untuk Muslimah Hebat</div>
+      </div>
+      <div class="login-form">
+        <label class="login-input-wrap" for="lu">
+          <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          <input id="lu" autocomplete="username" placeholder="Username Staff" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('lp')?.focus();}">
+        </label>
+        <label class="login-input-wrap" for="lp">
+          <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="lp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}">
+        </label>
+        <button type="button" class="login-submit-btn" onclick="login()">LOGIN</button>
+        <div class="login-note">Login menggunakan username &amp; PIN masing-masing</div>
+      </div>
+    </div>
+  </div>`;
 }
 let androidStaffSessionSignature = "";
 function syncAndroidStaffSession() {
@@ -4770,14 +4769,7 @@ function monthlyAttendancePerformance() {
   return { avgLabel: label, isGood: avg <= 440, count };
 }
 function averageAttendanceCard() {
-  if (isDaily() || isRismaSpecialUser()) return "";
-  const p = monthlyAttendancePerformance();
-  if (!p)
-    return `<div class="card avg-att-card"><div class="between"><div class="avg-att-head"><span class="avg-att-ico">⏱</span><div><div class="label">Rata-rata Jam Absen</div><div class="hint" style="margin-top:4px">${monthID(monthKey())} · belum ada data</div></div></div><div class="avg-att-metric"><div class="stat-val" style="color:var(--muted)">--:--</div></div></div></div>`;
-  const cls = p.isGood ? "avg-good" : "avg-warn",
-    pill = p.isGood ? "green" : "amber",
-    txt = p.isGood ? "Performa baik" : "Perlu ditingkatkan";
-  return `<div class="card avg-att-card ${cls}"><div class="between"><div class="avg-att-head"><span class="avg-att-ico">⏱</span><div><div class="label">Rata-rata Jam Absen</div><div class="hint" style="margin-top:4px">${monthID(monthKey())} · ${p.count} hari hadir</div></div></div><div class="avg-att-metric"><div class="stat-val">${p.avgLabel}</div><span class="pill ${pill}">${txt}</span></div></div></div>`;
+  return "";
 }
 function hasAttendOn(dateKey) {
   const u = key(state.user?.username),
@@ -7154,8 +7146,8 @@ function opsAccessCard() {
   const headerCursorStyle = canWriteOps ? "cursor:pointer;" : "";
 
   const cardWrapStyle = reserveInfo
-    ? "background:#f8fff9; border:1.5px solid #c3fae8; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden;"
-    : "background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden;";
+    ? "background:#f8fff9; border:1.5px solid #c3fae8; border-radius:18px; padding:11px 12px; margin-bottom:10px; overflow:hidden; box-shadow:none;"
+    : "background:linear-gradient(135deg,#00529c,#003e7e); border:none; border-radius:18px; padding:12px 14px; margin-bottom:10px; overflow:hidden; box-shadow:none; color:#ffffff;";
 
   const topContent = reserveInfo
     ? `
@@ -7177,23 +7169,23 @@ function opsAccessCard() {
     : `
       <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOpsCard()">
         <div style="min-width:0;">
-          <div style="font-size:10px; font-weight:950; color:#2563eb; text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">Cash Fisik Hari Ini</div>
-          <div class="num" style="font-size:22px; color:${cashFisik < 0 ? 'var(--red)' : '#2563eb'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp(cashFisik)}</div>
+          <div style="font-size:10px; font-weight:900; color:rgba(255,255,255,0.82); text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">Cash Fisik Hari Ini</div>
+          <div class="num" style="font-size:22px; color:${cashFisik < 0 ? '#fecaca' : '#ffffff'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp(cashFisik)}</div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
-          <span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:#dbeafe; color:#1d4ed8; border:2px solid #111; border-radius:999px; padding:3px 7px; font-weight:950; box-shadow:2px 2px 0 #111; line-height:1; white-space:nowrap;">HARI INI</span>
-          <span style="font-size:16px; color:#2563eb; font-weight:900; transition:transform 0.2s; display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'});">▾</span>
+          <span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:3px 9px; font-weight:850; box-shadow:none; line-height:1; white-space:nowrap;">HARI INI</span>
+          <span style="font-size:16px; color:#ffffff; font-weight:900; transition:transform 0.2s; display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'});">▾</span>
         </div>
       </div>
     `;
 
   const opsExpandHtml = (canWriteOps && isOpen) ? `
-      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed ${reserveInfo ? '#a7f3d0' : '#bfdbfe'};">
+      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed ${reserveInfo ? '#a7f3d0' : 'rgba(255,255,255,0.28)'};">
         <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:8px; width:100%;">
-          <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:2px solid #111; box-shadow:2px 2px 0 #111; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
-          <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:2px solid #111; box-shadow:2px 2px 0 #111; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
+          <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #fdba74; box-shadow:none; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
+          <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #bfdbfe; box-shadow:none; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
         </div>
-        <div class="small" style="font-size:10.2px; color:#4b5563; line-height:1.35; font-weight:850; background:#f8fbff; border:1px solid #dbeafe; border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
+        <div class="small" style="font-size:10.2px; color:${reserveInfo ? '#4b5563' : 'rgba(255,255,255,0.9)'}; line-height:1.35; font-weight:800; background:${reserveInfo ? '#f8fbff' : 'rgba(255,255,255,0.12)'}; border:1px solid ${reserveInfo ? '#dbeafe' : 'rgba(255,255,255,0.24)'}; border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
         <div style="margin-top:7px; border:1px solid #dbeafe; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; background:white;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
             <span style="font-size:10px; color:var(--muted); font-weight:900;">Operasional Toko</span>
@@ -7368,7 +7360,7 @@ function staffBonusWithdrawalAction(cashFisik, sisaBonus) {
   // Tombol Withdraw Bonus khusus karyawan Staff Biasa
   return `
     <div style="margin-top:12px;">
-      <button type="button" class="btn full" style="width:100%;background:linear-gradient(135deg, #059669, #10b981);color:#fff;font-weight:900;font-size:13px;padding:11px 16px;border-radius:12px;box-shadow:0 3px 12px rgba(16,185,129,0.3);display:flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer;-webkit-tap-highlight-color:transparent;" onclick="openStaffWithdrawBonusModal()">
+      <button type="button" class="btn full" style="width:100%;background:#dfd6ca;color:#0f172a;font-weight:900;font-size:13px;padding:11px 16px;border-radius:12px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #cfc4b5;cursor:pointer;-webkit-tap-highlight-color:transparent;" onclick="openStaffWithdrawBonusModal()">
         <i class="fas fa-money-bill-wave"></i> Withdraw Bonus
       </button>
     </div>
@@ -8040,7 +8032,9 @@ function home() {
     takenBonus = bonusWithdrawn(),
     sisaBonus = remainingBonus();
   const { cashFisik } = getTodayCashFisik();
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}<div class="grid2 staff-stat-grid" style="margin-top:8px"><!-- <div class="stat att-status ${mainClass}"><div class="stat-label">${mainLabel}</div><div class="stat-val">${mainValue}</div><div class="stat-foot">${mainFoot}</div></div> --><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div></div><div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  const showAttendCard = !isAttendanceFreeUser();
+  const statGridHtml = `<div class="${showAttendCard ? "grid2 " : ""}staff-stat-grid" style="margin-top:8px${showAttendCard ? "" : ";display:grid;grid-template-columns:1fr"}"><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div>${showAttendCard ? `<div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div>` : ""}</div>`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -13435,7 +13429,6 @@ function renderStaffQuickInlineStatsHtml(meta) {
     bonusCardLabel,
     bonusCardVal,
     warningIcon,
-    fastCashierWithdrawBadge,
   } = meta;
   const compactBonusLabel = bonusCardLabel === "BONUS BULAN INI" ? "BONUS BLN INI" : bonusCardLabel;
   return `
@@ -13448,8 +13441,7 @@ function renderStaffQuickInlineStatsHtml(meta) {
               <div class="edc-mini-v num">Rp ${rp(todayOmset)}</div>
               ${warningIcon}
             </div>
-            <div class="edc-header-mini-stat is-clickable" onclick="showFastCashierBonusDetail()" title="Klik untuk rincian bonus"${fastCashierWithdrawBadge ? ' style="padding-right:24px;"' : ''}>
-              ${fastCashierWithdrawBadge}
+            <div class="edc-header-mini-stat is-clickable" onclick="showFastCashierBonusDetail()" title="Klik untuk rincian bonus">
               <div class="edc-mini-k">${compactBonusLabel}</div>
               <div class="edc-mini-v num">Rp ${rp(bonusCardVal)}</div>
             </div>
@@ -13487,7 +13479,7 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
             </div>
           ` : ''}
 
-          ${isRegularStaff ? `
+          ${(isRegularStaff && !isAttendanceFreeUser()) ? `
             <div title="Total Masuk Kerja Bulan ${currentMonthLabel}" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:10px;padding:3px 6px;display:inline-flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
               <div>
                 <div style="font-size:8.5px;font-weight:950;color:#15803d;text-transform:uppercase;letter-spacing:0.3px;line-height:1;">Masuk Kerja</div>
@@ -13603,8 +13595,13 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
   `;
 }
 
-function renderStaffQuickFooterHtml() {
+function renderStaffQuickFooterHtml(meta = null) {
+  const withdrawActionHtml = typeof staffBonusWithdrawalAction === "function"
+    ? staffBonusWithdrawalAction(meta?.cashFisik, meta?.bonusCardVal)
+    : "";
   return `
+      ${withdrawActionHtml ? `<div style="margin-bottom:10px;">${withdrawActionHtml}</div>` : ''}
+
       ${(canShowDigiflazzMenu() || canShowZidStoreMenu()) ? `
         <button type="button" class="edc-ppob-strip" onclick="go('ppob_hub')">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -13646,7 +13643,7 @@ function renderFastCashier() {
         </div>
         ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "openFastCashierPaymentModal()", "Proses Pembayaran", "BAYAR")}
       </div>
-      ${renderStaffQuickFooterHtml()}
+      ${renderStaffQuickFooterHtml(meta)}
     </div>
   `;
 }
@@ -14457,7 +14454,7 @@ function renderRamadhanCashier() {
         </div>
       </div>
 
-      ${renderStaffQuickFooterHtml()}
+      ${renderStaffQuickFooterHtml(meta)}
     </div>
   `;
 }

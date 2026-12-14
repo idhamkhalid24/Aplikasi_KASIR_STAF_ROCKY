@@ -1068,7 +1068,7 @@
     .daily-target-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
     .daily-target-title{font-size:20px;font-weight:900;line-height:1.1;margin-top:3px;color:var(--text);font-variant-numeric:tabular-nums}
     .daily-target-progress{height:10px;border-radius:999px;background:rgba(148,163,184,.22);overflow:hidden;margin:11px 0 10px;border:1px solid rgba(148,163,184,.18)}
-    .daily-target-progress span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .35s ease}
+    .daily-target-progress span{display:block;height:100%;border-radius:999px;background:#fef08a!important;box-shadow:none!important;transition:width .35s ease}
     .daily-target-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .daily-target-grid div{min-width:0;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.38);padding:8px 9px}
     [data-theme="dark"] .daily-target-grid div{background:rgba(255,255,255,.04)}
@@ -2032,18 +2032,29 @@
       justify-content:space-between!important;
       gap:8px!important;
       margin-bottom:8px!important;
-      padding:7px 9px!important;
+      padding:7px 11px!important;
       border-radius:14px!important;
-      background:var(--majoo-teal-light,var(--green-light))!important;
-      border:1px solid rgba(0,177,160,.34)!important;
-      color:var(--majoo-teal-dark,var(--green))!important;
+      background:#00529c!important;
+      border:1px solid #003e7e!important;
+      color:#ffffff!important;
       font-size:10.5px!important;
-      font-weight:950!important;
+      font-weight:900!important;
+    }
+    .modal.tx-modal .tx-chip *{
+      color:#ffffff!important;
     }
     [data-theme="dark"] .modal.tx-modal .tx-chip{
-      background:var(--majoo-teal-light,var(--green-light))!important;
-      border-color:rgba(0,177,160,.34)!important;
-      color:var(--majoo-teal-dark,var(--green))!important;
+      background:#00529c!important;
+      border-color:#003e7e!important;
+      color:#ffffff!important;
+    }
+    .modal.tx-modal .btn.danger{
+      background:#ef4444!important;
+      border:1px solid #dc2626!important;
+      color:#ffffff!important;
+    }
+    .modal.tx-modal .btn.danger:active{
+      background:#dc2626!important;
     }
     .modal.tx-modal .tx-note-mini{
       font-size:10.5px!important;
@@ -2326,35 +2337,151 @@
 
   
 
-    /* ===== REVISI: LOGIN TETAP TENANG & CENTER (TIDAK LOMPAT KE ATAS SAAT FOKUS INPUT) ===== */
+    /* ===== REVISI: LOGIN MODERN RINGAN (GRADIENT UNGU, PILL INPUT, TANPA BLUR/SHADOW) ===== */
+    html[data-theme] body:has(.login-modern),
+    html[data-theme] .app:has(.login-modern),
+    body:has(.login-modern),
+    .app:has(.login-modern){
+      background:linear-gradient(180deg,#7a3c8f 0%,#4b267d 54%,#381d69 100%)!important;
+    }
     .page:has(.login){
       min-height:var(--app-vvh)!important;
       padding:0!important;
       overflow:auto!important;
       overscroll-behavior:contain!important;
+      background:transparent!important;
     }
     .login{
       min-height:var(--app-vvh)!important;
       height:auto!important;
       align-items:center!important;
       justify-content:center!important;
-      padding:16px 14px!important;
+      padding:24px 20px!important;
       overflow:auto!important;
       -webkit-overflow-scrolling:touch!important;
     }
+    .login.login-modern{
+      background:linear-gradient(180deg,#7a3c8f 0%,#4b267d 54%,#381d69 100%)!important;
+    }
     .login .login-card{
+      max-width:340px!important;
       max-height:none!important;
+      gap:0!important;
+    }
+    .login-modern .login-brand{
+      text-align:center;
+      margin-bottom:44px;
+    }
+    .login-modern .login-brand-title{
+      font-size:28px;
+      font-weight:900;
+      letter-spacing:0.06em;
+      color:#ffffff;
+      line-height:1.15;
+    }
+    .login-modern .login-brand-sub{
+      margin-top:6px;
+      font-size:12.5px;
+      font-weight:500;
+      color:rgba(255,255,255,0.78);
+      line-height:1.35;
+    }
+    .login-modern .login-form{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+    .login-modern .login-input-wrap{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      height:52px;
+      padding:0 20px;
+      border-radius:999px;
+      border:1.5px solid rgba(255,255,255,0.68);
+      background:rgba(255,255,255,0.06);
+      color:#ffffff;
+      cursor:text;
+      transition:border-color .14s ease,background-color .14s ease;
+    }
+    .login-modern .login-input-wrap:focus-within{
+      border-color:#ffffff;
+      background:rgba(255,255,255,0.12);
+    }
+    .login-modern .login-input-ico{
+      width:19px;
+      height:19px;
+      flex-shrink:0;
+      color:rgba(255,255,255,0.92);
+    }
+    html[data-theme] .login.login-modern input,
+    html[data-theme] .login.login-modern input:focus,
+    html[data-theme] .login.login-modern input:not([type="checkbox"]):focus,
+    .login.login-modern input,
+    .login.login-modern input:focus{
+      flex:1!important;
+      width:100%!important;
+      min-width:0!important;
+      min-height:0!important;
+      height:100%!important;
+      padding:0!important;
+      margin:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      box-shadow:none!important;
+      color:#ffffff!important;
+      font-size:15px!important;
+      font-weight:600!important;
+      outline:none!important;
+      -webkit-text-fill-color:#ffffff!important;
+    }
+    .login.login-modern input::placeholder{
+      color:rgba(255,255,255,0.72)!important;
+      font-weight:500!important;
+    }
+    .login.login-modern input:-webkit-autofill,
+    .login.login-modern input:-webkit-autofill:focus{
+      -webkit-text-fill-color:#ffffff!important;
+      transition:background-color 9999s ease-out 0s;
+    }
+    .login.login-modern .login-submit-btn{
+      margin-top:10px;
+      width:100%;
+      height:52px;
+      border-radius:999px;
+      border:0!important;
+      background:#ffffff!important;
+      color:#4b267d!important;
+      font-size:15px!important;
+      font-weight:900!important;
+      letter-spacing:0.08em;
+      box-shadow:none!important;
+      cursor:pointer;
+      transition:opacity .12s ease,transform .08s ease;
+    }
+    .login.login-modern .login-submit-btn:active{
+      opacity:0.88;
+      transform:scale(0.99);
+    }
+    .login-modern .login-note{
+      margin-top:6px;
+      text-align:center;
+      font-size:12px;
+      font-weight:500;
+      color:rgba(255,255,255,0.76);
+      line-height:1.4;
     }
     @media(max-height:480px){
       .login{
         align-items:flex-start!important;
-        padding:12px 14px!important;
+        padding:16px 20px!important;
       }
-      .login .hero{padding:12px 14px 11px!important;border-radius:18px!important}
-      .login .hero .big{font-size:22px!important;margin-bottom:4px!important;line-height:1.05!important}
-      .login .hero .sub{font-size:10.5px!important;line-height:1.15!important}
-      .login .card{padding:13px!important;border-radius:17px!important}
-      .login input,.login .btn{min-height:42px!important}
+      .login-modern .login-brand{margin-bottom:20px}
+      .login-modern .login-brand-title{font-size:23px}
+      .login-modern .login-form{gap:12px}
+      .login-modern .login-input-wrap,
+      .login.login-modern .login-submit-btn{height:46px}
     }
 
 
@@ -3672,8 +3799,8 @@
 }
 .top .top-refresh,
 .top .top-sync{
-  background:var(--blue-light)!important;
-  border-color:var(--blue-mid)!important;
+  background:#ffffff!important;
+  border-color:#e2e8f0!important;
   color:var(--blue)!important;
   position:relative!important;
   overflow:hidden!important;
@@ -3686,23 +3813,23 @@
   border-width:2px;
 }
 .top .top-theme{
-  background:var(--amber-light)!important;
-  border-color:var(--amber-mid)!important;
+  background:#ffffff!important;
+  border-color:#e2e8f0!important;
   color:var(--amber)!important;
 }
 .top .top-remote{
-  background:#ccfbf1!important;
-  border-color:#5eead4!important;
+  background:#ffffff!important;
+  border-color:#e2e8f0!important;
   color:#0f766e!important;
 }
 .top .top-irtv{
-  background:#e2e8f0!important;
-  border-color:#94a3b8!important;
+  background:#ffffff!important;
+  border-color:#e2e8f0!important;
   color:#0f172a!important;
 }
 .top .top-logout{
-  background:var(--red-light)!important;
-  border-color:var(--red-mid)!important;
+  background:#ffffff!important;
+  border-color:#e2e8f0!important;
   color:var(--red)!important;
 }
 .top-svg{
