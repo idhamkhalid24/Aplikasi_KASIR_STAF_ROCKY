@@ -4383,6 +4383,13 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   height: 66px;
   font-size: 26px;
 }
+.ramadhan-keypad .edc-bca-key-ok {
+  background: #059669;
+  min-height: 133px;
+}
+.ramadhan-keypad .edc-bca-key-ok:active {
+  background: #047857;
+}
 .ramadhan-keypad .edc-bca-key-zeros {
   font-size: 20px;
 }
@@ -4392,10 +4399,11 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   min-height: 133px;
 }
 .edc-bca-key-wide-zero {
-  grid-column: span 2;
+  grid-column: span 3;
 }
 @media(max-width:360px) {
   .ramadhan-keypad .edc-bca-key { height: 58px; font-size: 23px; }
+  .ramadhan-keypad .edc-bca-key-ok { min-height: 117px; }
   .ramadhan-keypad .edc-bca-key-zeros { font-size: 18px; }
   .edc-bca-key-tall-utility { min-height: 117px; }
 }

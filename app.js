@@ -13504,13 +13504,13 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:2px 1px;gap:4px;flex-wrap:nowrap;width:100%;">
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:nowrap;">
           ${(canWriteOps || reserveInfo) ? `
-            <div ${canWriteOps ? 'onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional"' : 'title="Estimasi uang laci (kembalian closing)"'} style="${canWriteOps ? 'cursor:pointer;' : ''}background:${reserveInfo ? '#f0fdf4' : '#eff6ff'};border:1.5px solid ${reserveInfo ? '#86efac' : '#bfdbfe'};border-radius:10px;padding:3px 6px;display:inline-flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
+            <div ${canWriteOps ? 'onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional"' : 'title="Estimasi uang laci (kembalian closing)"'} style="${canWriteOps ? 'cursor:pointer;' : ''}background:#d6336c;border:none;border-radius:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:5px;box-shadow:none;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
               <div>
-                <div style="font-size:8.5px;font-weight:950;color:${reserveInfo ? '#047857' : '#2563eb'};text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? esc(reserveInfo.authorName) : 'Cash Fisik'}</div>
-                <div class="num" style="font-size:13px;font-weight:950;color:${reserveInfo ? '#059669' : (cashFisik < 0 ? 'var(--red)' : '#1d4ed8')};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : cashFisik)}</div>
+                <div style="font-size:8.5px;font-weight:900;color:rgba(255,255,255,0.88);text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? `${esc(reserveInfo.authorName)}${reserveInfo.timeLabel ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;opacity:0.9;"> · ${esc(reserveInfo.timeLabel)}</span>` : ''}` : 'Cash Fisik'}</div>
+                <div class="num" style="font-size:13px;font-weight:950;color:${!reserveInfo && cashFisik < 0 ? '#fecaca' : '#ffffff'};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : cashFisik)}</div>
               </div>
-              <span style="font-size:8px;background:${reserveInfo ? '#dcfce7' : '#dbeafe'};color:${reserveInfo ? '#047857' : '#1d4ed8'};padding:1px 3px;border-radius:4px;font-weight:900;line-height:1;">${reserveInfo ? esc(reserveInfo.timeLabel || 'CLOSING') : 'HARI INI'}</span>
-              ${canWriteOps ? `<span style="font-size:10px;color:${reserveInfo ? '#047857' : '#2563eb'};font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>` : ''}
+              ${!reserveInfo ? `<span style="font-size:8px;background:rgba(255,255,255,0.2);color:#ffffff;border:1px solid rgba(255,255,255,0.36);padding:2px 5px;border-radius:999px;font-weight:850;line-height:1;">HARI INI</span>` : ''}
+              ${canWriteOps ? `<span style="font-size:10px;color:#ffffff;font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>` : ''}
             </div>
           ` : ''}
 
@@ -13583,21 +13583,24 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(8)">8</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(9)">9</button>
-          <button type="button" class="edc-bca-key edc-bca-key-back edc-bca-key-tall-utility" onclick="fastCashierBackspace()" aria-label="Hapus 1 angka" title="Hapus 1 angka">
+          <button type="button" class="edc-bca-key edc-bca-key-back" onclick="fastCashierBackspace()" aria-label="Hapus 1 angka" title="Hapus 1 angka">
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
           </button>
 
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(4)">4</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(5)">5</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(6)">6</button>
+          <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
 
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(1)">1</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(2)">2</button>
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(3)">3</button>
-          <button id="fastClearBtn" type="button" class="edc-bca-key edc-bca-key-clear edc-bca-key-tall-utility" onclick="fastCashierClear()" style="opacity:${clearOpacity}" aria-label="Hapus semua" title="Reset nominal">C</button>
+          <button type="button" class="edc-bca-key-ok" onclick="${okActionAttr}" aria-label="${esc(okTitle)}">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>${esc(okLabel)}</span>
+          </button>
 
           <button type="button" class="edc-bca-key edc-bca-key-wide-zero" onclick="fastCashierAddDigit(0)">0</button>
-          <button type="button" class="edc-bca-key edc-bca-key-zeros" onclick="fastCashierAddDigit('500')" title="Tambah atau hapus Rp 500">+500</button>
         </div>
   `;
   }
@@ -13765,7 +13768,7 @@ function triggerRamadhanNavSetor() {
   }
   if (!q.items || !q.items.length) {
     if (state.page !== "ramadhan_cashier") go("ramadhan_cashier");
-    toast("Belum ada antrean. Ketik nominal lalu tekan + TUNAI / + TRANSFER.");
+    toast("Belum ada antrean. Ketik nominal lalu tekan BAYAR.");
     return;
   }
   generateRamadhanDepositQr();
@@ -14388,6 +14391,49 @@ async function generateRamadhanDepositQr(skipPinCheck = false) {
   }
 }
 
+function openRamadhanPaymentModal() {
+  if (!hasRamadhanAccess()) {
+    return toast("Mode Ramadhan khusus untuk user Mode Staff.");
+  }
+  const amount = Math.round(Number(fastCashierNominal || 0));
+  if (!amount || amount <= 0) {
+    return toast("Masukkan nominal transaksi dulu!");
+  }
+  if (!canTx()) {
+    return toast(txBlockedMessage());
+  }
+  const q = summarizeRamadhanQueue();
+  if (q.isStaleDate) {
+    return toast(`Ada sisa setoran tgl ${q.dateKey} belum di-scan DeX! Buat QR & setor dulu sisa kemarin.`);
+  }
+  const title = "Pilih Metode Pembayaran";
+  const body = `
+    <div style="text-align:center;padding:4px 0 16px;">
+      <div style="font-size:11px;font-weight:800;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:0.5px;">MASUK KOLOM SETORAN</div>
+      <div style="font-size:32px;font-weight:950;color:#059669;margin-top:2px;">Rp ${rp(amount)}</div>
+    </div>
+    <div class="payment-simple-choices">
+      <button type="button" class="payment-simple-btn payment-simple-cash" onclick="selectRamadhanPayment('cash')">
+        <span>Tunai</span>
+      </button>
+      <button type="button" class="payment-simple-btn payment-simple-qris" onclick="selectRamadhanPayment('edc')">
+        <span>Transfer</span>
+      </button>
+    </div>
+  `;
+  const actions = `
+    <button type="button" class="btn danger" onclick="closeModal(true)" style="width:100%;height:46px;font-size:13.5px;font-weight:800;border-radius:14px;cursor:pointer;">
+      Batal
+    </button>
+  `;
+  modal(title, body, actions, "tx-modal payment-picker-modal");
+}
+
+function selectRamadhanPayment(method) {
+  closeModal(true);
+  ramadhanAddItem(method === "edc" ? "edc" : "cash");
+}
+
 function renderRamadhanCashier() {
   if (!hasRamadhanAccess()) {
     return typeof renderFastCashier === "function" && state.user?.fastCashierAccess === true
@@ -14434,7 +14480,7 @@ function renderRamadhanCashier() {
           </div>
         `;
       }).join("")
-    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>+ TUNAI</b> atau <b>+ TRANSFER</b>.</div>`;
+    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>BAYAR</b>.</div>`;
 
   page.innerHTML = `
     <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
@@ -14452,15 +14498,7 @@ function renderRamadhanCashier() {
             ${meta.displayVal}
           </div>
         </div>
-        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "ramadhanAddItem('cash')", "Tambah Tunai ke Antrean", "+ TUNAI", "ramadhan")}
-        <div class="ramadhan-action-split">
-          <button type="button" class="ramadhan-add-btn cash" onclick="ramadhanAddItem('cash')">
-            <span>+ TUNAI</span>
-          </button>
-          <button type="button" class="ramadhan-add-btn edc" onclick="ramadhanAddItem('edc')">
-            <span>+ TRANSFER</span>
-          </button>
-        </div>
+        ${renderStaffQuickKeypadInnerHtml(meta.displayVal, meta.clearOpacity, "openRamadhanPaymentModal()", "Pilih Metode Pembayaran", "BAYAR", "ramadhan")}
       </div>
 
       <div class="ramadhan-deposit-card">
@@ -14505,6 +14543,8 @@ window.showFastCashierBonusDetail = showFastCashierBonusDetail;
 window.openFastCashierPaymentModal = openFastCashierPaymentModal;
 window.selectFastCashierPayment = selectFastCashierPayment;
 window.ramadhanAddItem = ramadhanAddItem;
+window.openRamadhanPaymentModal = openRamadhanPaymentModal;
+window.selectRamadhanPayment = selectRamadhanPayment;
 window.ramadhanToggleItemMethod = ramadhanToggleItemMethod;
 window.ramadhanRemoveItem = ramadhanRemoveItem;
 window.ramadhanClearQueue = ramadhanClearQueue;
@@ -14530,7 +14570,7 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
     fastCashierClear();
   } else if (e.key === "Enter") {
-    if (isRamadhanAutoThousandsMode()) ramadhanAddItem("cash");
+    if (isRamadhanAutoThousandsMode()) openRamadhanPaymentModal();
     else if (!hasRamadhanAccess()) openFastCashierPaymentModal();
   }
 });
