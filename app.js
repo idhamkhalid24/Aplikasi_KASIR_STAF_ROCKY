@@ -7222,12 +7222,12 @@ function opsAccessCard() {
     : `
       <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOpsCard()">
         <div style="min-width:0;">
-          <div style="font-size:10px; font-weight:900; color:rgba(255,255,255,0.82); text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">Cash Fisik Hari Ini</div>
-          <div class="num" style="font-size:22px; color:${cashFisik < 0 ? '#fecaca' : '#ffffff'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp(cashFisik)}</div>
-          ${(hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:10.5px; font-weight:700; color:rgba(255,255,255,0.9); margin-top:3px; line-height:1.2;">Sisa kemarin: Rp ${rp(ydNominal)} · Total laci: Rp ${rp(cashFisik + ydNominal)}</div>` : ""}
+          <div style="font-size:10px; font-weight:900; color:rgba(255,255,255,0.82); text-transform:uppercase; letter-spacing:0.45px; margin:0 0 2px; line-height:1.1;">${(hasYdDrawerLoaded && ydNominal > 0) ? "Total Uang di Laci" : "Cash Fisik Hari Ini"}</div>
+          <div class="num" style="font-size:22px; color:${((hasYdDrawerLoaded && ydNominal > 0) ? (cashFisik + ydNominal) : cashFisik) < 0 ? '#fecaca' : '#ffffff'}; font-weight:950; line-height:1.08; letter-spacing:-0.5px;">Rp ${rp((hasYdDrawerLoaded && ydNominal > 0) ? (cashFisik + ydNominal) : cashFisik)}</div>
+          ${(hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:10.5px; font-weight:700; color:rgba(255,255,255,0.9); margin-top:3px; line-height:1.2;">Hari ini: Rp ${rp(cashFisik)} · Kemarin: Rp ${rp(ydNominal)}</div>` : ""}
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
-          <span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:3px 9px; font-weight:850; box-shadow:none; line-height:1; white-space:nowrap;">HARI INI</span>
+          ${!(hasYdDrawerLoaded && ydNominal > 0) ? `<span style="min-height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:8.8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.38); border-radius:999px; padding:3px 9px; font-weight:850; box-shadow:none; line-height:1; white-space:nowrap;">HARI INI</span>` : ""}
           <span style="font-size:16px; color:#ffffff; font-weight:900; transition:transform 0.2s; display:inline-block; transform:rotate(${isOpen ? '180deg' : '0deg'});">▾</span>
         </div>
       </div>
@@ -13543,11 +13543,11 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
           ${(canWriteOps || reserveInfo) ? `
             <div ${canWriteOps ? 'onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional"' : 'title="Estimasi uang laci (kembalian closing)"'} style="${canWriteOps ? 'cursor:pointer;' : ''}background:#d6336c;border:none;border-radius:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:5px;box-shadow:none;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
               <div>
-                <div style="font-size:8.5px;font-weight:900;color:rgba(255,255,255,0.88);text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? `${esc(reserveInfo.authorName)}${reserveInfo.timeLabel ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;opacity:0.9;"> · ${esc(reserveInfo.timeLabel)}</span>` : ''}` : 'Cash Fisik'}</div>
-                <div class="num" style="font-size:13px;font-weight:950;color:${!reserveInfo && cashFisik < 0 ? '#fecaca' : '#ffffff'};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : cashFisik)}</div>
-                ${(!reserveInfo && hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:8.5px;font-weight:750;color:rgba(255,255,255,0.92);line-height:1.15;margin-top:2px;white-space:nowrap;">Laci Rp ${rp(cashFisik + ydNominal)} (+${rp(ydNominal)})</div>` : ''}
+                <div style="font-size:8.5px;font-weight:900;color:rgba(255,255,255,0.88);text-transform:uppercase;letter-spacing:0.3px;line-height:1;">${reserveInfo ? `${esc(reserveInfo.authorName)}${reserveInfo.timeLabel ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;opacity:0.9;"> · ${esc(reserveInfo.timeLabel)}</span>` : ''}` : ((hasYdDrawerLoaded && ydNominal > 0) ? 'Total Laci' : 'Cash Fisik')}</div>
+                <div class="num" style="font-size:13px;font-weight:950;color:${!reserveInfo && ((hasYdDrawerLoaded && ydNominal > 0) ? (cashFisik + ydNominal) : cashFisik) < 0 ? '#fecaca' : '#ffffff'};line-height:1.1;margin-top:1px;">Rp ${rp(reserveInfo ? reserveInfo.totalKembalian : ((hasYdDrawerLoaded && ydNominal > 0) ? (cashFisik + ydNominal) : cashFisik))}</div>
+                ${(!reserveInfo && hasYdDrawerLoaded && ydNominal > 0) ? `<div class="num" style="font-size:8.5px;font-weight:750;color:rgba(255,255,255,0.92);line-height:1.15;margin-top:2px;white-space:nowrap;">Hr ini ${rp(cashFisik)} · Kmrn ${rp(ydNominal)}</div>` : ''}
               </div>
-              ${!reserveInfo ? `<span style="font-size:8px;background:rgba(255,255,255,0.2);color:#ffffff;border:1px solid rgba(255,255,255,0.36);padding:2px 5px;border-radius:999px;font-weight:850;line-height:1;">HARI INI</span>` : ''}
+              ${(!reserveInfo && !(hasYdDrawerLoaded && ydNominal > 0)) ? `<span style="font-size:8px;background:rgba(255,255,255,0.2);color:#ffffff;border:1px solid rgba(255,255,255,0.36);padding:2px 5px;border-radius:999px;font-weight:850;line-height:1;">HARI INI</span>` : ''}
               ${canWriteOps ? `<span style="font-size:10px;color:#ffffff;font-weight:900;transition:transform 0.2s;display:inline-block;transform:rotate(${isOpsOpen ? '180deg' : '0deg'});">▾</span>` : ''}
             </div>
           ` : ''}
