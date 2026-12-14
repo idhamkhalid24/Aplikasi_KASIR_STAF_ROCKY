@@ -823,7 +823,9 @@ async function verifyDeviceLockForLogin(userData, username) {
       ? "Dummy bebas login"
       : isRismaSpecialUser(userData)
         ? "Risma bebas login"
-        : "Harian bebas login";
+        : isAjiSpecialUser(userData)
+          ? "Aji bebas login"
+          : "Harian bebas login";
     try {
       await setDoc(
         doc(db, "users", u),
@@ -1135,16 +1137,19 @@ function isTrialUser(user = state.user) {
 function isRismaSpecialUser(user = state.user) {
   return key(user?.username || user?.id || user?.user) === "risma";
 }
+function isAjiSpecialUser(user = state.user) {
+  return key(user?.username || user?.id || user?.user) === "aji";
+}
 function isDeviceFreeUser(user = state.user) {
   return (
     !!user &&
-    (isDailyUser(user) || isTrialUser(user) || isRismaSpecialUser(user))
+    (isDailyUser(user) || isTrialUser(user) || isRismaSpecialUser(user) || isAjiSpecialUser(user))
   );
 }
 function isAttendanceFreeUser(user = state.user) {
   return (
     !!user &&
-    (isDailyUser(user) || isTrialUser(user) || isRismaSpecialUser(user))
+    (isDailyUser(user) || isTrialUser(user) || isRismaSpecialUser(user) || isAjiSpecialUser(user))
   );
 }
 function trialRecordFlags(user = state.user) {
@@ -1398,7 +1403,9 @@ function roleCard() {
         ? "sudah closing"
         : isRismaSpecialUser()
           ? "risma bebas absen"
-          : isDaily()
+          : isAjiSpecialUser()
+            ? "aji bebas absen"
+            : isDaily()
             ? "siap transaksi"
             : todayAtt()
               ? "sudah absen"
@@ -3143,7 +3150,9 @@ function headerGuideItems() {
       ? "Transaksi terkunci karena belum absen atau sudah closing."
       : isRismaSpecialUser()
         ? "Risma bebas absen dan siap transaksi."
-        : "Transaksi terbuka dan siap digunakan.";
+        : isAjiSpecialUser()
+          ? "Aji bebas absen dan siap transaksi."
+          : "Transaksi terbuka dan siap digunakan.";
   return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">M</span><div><div class="header-guide-title">Member</div><div class="header-guide-desc">Membuka halaman kode khusus member.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${lockIcon}</span><div><div class="header-guide-title">Status Transaksi</div><div class="header-guide-desc">${lockText}</div></div></div><div class="header-guide-item"><span class="header-guide-ico">↻</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">↯</span><div><div class="header-guide-title">↯ Update</div><div class="header-guide-desc">Hapus cache browser & muat ulang dari server. Pakai ini kalau ada update dari GitHub tapi tampilan masih lama.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${themeIcon}</span><div><div class="header-guide-title">Tema</div><div class="header-guide-desc">Ganti tampilan Majoo atau Neo Brutalism.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">⏻</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">!</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
 }
 function openHeaderGuideDetail() {
@@ -3219,7 +3228,9 @@ headerGuideItems = function () {
       ? "Transaksi terkunci karena belum absen atau sudah closing."
       : isRismaSpecialUser()
         ? "Risma bebas absen dan siap transaksi."
-        : "Transaksi terbuka dan siap digunakan.";
+        : isAjiSpecialUser()
+          ? "Aji bebas absen dan siap transaksi."
+          : "Transaksi terbuka dan siap digunakan.";
   return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("member")}</span><div><div class="header-guide-title">Member</div><div class="header-guide-desc">Membuka halaman kode khusus member.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(locked ? "lock" : "unlock")}</span><div><div class="header-guide-title">Status Transaksi</div><div class="header-guide-desc">${lockText}</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon(neo ? "sun" : "neo")}</span><div><div class="header-guide-title">Tema</div><div class="header-guide-desc">Ganti tampilan Majoo atau Neo Brutalism.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("logout")}</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
 };
 const PPOB_TABS = [
@@ -5181,6 +5192,7 @@ function txBlockedMessage() {
   if (lock) return missedAttendanceLockText(lock, "transaksi");
   if (isClosedToday()) return "Transaksi sudah closing hari ini";
   if (isRismaSpecialUser()) return "Risma siap transaksi tanpa absen";
+  if (isAjiSpecialUser()) return "Aji siap transaksi tanpa absen";
   return "Absen dulu sebelum transaksi";
 }
 function canTx() {
@@ -10566,6 +10578,8 @@ function home() {
     if (!state.user) return toast("Silakan login ulang");
     if (isRismaSpecialUser())
       return toast("Risma tidak perlu absen. Transaksi sudah terbuka.");
+    if (isAjiSpecialUser())
+      return toast("Aji tidak perlu absen. Transaksi sudah terbuka.");
     const u = key(state.user.username),
       d = todayKey(),
       id = attendanceDocId(u, d);
@@ -11608,6 +11622,8 @@ window.cancelStaffEdcConfirm = cancelStaffEdcConfirm;
     if (isClosedToday()) return `<span class="pill amber">Sudah closing</span>`;
     if (isRismaSpecialUser())
       return `<span class="pill green">Risma bebas absen</span>`;
+    if (isAjiSpecialUser())
+      return `<span class="pill green">Aji bebas absen</span>`;
     if (isDaily()) return `<span class="pill blue">Karyawan harian</span>`;
     const a = todayAtt();
     return a
