@@ -647,9 +647,8 @@ function keepLoginInputVisible() {
     if (el && el.closest && el.closest(".login")) {
       try {
         el.scrollIntoView({
-          block: "center",
+          block: "nearest",
           inline: "nearest",
-          behavior: "smooth",
         });
       } catch (e) {
         el.scrollIntoView(false);

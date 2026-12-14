@@ -2265,68 +2265,30 @@
       font-weight:900!important;
     }
 
-    /* Popup transaksi pakai tinggi visual viewport, jadi naik saat keyboard muncul */
+    /* Popup transaksi pakai tinggi visual viewport & tetap tenang (tidak lompat ke atas saat fokus input) */
     .modal-wrap.tx-backdrop{
       top:var(--app-vvtop)!important;
       bottom:auto!important;
       height:var(--app-vvh)!important;
       min-height:0!important;
-      padding:70px 12px 12px!important;
-      align-items:flex-start!important;
+      padding:16px 12px!important;
+      align-items:center!important;
       justify-content:center!important;
       overflow:hidden!important;
     }
     .modal-wrap.tx-backdrop .modal.tx-modal{
-      max-height:calc(var(--app-vvh) - 82px)!important;
+      max-height:calc(var(--app-vvh) - 32px)!important;
       overflow:auto!important;
       overscroll-behavior:contain!important;
       -webkit-overflow-scrolling:touch!important;
     }
     .modal-wrap.tx-backdrop:focus-within{
-      padding-top:8px!important;
-      padding-bottom:8px!important;
-      align-items:flex-start!important;
+      padding:16px 12px!important;
+      align-items:center!important;
+      justify-content:center!important;
     }
     .modal-wrap.tx-backdrop:focus-within .modal.tx-modal{
-      max-height:calc(var(--app-vvh) - 16px)!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal::before{
-      margin-bottom:6px!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .modal-head{
-      margin-bottom:8px!important;
-      padding-top:9px!important;
-      padding-bottom:9px!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .field{
-      margin-bottom:7px!important;
-      gap:4px!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal textarea.tx-product-input,
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .tx-product-input{
-      min-height:70px!important;
-      max-height:78px!important;
-      resize:none!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .tx-product-entry .tx-product-input{
-      min-height:36px!important;
-      max-height:36px!important;
-      height:36px!important;
-      padding:8px 9px!important;
-      font-size:12.5px!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .tx-amount-input{
-      min-height:36px!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .tx-note-mini{
-      padding:6px 8px!important;
-      font-size:10px!important;
-      line-height:1.25!important;
-    }
-    .modal-wrap.tx-backdrop:focus-within .modal.tx-modal .modal-actions{
-      margin-top:8px!important;
-      padding-top:8px!important;
-      padding-bottom:1px!important;
+      max-height:calc(var(--app-vvh) - 32px)!important;
     }
 
     @media(max-width:360px){
@@ -2339,10 +2301,10 @@
       .modal:has(#pinx) .modal-title{font-size:18px!important}
       #pinx{min-height:56px!important;font-size:28px!important}
       .modal:has(#pinx) .modal-actions .btn{min-height:48px!important;font-size:14px!important}
-      .modal-wrap.tx-backdrop{padding:70px 12px 12px!important}
-      .modal-wrap.tx-backdrop .modal.tx-modal{max-height:calc(var(--app-vvh) - 82px)!important}
-      .modal-wrap.tx-backdrop:focus-within{padding:7px 9px!important}
-      .modal-wrap.tx-backdrop:focus-within .modal.tx-modal{max-height:calc(var(--app-vvh) - 14px)!important}
+      .modal-wrap.tx-backdrop{padding:12px 10px!important}
+      .modal-wrap.tx-backdrop .modal.tx-modal{max-height:calc(var(--app-vvh) - 24px)!important}
+      .modal-wrap.tx-backdrop:focus-within{padding:12px 10px!important}
+      .modal-wrap.tx-backdrop:focus-within .modal.tx-modal{max-height:calc(var(--app-vvh) - 24px)!important}
     }
 
 
@@ -2364,7 +2326,7 @@
 
   
 
-    /* ===== REVISI: LOGIN MENYESUAIKAN KEYBOARD ===== */
+    /* ===== REVISI: LOGIN TETAP TENANG & CENTER (TIDAK LOMPAT KE ATAS SAAT FOKUS INPUT) ===== */
     .page:has(.login){
       min-height:var(--app-vvh)!important;
       padding:0!important;
@@ -2374,73 +2336,25 @@
     .login{
       min-height:var(--app-vvh)!important;
       height:auto!important;
-      padding-top:clamp(16px,calc((var(--app-vvh) - 500px)/2),34px)!important;
-      padding-bottom:16px!important;
+      align-items:center!important;
+      justify-content:center!important;
+      padding:16px 14px!important;
       overflow:auto!important;
       -webkit-overflow-scrolling:touch!important;
     }
-    .login:focus-within{
-      align-items:flex-start!important;
-      justify-content:flex-start!important;
-      min-height:var(--app-vvh)!important;
-      padding:8px 14px 8px!important;
+    .login .login-card{
+      max-height:none!important;
     }
-    .login:focus-within .login-card{
-      max-height:calc(var(--app-vvh) - 16px)!important;
-      overflow:auto!important;
-      gap:8px!important;
-      overscroll-behavior:contain!important;
-      -webkit-overflow-scrolling:touch!important;
-    }
-    .login:focus-within .hero{
-      padding:12px 14px 11px!important;
-      border-radius:18px!important;
-    }
-    .login:focus-within .hero .big{
-      font-size:23px!important;
-      margin-bottom:5px!important;
-      line-height:1.05!important;
-    }
-    .login:focus-within .hero .sub{
-      font-size:10.5px!important;
-      line-height:1.15!important;
-    }
-    .login:focus-within .card{
-      margin-top:6px!important;
-      padding:13px!important;
-      border-radius:17px!important;
-    }
-    .login:focus-within .field{
-      margin-bottom:8px!important;
-      gap:4px!important;
-    }
-    .login:focus-within input{
-      min-height:42px!important;
-      padding:9px 12px!important;
-      font-size:14px!important;
-      border-radius:12px!important;
-    }
-    .login:focus-within .btn{
-      min-height:42px!important;
-      padding:9px 12px!important;
-      font-size:14px!important;
-      border-radius:12px!important;
-    }
-    .login:focus-within .hint{
-      margin-top:7px!important;
-      font-size:10.8px!important;
-      line-height:1.25!important;
-    }
-    @media(max-height:430px){
-      .login:focus-within{padding:6px 12px!important}
-      .login:focus-within .login-card{max-height:calc(var(--app-vvh) - 12px)!important;gap:6px!important}
-      .login:focus-within .hero{padding:9px 12px!important}
-      .login:focus-within .hero .big{font-size:20px!important;margin-bottom:3px!important}
-      .login:focus-within .hero .sub{font-size:9.5px!important}
-      .login:focus-within .card{padding:11px!important;margin-top:5px!important}
-      .login:focus-within input,.login:focus-within .btn{min-height:38px!important;font-size:13.5px!important}
-      .login:focus-within .label{font-size:9.8px!important}
-      .login:focus-within .hint{font-size:10px!important;margin-top:5px!important}
+    @media(max-height:480px){
+      .login{
+        align-items:flex-start!important;
+        padding:12px 14px!important;
+      }
+      .login .hero{padding:12px 14px 11px!important;border-radius:18px!important}
+      .login .hero .big{font-size:22px!important;margin-bottom:4px!important;line-height:1.05!important}
+      .login .hero .sub{font-size:10.5px!important;line-height:1.15!important}
+      .login .card{padding:13px!important;border-radius:17px!important}
+      .login input,.login .btn{min-height:42px!important}
     }
 
 
