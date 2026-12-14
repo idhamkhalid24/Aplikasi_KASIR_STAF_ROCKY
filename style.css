@@ -4540,3 +4540,120 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* ===== ANIMASI CUACA RINGAN DI HEADER .top (CSS MURNI, TANPA BLUR/CANVAS) ===== */
+.top.top-wx {
+  overflow: hidden;
+}
+.top.top-wx > .top-back-btn,
+.top.top-wx > .brand,
+.top.top-wx > .top-actions {
+  position: relative;
+  z-index: 1;
+}
+.top-weather-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 0;
+}
+.top.top-wx-rain {
+  background: #f5faff !important;
+}
+.top.top-wx-storm {
+  background: #f1f5f9 !important;
+}
+.top.top-wx-cloudy {
+  background: #f8fafc !important;
+}
+.top.top-wx-sunny {
+  background: #fffdf5 !important;
+}
+.top-wx-rain .top-weather-fx i,
+.top-wx-storm .top-weather-fx i {
+  position: absolute;
+  top: -18px;
+  width: 1.5px;
+  height: 14px;
+  border-radius: 99px;
+  background: rgba(2, 132, 199, 0.36);
+  transform: translate3d(0, 0, 0) rotate(14deg);
+  animation-name: topWxRainFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+.top-wx-storm .top-weather-fx i {
+  height: 17px;
+  background: rgba(30, 64, 175, 0.44);
+}
+.top-weather-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  animation: topWxFlash 4.8s linear infinite;
+}
+.top-wx-cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.17);
+  will-change: transform;
+}
+.top-wx-cloud.c1 {
+  width: 110px;
+  height: 28px;
+  top: 6px;
+  left: -120px;
+  animation: topWxCloudDrift 16s linear infinite;
+}
+.top-wx-cloud.c2 {
+  width: 78px;
+  height: 20px;
+  bottom: 8px;
+  left: -90px;
+  background: rgba(148, 163, 184, 0.13);
+  animation: topWxCloudDrift 22s linear infinite;
+  animation-delay: -9s;
+}
+.top-wx-sun {
+  position: absolute;
+  top: -36px;
+  left: -24px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.34) 0%, rgba(254, 240, 138, 0.16) 45%, rgba(254, 240, 138, 0) 72%);
+  animation: topWxSunPulse 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes topWxRainFall {
+  0% { transform: translate3d(4px, 0, 0) rotate(14deg); opacity: 0; }
+  18% { opacity: 0.9; }
+  88% { opacity: 0.85; }
+  100% { transform: translate3d(-16px, 92px, 0) rotate(14deg); opacity: 0; }
+}
+@keyframes topWxFlash {
+  0%, 88%, 92%, 95%, 100% { opacity: 0; }
+  89% { opacity: 0.6; }
+  90% { opacity: 0.1; }
+  93% { opacity: 0.45; }
+}
+@keyframes topWxCloudDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(620px, 0, 0); }
+}
+@keyframes topWxSunPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-weather-fx i,
+  .top-weather-flash,
+  .top-wx-cloud,
+  .top-wx-sun {
+    animation: none !important;
+  }
+}

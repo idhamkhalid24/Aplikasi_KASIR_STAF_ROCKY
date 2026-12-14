@@ -3201,6 +3201,37 @@ headerTxStatus = function () {
   const label = locked ? "Terkunci" : "Terbuka";
   return `<span class="trx-head-status ${locked ? "locked" : "open"}" aria-label="Status transaksi: ${esc(label)}" title="Status transaksi: ${esc(label)}"><span class="lock-ico">${headerTopIcon(locked ? "lock" : "unlock")}</span><span class="trx-head-label">${esc(label)}</span></span>`;
 };
+function getStaffHeaderWeatherFx() {
+  const raw = String(staffStoreInfoState?.info?.bmkgKondisi || "").toLowerCase().trim();
+  if (!raw) return { cls: "", html: "" };
+  let kind = "";
+  if (raw.includes("petir") || raw.includes("badai")) kind = "storm";
+  else if (raw.includes("hujan") || raw.includes("gerimis")) kind = "rain";
+  else if (raw.includes("awan") || raw.includes("mendung") || raw.includes("kabut")) kind = "cloudy";
+  else if (raw.includes("cerah")) kind = "sunny";
+  if (!kind) return { cls: "", html: "" };
+  if (kind === "rain" || kind === "storm") {
+    const drops = kind === "storm" ? 12 : 9;
+    const spans = Array.from({ length: drops }, (_, i) => {
+      const left = ((i * 83 + 7) % 94) + 3;
+      const delay = ((i * 0.27) % 1.4).toFixed(2);
+      const dur = (kind === "storm" ? 0.62 + (i % 3) * 0.12 : 0.88 + (i % 4) * 0.14).toFixed(2);
+      return `<i style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></i>`;
+    }).join("");
+    const flash = kind === "storm" ? `<b class="top-weather-flash"></b>` : "";
+    return { cls: `top-wx top-wx-${kind}`, html: `<div class="top-weather-fx" aria-hidden="true">${flash}${spans}</div>` };
+  }
+  if (kind === "cloudy") {
+    return {
+      cls: "top-wx top-wx-cloudy",
+      html: `<div class="top-weather-fx" aria-hidden="true"><span class="top-wx-cloud c1"></span><span class="top-wx-cloud c2"></span></div>`,
+    };
+  }
+  return {
+    cls: "top-wx top-wx-sunny",
+    html: `<div class="top-weather-fx" aria-hidden="true"><span class="top-wx-sun"></span></div>`,
+  };
+}
 top = function (title, sub) {
   const back = canAppBack()
     ? `<button class="top-back-btn" onclick="appBack()" aria-label="Kembali" title="Kembali">${headerTopIcon("back")}</button>`
@@ -3209,7 +3240,8 @@ top = function (title, sub) {
     ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
     : "";
   const syncBtn = `<button type="button" class="btn sm top-icon-btn top-refresh top-sync sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)">${headerTopIcon("refresh")}<span class="longpress-ring"></span></button>`;
-  return `<div class="top">${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${syncBtn}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
+  const wx = getStaffHeaderWeatherFx();
+  return `<div class="top${wx.cls ? ` ${wx.cls}` : ""}">${wx.html}${back}<div class="brand"><div class="title">${esc(title)}</div><div class="sub">${esc(sub || state.user?.name || "Staff")}</div></div><div class="row top-actions">${remoteBtns}${syncBtn}${headerTopAction("Keluar", "logout", 'onclick="logout()"', "danger top-logout")}</div></div>`;
 };
 headerGuideItems = function () {
   return `<div class="header-guide-grid"><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Refresh</div><div class="header-guide-desc">Muat ulang data, sync pending, dan update bonus terbaru.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("logout")}</span><div><div class="header-guide-title">Keluar</div><div class="header-guide-desc">Logout dari akun staff di perangkat ini.</div></div></div><div class="header-guide-item"><span class="header-guide-ico">${headerTopIcon("refresh")}</span><div><div class="header-guide-title">Catatan Refresh</div><div class="header-guide-desc">Pakai refresh saat data belum masuk, bonus belum berubah, atau transaksi gagal.</div></div></div></div>`;
