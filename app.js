@@ -13499,10 +13499,12 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
 
   const canWriteOps = Boolean(state.data.opsAccess);
   const reserveInfo = typeof getTodayReserveDrawerSummary === "function" ? getTodayReserveDrawerSummary() : null;
+  const wx = typeof getStaffHeaderWeatherFx === "function" ? getStaffHeaderWeatherFx() : { cls: "", html: "" };
 
   return `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:2px 1px;gap:4px;flex-wrap:nowrap;width:100%;">
-        <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:nowrap;">
+      <div class="quick-top-bar${wx.cls ? ` ${wx.cls}` : ""}">
+        ${wx.html}
+        <div class="quick-top-left">
           ${(canWriteOps || reserveInfo) ? `
             <div ${canWriteOps ? 'onclick="toggleOpsCard()" title="Klik untuk buka/tutup menu operasional"' : 'title="Estimasi uang laci (kembalian closing)"'} style="${canWriteOps ? 'cursor:pointer;' : ''}background:#d6336c;border:none;border-radius:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:5px;box-shadow:none;-webkit-tap-highlight-color:transparent;flex-shrink:0;">
               <div>
@@ -13527,17 +13529,17 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
           ` : ''}
         </div>
 
-        <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
-          <button type="button" class="sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)" style="min-height:24px;padding:3px 6px;border-radius:8px;">
-            <svg viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>
+        <div class="quick-top-right">
+          <button type="button" class="sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:9px;background:#ffffff;border:1px solid #e2e8f0;color:#00529c;display:inline-flex;align-items:center;justify-content:center;box-shadow:none;">
+            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#00529c;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>
             <span class="longpress-ring"></span>
           </button>
-          <div style="display:inline-flex;align-items:center;gap:3px;background:#f8fafc;border:1.5px solid #e2e8f0;padding:3px 7px;border-radius:9px;font-size:11px;font-weight:800;color:#0f172a;">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#0284c7" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <div style="height:28px;display:inline-flex;align-items:center;gap:4px;background:#ffffff;border:1px solid #e2e8f0;padding:0 8px;border-radius:9px;font-size:11px;font-weight:800;color:#0f172a;box-sizing:border-box;">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#00529c" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span style="max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(staffName)}</span>
           </div>
-          <button type="button" onclick="logout()" title="Keluar Akun" style="padding:3px 7px;font-size:10.5px;font-weight:800;border-radius:8px;border:none;background:#fee2e2;color:#dc2626;cursor:pointer;display:inline-flex;align-items:center;gap:2px;-webkit-tap-highlight-color:transparent;">
-            Keluar
+          <button type="button" onclick="logout()" aria-label="Keluar Akun" title="Keluar Akun" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:9px;border:1px solid #e2e8f0;background:#ffffff;color:#dc2626;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:none;-webkit-tap-highlight-color:transparent;">
+            ${typeof headerTopIcon === "function" ? headerTopIcon("logout") : `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 19V5a2 2 0 0 0-2-2h-6"/><path d="M13 21h6a2 2 0 0 0 2-2"/></svg>`}
           </button>
         </div>
       </div>
@@ -14025,36 +14027,33 @@ async function verifyRamadhanStaffPin(pin) {
   }
 }
 
-function openRamadhanPinModal({ title, subtitle, confirmLabel = "Konfirmasi", confirmStyle = "", onVerified }) {
+function openRamadhanPinModal({ title, confirmLabel = "Konfirmasi", confirmStyle = "", onVerified }) {
   ramadhanPinActionCallback = typeof onVerified === "function" ? onVerified : null;
   ramadhanPinVerifyBusy = false;
   const body = `
     <div id="ramadhanPinModalBox">
-      <div style="font-size:12.5px;color:#475569;font-weight:700;line-height:1.45;margin-bottom:12px;">
-        ${esc(subtitle || "Masukkan PIN akun Anda untuk melanjutkan.")}
-      </div>
       <input
         id="ramadhanPinInput"
         type="password"
         inputmode="numeric"
         maxlength="12"
         autocomplete="off"
-        placeholder="Masukkan PIN..."
+        placeholder="PIN"
         onkeydown="if(event.key==='Enter'){event.preventDefault();submitRamadhanPinModal();}"
-        style="width:100%;height:48px;border-radius:13px;border:1.5px solid #cbd5e1;background:#fff;padding:0 14px;font-size:20px;font-weight:900;letter-spacing:4px;text-align:center;color:#0f172a;box-sizing:border-box;outline:none;"
+        style="width:100%;height:44px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;padding:0 12px;font-size:20px;font-weight:900;letter-spacing:5px;text-align:center;color:#0f172a;box-sizing:border-box;outline:none;"
       >
-      <div id="ramadhanPinErr" style="min-height:18px;margin-top:8px;font-size:12px;font-weight:800;color:#dc2626;text-align:center;"></div>
+      <div id="ramadhanPinErr" class="ramadhan-pin-err"></div>
     </div>
   `;
   const actions = `
-    <button type="button" class="btn" onclick="cancelRamadhanPinModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-weight:850;border-radius:13px;">
+    <button type="button" class="btn" onclick="cancelRamadhanPinModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-weight:850;border-radius:11px;">
       Batal
     </button>
-    <button type="button" id="ramadhanPinConfirmBtn" data-label="${esc(confirmLabel)}" class="btn primary" onclick="submitRamadhanPinModal()" style="${confirmStyle || "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;"}font-weight:850;border-radius:13px;">
+    <button type="button" id="ramadhanPinConfirmBtn" data-label="${esc(confirmLabel)}" class="btn primary" onclick="submitRamadhanPinModal()" style="${confirmStyle || "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;"}font-weight:850;border-radius:11px;">
       ${esc(confirmLabel)}
     </button>
   `;
-  modal(title || "Verifikasi PIN", body, actions, "tx-modal");
+  modal(title || "PIN", body, actions, "tx-modal ramadhan-pin-modal");
   setTimeout(() => {
     try {
       const inp = $("ramadhanPinInput");

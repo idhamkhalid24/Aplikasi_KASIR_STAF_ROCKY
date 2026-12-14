@@ -4548,8 +4548,69 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   opacity: 0.45;
   cursor: not-allowed;
 }
+.modal.tx-modal.ramadhan-pin-modal {
+  width: min(270px, calc(100vw - 40px)) !important;
+  max-width: 270px !important;
+  border-radius: 18px !important;
+  padding: 10px !important;
+}
+.modal.tx-modal.ramadhan-pin-modal .modal-head {
+  margin-bottom: 10px !important;
+  padding: 9px 11px !important;
+  border-radius: 12px !important;
+}
+.modal.tx-modal.ramadhan-pin-modal .modal-title {
+  font-size: 13.5px !important;
+}
+.modal.tx-modal.ramadhan-pin-modal .modal-actions {
+  margin-top: 8px !important;
+  padding-top: 6px !important;
+}
+.ramadhan-pin-err {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #dc2626;
+  text-align: center;
+}
+.ramadhan-pin-err:empty {
+  display: none;
+}
 
-/* ===== ANIMASI CUACA RINGAN DI HEADER .top (CSS MURNI, TANPA BLUR/CANVAS) ===== */
+/* ===== ANIMASI CUACA RINGAN DI HEADER .top & .quick-top-bar (CSS MURNI, TANPA BLUR/CANVAS) ===== */
+.quick-top-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 7px 8px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--line, #e5e7eb);
+  overflow: hidden;
+}
+.quick-top-left {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.quick-top-right {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
 .top.top-wx {
   overflow: hidden;
 }
@@ -4567,16 +4628,20 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   border-radius: inherit;
   z-index: 0;
 }
-.top.top-wx-rain {
+.top.top-wx-rain,
+.quick-top-bar.top-wx-rain {
   background: #eef6ff !important;
 }
-.top.top-wx-storm {
+.top.top-wx-storm,
+.quick-top-bar.top-wx-storm {
   background: #eef2ff !important;
 }
-.top.top-wx-cloudy {
+.top.top-wx-cloudy,
+.quick-top-bar.top-wx-cloudy {
   background: #f0f9ff !important;
 }
-.top.top-wx-sunny {
+.top.top-wx-sunny,
+.quick-top-bar.top-wx-sunny {
   background: #fffbeb !important;
 }
 .top-wx-rain .top-weather-fx i,
