@@ -112,7 +112,7 @@
     /* ===== HEADER / TOP BAR ===== */
     .top{
       position:sticky;top:0;z-index:10;
-      background:rgba(255,255,255,0.85);
+      background:rgba(255,255,255,0.97);
       margin:-14px -14px 14px;
       padding:12px 14px;
       border-bottom:1px solid var(--line);
@@ -120,10 +120,10 @@
       display:flex;align-items:center;justify-content:space-between;gap:8px;
       min-width:0;
       box-shadow:0 4px 20px rgba(0,0,0,0.05);
-      backdrop-filter:blur(12px);
-      -webkit-backdrop-filter:blur(12px);
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
     }
-    [data-theme="dark"] .top{background:rgba(22,31,48,0.85);box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+    [data-theme="dark"] .top{background:rgba(22,31,48,0.96);box-shadow:0 4px 20px rgba(0,0,0,0.3)}
     .brand{min-width:0;flex:1}
     .title{
       font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;
@@ -824,8 +824,8 @@
     /* ===== MODAL ===== */
     .modal-wrap{
       position:fixed;inset:0;
-      background:rgba(13,20,34,.65);
-      backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+      background:rgba(13,20,34,.62);
+      backdrop-filter:none;-webkit-backdrop-filter:none;
       z-index:40;display:none;
       align-items:flex-start;justify-content:center;
       padding:72px 14px 14px;
@@ -838,7 +838,7 @@
       border-radius:var(--radius-lg);
       padding:18px;
       box-shadow:none;
-      animation:modalPop .18s cubic-bezier(.2,1,.3,1);
+      animation:none;
     }
     .modal.tx-modal{
       max-width:400px;max-height:76vh;
@@ -1339,7 +1339,7 @@
     }
 
     /* ===== FIRST TX PARTY ===== */
-    .first-tx-party{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(13,20,34,.25);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto;opacity:0;transition:opacity .2s ease;padding:18px}
+    .first-tx-party{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(13,20,34,.52);backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:auto;opacity:0;transition:opacity .12s ease;padding:18px}
     .first-tx-party.show{opacity:1}
     .first-tx-box{position:relative;width:min(340px,calc(100% - 28px));border-radius:28px;padding:20px 18px 18px;text-align:center;color:#fff;background:linear-gradient(135deg,#2a5bd7,#22c55e);box-shadow:0 24px 72px rgba(13,20,34,.4);overflow:hidden;animation:firstTxPop .34s cubic-bezier(.2,1.2,.3,1)}
     .first-tx-box::before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 58%);animation:firstTxGlow 1.7s ease-in-out infinite}
@@ -1360,7 +1360,7 @@
     @media(prefers-reduced-motion:reduce){.first-tx-box,.first-tx-emoji,.first-tx-box::before,.first-tx-confetti i{animation:none}.first-tx-party.show{opacity:1}}
 
     /* ===== MANUAL BONUS PARTY ===== */
-    .manual-bonus-party{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;background:rgba(13,20,34,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto;opacity:0;transition:opacity .2s ease;padding:18px}
+    .manual-bonus-party{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;background:rgba(13,20,34,.52);backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:auto;opacity:0;transition:opacity .12s ease;padding:18px}
     .manual-bonus-party.show{opacity:1}
     .manual-bonus-box{position:relative;width:min(340px,calc(100% - 28px));border-radius:28px;padding:20px 18px 18px;text-align:center;color:#fff;background:linear-gradient(135deg,#18a85a,#f59e0b);box-shadow:0 24px 72px rgba(13,20,34,.42);overflow:hidden;animation:firstTxPop .34s cubic-bezier(.2,1.2,.3,1)}
     .manual-bonus-box::before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 58%);animation:firstTxGlow 1.7s ease-in-out infinite}
@@ -1839,9 +1839,9 @@
       align-items:flex-start!important;
       justify-content:center!important;
       overflow-x:hidden!important;
-      background:rgba(15,23,42,.58)!important;
-      backdrop-filter:blur(4px)!important;
-      -webkit-backdrop-filter:blur(4px)!important;
+      background:rgba(15,23,42,.62)!important;
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
     }
     .modal.tx-modal{
       width:100%!important;

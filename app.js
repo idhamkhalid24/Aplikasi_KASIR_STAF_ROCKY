@@ -13949,25 +13949,161 @@ function ramadhanToggleItemMethod(itemId) {
   scheduleRamadhanDraftSync(false);
 }
 
+let ramadhanPinActionCallback = null;
+let ramadhanPinVerifyBusy = false;
+
+async function verifyRamadhanStaffPin(pin) {
+  const cleanPin = String(pin || "").trim();
+  if (!cleanPin) return { ok: false, error: "PIN wajib diisi" };
+  try {
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/auth-verify-pin`, {
+      method: "POST",
+      headers: staffAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        pin: cleanPin,
+        mode: "user",
+        username: state.user?.username || "",
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: data?.error || (res.status === 401 ? "PIN salah" : `Verifikasi gagal (HTTP ${res.status})`) };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false, error: "Gagal verifikasi PIN. Cek koneksi internet." };
+  }
+}
+
+function openRamadhanPinModal({ title, subtitle, confirmLabel = "Konfirmasi", confirmStyle = "", onVerified }) {
+  ramadhanPinActionCallback = typeof onVerified === "function" ? onVerified : null;
+  ramadhanPinVerifyBusy = false;
+  const body = `
+    <div id="ramadhanPinModalBox">
+      <div style="font-size:12.5px;color:#475569;font-weight:700;line-height:1.45;margin-bottom:12px;">
+        ${esc(subtitle || "Masukkan PIN akun Anda untuk melanjutkan.")}
+      </div>
+      <input
+        id="ramadhanPinInput"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        autocomplete="off"
+        placeholder="Masukkan PIN..."
+        onkeydown="if(event.key==='Enter'){event.preventDefault();submitRamadhanPinModal();}"
+        style="width:100%;height:48px;border-radius:13px;border:1.5px solid #cbd5e1;background:#fff;padding:0 14px;font-size:20px;font-weight:900;letter-spacing:4px;text-align:center;color:#0f172a;box-sizing:border-box;outline:none;"
+      >
+      <div id="ramadhanPinErr" style="min-height:18px;margin-top:8px;font-size:12px;font-weight:800;color:#dc2626;text-align:center;"></div>
+    </div>
+  `;
+  const actions = `
+    <button type="button" class="btn" onclick="cancelRamadhanPinModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-weight:850;border-radius:13px;">
+      Batal
+    </button>
+    <button type="button" id="ramadhanPinConfirmBtn" data-label="${esc(confirmLabel)}" class="btn primary" onclick="submitRamadhanPinModal()" style="${confirmStyle || "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;"}font-weight:850;border-radius:13px;">
+      ${esc(confirmLabel)}
+    </button>
+  `;
+  modal(title || "Verifikasi PIN", body, actions, "tx-modal");
+  setTimeout(() => {
+    try {
+      const inp = $("ramadhanPinInput");
+      if (inp) inp.focus();
+    } catch {}
+  }, 80);
+}
+
+function cancelRamadhanPinModal() {
+  ramadhanPinActionCallback = null;
+  ramadhanPinVerifyBusy = false;
+  try { closeModal(true); } catch {}
+}
+
+async function submitRamadhanPinModal() {
+  if (ramadhanPinVerifyBusy) return;
+  const inp = $("ramadhanPinInput");
+  const errEl = $("ramadhanPinErr");
+  const btn = $("ramadhanPinConfirmBtn");
+  const pin = String(inp?.value || "").trim();
+  if (!pin) {
+    if (errEl) errEl.textContent = "PIN wajib diisi!";
+    try { inp?.focus(); } catch {}
+    return;
+  }
+  ramadhanPinVerifyBusy = true;
+  if (errEl) errEl.textContent = "";
+  const origLabel = btn?.dataset?.label || btn?.textContent || "Konfirmasi";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Memeriksa...";
+  }
+  const check = await verifyRamadhanStaffPin(pin);
+  ramadhanPinVerifyBusy = false;
+  if (!check.ok) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origLabel;
+    }
+    if (inp) {
+      inp.value = "";
+      try { inp.focus(); } catch {}
+    }
+    if (errEl) errEl.textContent = check.error || "PIN salah!";
+    return;
+  }
+  const cb = ramadhanPinActionCallback;
+  ramadhanPinActionCallback = null;
+  try { closeModal(true); } catch {}
+  if (typeof cb === "function") {
+    await cb();
+  }
+}
+
 function ramadhanRemoveItem(itemId) {
   const q = readRamadhanQueue();
-  q.items = q.items.filter((x) => String(x.id) !== String(itemId));
-  ramadhanMarkQueueModified(q);
-  render();
-  scheduleRamadhanDraftSync(false);
+  const idx = q.items.findIndex((x) => String(x.id) === String(itemId));
+  if (idx < 0) return;
+  const target = q.items[idx];
+  const staffName = state.user?.name || state.user?.username || "Staff";
+  const methodLabel = target.method === "edc" ? "Transfer" : "Tunai";
+  openRamadhanPinModal({
+    title: "Konfirmasi Hapus (PIN)",
+    subtitle: `Masukkan PIN akun ${staffName} untuk menghapus #${idx + 1} Rp ${rp(target.amount)} (${methodLabel}).`,
+    confirmLabel: "Hapus",
+    confirmStyle: "background:#dc2626;border:none;color:#fff;",
+    onVerified: () => {
+      const latest = readRamadhanQueue();
+      const nextItems = latest.items.filter((x) => String(x.id) !== String(itemId));
+      if (nextItems.length === latest.items.length) return;
+      latest.items = nextItems;
+      ramadhanMarkQueueModified(latest);
+      toast("Item antrean dihapus");
+      render();
+      scheduleRamadhanDraftSync(false);
+    },
+  });
 }
 
 function ramadhanClearQueue() {
   const q = summarizeRamadhanQueue();
   if (!q.itemCount) return;
-  if (!confirm(`Kosongkan ${q.itemCount} antrean (Total Rp ${rp(q.grandTotal)}) yang belum disetor?`)) return;
-  if (q.activeQr?.depositId) {
-    cancelRamadhanQrOnServer(q.activeQr.depositId).catch(() => {});
-  }
-  writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: Date.now() });
-  toast("Antrean setoran dikosongkan");
-  render();
-  scheduleRamadhanDraftSync(true);
+  const staffName = state.user?.name || state.user?.username || "Staff";
+  openRamadhanPinModal({
+    title: "Kosongkan Antrean (PIN)",
+    subtitle: `Masukkan PIN akun ${staffName} untuk mengosongkan ${q.itemCount} antrean (Total Rp ${rp(q.grandTotal)}) yang belum disetor.`,
+    confirmLabel: "Kosongkan",
+    confirmStyle: "background:#dc2626;border:none;color:#fff;",
+    onVerified: () => {
+      const latest = readRamadhanQueue();
+      if (latest.activeQr?.depositId) {
+        cancelRamadhanQrOnServer(latest.activeQr.depositId).catch(() => {});
+      }
+      writeRamadhanQueue({ dateKey: todayKey(), items: [], activeQr: null, replaceDepositId: "", updatedAtMs: Date.now() });
+      toast("Antrean setoran dikosongkan");
+      render();
+      scheduleRamadhanDraftSync(true);
+    },
+  });
 }
 
 function stopRamadhanQrPolling() {
@@ -14144,7 +14280,7 @@ function reopenActiveRamadhanQr() {
   checkRamadhanDepositStatusOnce(false);
 }
 
-async function generateRamadhanDepositQr() {
+async function generateRamadhanDepositQr(skipPinCheck = false) {
   if (ramadhanDepositBusy) return;
   if (!hasRamadhanAccess()) {
     return toast("Mode Ramadhan khusus untuk user Mode Staff.");
@@ -14155,6 +14291,18 @@ async function generateRamadhanDepositQr() {
   }
   if (!canTx()) {
     return toast(txBlockedMessage());
+  }
+  if (!skipPinCheck) {
+    const staffName = state.user?.name || state.user?.username || "Staff";
+    const methodPart = `Tunai Rp ${rp(q.cashTotal)}${q.edcTotal > 0 ? ` · Transfer Rp ${rp(q.edcTotal)}` : ""}`;
+    openRamadhanPinModal({
+      title: "Konfirmasi Setor (PIN)",
+      subtitle: `Masukkan PIN akun ${staffName} untuk membuat QR Setoran Rp ${rp(q.grandTotal)} (${q.itemCount} trx · ${methodPart}).`,
+      confirmLabel: "Buat QR Setor",
+      confirmStyle: "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;",
+      onVerified: () => generateRamadhanDepositQr(true),
+    });
+    return;
   }
   ramadhanDepositBusy = true;
   showLoad(true);
@@ -14313,6 +14461,8 @@ window.ramadhanAddItem = ramadhanAddItem;
 window.ramadhanToggleItemMethod = ramadhanToggleItemMethod;
 window.ramadhanRemoveItem = ramadhanRemoveItem;
 window.ramadhanClearQueue = ramadhanClearQueue;
+window.submitRamadhanPinModal = submitRamadhanPinModal;
+window.cancelRamadhanPinModal = cancelRamadhanPinModal;
 window.generateRamadhanDepositQr = generateRamadhanDepositQr;
 window.openRamadhanQrModal = openRamadhanQrModal;
 window.cancelRamadhanQrAndResume = cancelRamadhanQrAndResume;
