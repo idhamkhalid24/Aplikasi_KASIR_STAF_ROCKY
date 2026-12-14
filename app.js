@@ -13623,7 +13623,7 @@ function renderFastCashier() {
         <div class="edc-bca-header">
           <div class="edc-bca-label-row">
             ${renderStaffQuickInlineStatsHtml(meta)}
-            <span class="edc-bca-chip">${esc(meta.staffName)}</span>
+            ${staffStoreInfoStrip()}
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
             ${meta.displayVal}
@@ -14251,7 +14251,7 @@ function renderRamadhanCashier() {
         <div class="edc-bca-header ramadhan-header-card">
           <div class="edc-bca-label-row">
             ${renderStaffQuickInlineStatsHtml(meta)}
-            <span class="edc-bca-chip">${esc(meta.staffName)}</span>
+            ${staffStoreInfoStrip()}
           </div>
           <div id="fastNominalDisplay" class="edc-bca-display">
             ${meta.displayVal}

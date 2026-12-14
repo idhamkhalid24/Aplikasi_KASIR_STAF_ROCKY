@@ -4039,7 +4039,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
 }
 .edc-bca-label-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 7px;
@@ -4051,7 +4051,7 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   flex-wrap: nowrap;
 }
