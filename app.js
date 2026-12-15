@@ -1679,7 +1679,7 @@ function bonusWithdrawalNoticeCard() {
   const remaining = bonusWithdrawalRemainingAfter(latest);
   const note = String(latest.note || "Ambil bonus dari uang laci").trim();
   const approver = String(latest.approvedByName || "Admin").trim();
-  return `<div class="card bonus-withdrawal-alert" style="border-color:#86efac;background:#f0fdf4"><div class="between" style="align-items:center"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div style="background:#dcfce7;color:#15803d;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900"><i class="fas fa-money-bill-wave" style="font-size:20px"></i></div><div style="min-width:0"><div class="label" style="color:#15803d;font-size:11px;letter-spacing:0.5px;font-weight:900">TARIK BONUS DI-ACC (${esc(approver)})</div><div class="stat-val" style="color:#111827;font-size:18px;margin-top:2px">Rp ${rp(amount)}</div><div class="hint" style="margin-top:3px;font-weight:700;color:#166534;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">👉 Silakan ambil uang tunai dari laci</div></div></div><div style="text-align:right;flex-shrink:0"><button class="btn" style="background:#15803d;color:#fff;min-height:36px;padding:0 16px;border-radius:12px;font-weight:800" onclick="dismissBonusWithdrawalNotice()">OK</button><div class="hint" style="margin-top:6px;font-size:10px;font-weight:800;color:#9ca3af">Sisa: Rp ${rp(remaining)}</div></div></div></div>`;
+  return `<div class="card bonus-withdrawal-alert" style="border-color:#86efac;background:#f0fdf4"><div class="between" style="align-items:center"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div style="background:#dcfce7;color:#15803d;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900">${staffSvgIcon("money-bill-wave", 20)}</div><div style="min-width:0"><div class="label" style="color:#15803d;font-size:11px;letter-spacing:0.5px;font-weight:900">TARIK BONUS DI-ACC (${esc(approver)})</div><div class="stat-val" style="color:#111827;font-size:18px;margin-top:2px">Rp ${rp(amount)}</div><div class="hint" style="margin-top:3px;font-weight:700;color:#166534;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">👉 Silakan ambil uang tunai dari laci</div></div></div><div style="text-align:right;flex-shrink:0"><button class="btn" style="background:#15803d;color:#fff;min-height:36px;padding:0 16px;border-radius:12px;font-weight:800" onclick="dismissBonusWithdrawalNotice()">OK</button><div class="hint" style="margin-top:6px;font-size:10px;font-weight:800;color:#9ca3af">Sisa: Rp ${rp(remaining)}</div></div></div></div>`;
 }
 function showBonusWithdrawalParty(row) {
   document.querySelectorAll(".manual-bonus-party").forEach((el) => el.remove());
@@ -2758,6 +2758,25 @@ function showManualBonusParty(amount, note, count = 1, options = {}) {
   requestAnimationFrame(() => wrap.classList.add("show"));
 }
 
+const STAFF_SVG_ICON_PATHS = {
+  "money-bill-wave": '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  "shield-halved": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  "paper-plane": '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  "circle-exclamation": '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  "triangle-exclamation": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/>',
+  "ban": '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "xmark": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  "lock": '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  "box-open": '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+};
+function staffSvgIcon(name, size = 14, style = "", title = "") {
+  const body = STAFF_SVG_ICON_PATHS[name];
+  if (!body) return "";
+  const titleAttr = title ? ` aria-label="${esc(title)}" role="img"` : ' aria-hidden="true"';
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;${style}"${titleAttr}>${body}</svg>`;
+}
 const SUCCESS_SOUND_SRC = "./success.mp3";
 const BONUS_SOUND_SRC = "./notifkasi_bonus_masuk.mp3";
 let successAudio = null;
@@ -2766,9 +2785,8 @@ function primeSuccessSound() {
   try {
     if (!successAudio) {
       successAudio = new Audio(SUCCESS_SOUND_SRC);
-      successAudio.preload = "auto";
+      successAudio.preload = "none";
       successAudio.volume = 0.9;
-      successAudio.load();
     }
   } catch (e) {}
 }
@@ -2786,9 +2804,8 @@ function primeBonusSound() {
   try {
     if (!bonusAudio) {
       bonusAudio = new Audio(BONUS_SOUND_SRC);
-      bonusAudio.preload = "auto";
+      bonusAudio.preload = "none";
       bonusAudio.volume = 1;
-      bonusAudio.load();
     }
   } catch (e) {}
 }
@@ -4231,6 +4248,11 @@ async function loadStaffData(opts = {}) {
     monthEnd = monthEndKey(m);
   const cashDrawerLoad = loadCashDrawerStatus(d);
   const drawerWithdrawalLoad = loadDrawerWithdrawals(d);
+  const dailyTargetLoad = loadDailyTargetData({ apply: false }).catch(() => null);
+  const reserveLoad =
+    typeof loadStaffChangeReserve === "function"
+      ? loadStaffChangeReserve().catch(() => null)
+      : Promise.resolve(null);
   if (!silent) showLoad(true);
   try {
     // FASE 1 (wajib, bikin app kebuka cepat): cuma query yang sudah difilter
@@ -4250,6 +4272,7 @@ async function loadStaffData(opts = {}) {
       guideNoteSnap,
       staffDailyNoteSnap,
       receiptTextSnap,
+      allClosingsSnap,
     ] = await Promise.all([
       getQueryDocs(
         () =>
@@ -4349,11 +4372,7 @@ async function loadStaffData(opts = {}) {
       getDocFromServer(doc(db, "closings", RECEIPT_TEXT_DOC_ID)).catch(
         () => null,
       ),
-    ]);
-
-    let closingRows = [];
-    try {
-      const allRows = await getQueryDocs(
+      getQueryDocs(
         () =>
           query(
             collection(db, "closings"),
@@ -4362,12 +4381,16 @@ async function loadStaffData(opts = {}) {
             limit(LIMITS.closingsAll),
           ),
         () => query(collection(db, "closings"), limit(LIMITS.closingsAll)),
-      );
-      closingRows = allRows.docs.map((x) => ({ id: x.id, ...x.data() }));
-    } catch (closeErr) {
-      console.warn("closing all query gagal", closeErr?.code || closeErr);
-      closingRows = [];
-    }
+      ).catch((closeErr) => {
+        console.warn("closing all query gagal", closeErr?.code || closeErr);
+        return querySnapshot([]);
+      }),
+    ]);
+
+    const closingRows = (allClosingsSnap?.docs || []).map((x) => ({
+      id: x.id,
+      ...x.data(),
+    }));
 
     const txRows = mergeRowsById(
       tx.docs.map((x) => ({ id: x.id, ...x.data() })),
@@ -4507,15 +4530,16 @@ async function loadStaffData(opts = {}) {
       : "Gagal memuat data. Coba refresh manual.";
     applyPendingToState();
   }
-  await cashDrawerLoad.catch(() => null);
-  await drawerWithdrawalLoad.catch(() => null);
-  await loadDailyTargetData({ apply: true });
-  if (typeof loadStaffChangeReserve === "function") {
-    await loadStaffChangeReserve().catch(() => null);
-  }
-  if (window.loadAdminTransactions) {
-    await window.loadAdminTransactions().catch(() => null);
-  }
+  await Promise.all([
+    cashDrawerLoad.catch(() => null),
+    drawerWithdrawalLoad.catch(() => null),
+    dailyTargetLoad,
+    reserveLoad,
+    window.loadAdminTransactions
+      ? window.loadAdminTransactions().catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  if (typeof scheduleDailyTargetCheck === "function") scheduleDailyTargetCheck();
   if (!silent) showLoad(false);
   render();
   checkStaffApkRelease(false);
@@ -7372,7 +7396,7 @@ function staffBonusWithdrawalAction(cashFisik, sisaBonus) {
           </div>
         </div>
         <button type="button" class="btn" style="background:#f59e0b;color:#fff;font-size:11px;font-weight:850;padding:6px 12px;border-radius:8px;white-space:nowrap;" onclick="openStaffWithdrawBonusStatusModal('${pendingReq.id}')">
-          <i class="fas fa-eye"></i> Cek Status
+          ${staffSvgIcon("eye", 14)} Cek Status
         </button>
       </div>
     `;
@@ -7415,7 +7439,7 @@ function staffBonusWithdrawalAction(cashFisik, sisaBonus) {
   return `
     <div style="margin-top:12px;">
       <button type="button" class="btn full" style="width:100%;background:#dfd6ca;color:#0f172a;font-weight:900;font-size:13px;padding:11px 16px;border-radius:12px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #cfc4b5;cursor:pointer;-webkit-tap-highlight-color:transparent;" onclick="openStaffWithdrawBonusModal()">
-        <i class="fas fa-money-bill-wave"></i> Withdraw Bonus
+        ${staffSvgIcon("money-bill-wave", 14)} Withdraw Bonus
       </button>
     </div>
   `;
@@ -7557,7 +7581,7 @@ window.openStaffWithdrawBonusModal = async () => {
       <!-- Kotak Aturan -->
       <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:11.5px;color:#1e40af;line-height:1.5;">
         <div style="font-weight:850;display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-          <i class="fas fa-shield-halved" style="color:#2563eb"></i> Ketentuan Penarikan:
+          ${staffSvgIcon("shield-halved", 14, "color:#2563eb")} Ketentuan Penarikan:
         </div>
         <div>• <b>Wajib persetujuan Admin (ACC)</b> sebelum mengambil uang laci.</div>
       </div>
@@ -7604,7 +7628,7 @@ window.openStaffWithdrawBonusModal = async () => {
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;width:100%;">
       <button type="button" class="btn" style="height:46px;font-weight:800;border-radius:12px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;" onclick="closeModal(true)">Batal</button>
       <button id="swbSubmitBtn" type="button" class="btn" style="height:46px;font-weight:900;border-radius:12px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 10px rgba(16,185,129,0.3);border:none;cursor:pointer;" onclick="submitStaffWithdrawBonusRequest()">
-        <i class="fas fa-paper-plane"></i> Ajukan ke Admin
+        ${staffSvgIcon("paper-plane", 14)} Ajukan ke Admin
       </button>
     </div>
   `;
@@ -7660,7 +7684,7 @@ function updateSwbEstimates(amount) {
 
   if (warnEl) {
     if (errorMsg) {
-      warnEl.innerHTML = `<i class="fas fa-circle-exclamation"></i> ${errorMsg}`;
+      warnEl.innerHTML = `${staffSvgIcon("circle-exclamation", 14)} ${errorMsg}`;
       warnEl.style.display = "block";
     } else {
       warnEl.style.display = "none";
@@ -7889,7 +7913,7 @@ window.openStaffWithdrawBonusStatusModal = (id) => {
         <div style="font-size:24px;font-weight:950;color:#1e293b;margin:10px 0;">Rp ${rp(amount)}</div>
         <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:12px;margin:12px 0;text-align:left;font-size:12px;color:#78350f;line-height:1.5;">
           <div style="font-weight:850;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <i class="fas fa-triangle-exclamation" style="color:#d97706"></i> PERHATIAN PENTING:
+            ${staffSvgIcon("triangle-exclamation", 14, "color:#d97706")} PERHATIAN PENTING:
           </div>
           <div>Jangan mengambil uang tunai dari laci kasir sebelum permintaan ini di-ACC oleh Admin.</div>
         </div>
@@ -7900,7 +7924,7 @@ window.openStaffWithdrawBonusStatusModal = (id) => {
     actions = `
       <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
         <button type="button" class="btn" style="height:44px;font-weight:850;border-radius:12px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="cancelStaffWithdrawBonusRequest('${esc(req.id)}')">
-          <i class="fas fa-ban"></i> Batalkan Permintaan
+          ${staffSvgIcon("ban", 14)} Batalkan Permintaan
         </button>
         <button type="button" class="btn" style="height:44px;font-weight:850;border-radius:12px;background:#f8fafc;color:#334155;border:1px solid #cbd5e1;" onclick="closeModal(true)">
           Tutup & Tunggu
@@ -7911,7 +7935,7 @@ window.openStaffWithdrawBonusStatusModal = (id) => {
     body = `
       <div style="padding:16px 0;text-align:center;">
         <div style="width:64px;height:64px;border-radius:50%;background:#dcfce7;border:3px solid #10b981;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
-          <i class="fas fa-check" style="font-size:32px;color:#059669;"></i>
+          ${staffSvgIcon("check", 32, "color:#059669;")}
         </div>
         <div style="font-size:17px;font-weight:950;color:#065f46;">DISETUJUI ADMIN!</div>
         <div style="font-size:26px;font-weight:950;color:#059669;margin:8px 0;">Rp ${rp(amount)}</div>
@@ -7930,7 +7954,7 @@ window.openStaffWithdrawBonusStatusModal = (id) => {
     body = `
       <div style="padding:16px 0;text-align:center;">
         <div style="width:64px;height:64px;border-radius:50%;background:#fee2e2;border:3px solid #ef4444;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
-          <i class="fas fa-xmark" style="font-size:32px;color:#dc2626;"></i>
+          ${staffSvgIcon("xmark", 32, "color:#dc2626;")}
         </div>
         <div style="font-size:17px;font-weight:950;color:#991b1b;">PERMINTAAN DITOLAK</div>
         <div style="font-size:22px;font-weight:950;color:#64748b;margin:8px 0;">Rp ${rp(amount)}</div>
@@ -8538,7 +8562,7 @@ function home() {
         contentHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">
             <div style="display:flex;align-items:center;gap:6px">
-              <span style="color:#6c757d;font-weight:600">Admin <i class="fas fa-lock" style="color:#e03131;margin-left:2px" title="Laci Ditutup"></i></span>
+              <span style="color:#6c757d;font-weight:600">Admin ${staffSvgIcon("lock", 12, "color:#e03131;margin-left:2px;", "Laci Ditutup")}</span>
               <span style="font-size:10px;font-weight:700;color:#6c757d;background:#e9ecef;border-radius:99px;padding:1px 6px">${timeLabel}</span>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
@@ -11743,7 +11767,7 @@ window.triggerShockUI = function(message) {
   div.id = 'shockAlarmModal';
   div.innerHTML = `
     <div style="position:fixed; top:0; left:0; right:0; bottom:0; background:red; z-index:9999999; display:flex; flex-direction:column; align-items:center; justify-content:center; animation: shockBlink 0.15s infinite alternate;">
-      <i class="fas fa-triangle-exclamation" style="font-size:100px; color:yellow; margin-bottom:30px; text-shadow:0 5px 15px rgba(0,0,0,0.5);"></i>
+      ${staffSvgIcon("triangle-exclamation", 100, "color:yellow;margin-bottom:30px;filter:drop-shadow(0 5px 15px rgba(0,0,0,0.5));")}
       <h1 style="color:white; font-size:32px; font-weight:900; text-align:center; padding:0 20px; line-height:1.2; text-transform:uppercase; text-shadow: 2px 3px 0 #000, -1px -1px 0 #000; margin-bottom:50px;">${message}</h1>
       <button id="stopShockBtn" style="padding:20px 40px; font-size:22px; font-weight:900; background:black; color:yellow; border:3px solid yellow; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.8); cursor:pointer;">SAYA MENGERTI</button>
       <style>
@@ -15694,7 +15718,7 @@ function updatePpobProductList() {
     const noDataInCatalog = ppobState.tab === "data" && !(ppobState.products || []).some(p => getPpobCategoryTab(p) === "data");
     container.innerHTML = `
       <div class="card pad" style="text-align:center;color:var(--muted);padding:24px;">
-        <i class="fas fa-box-open" style="font-size:28px;margin-bottom:8px;opacity:0.5;"></i>
+        ${staffSvgIcon("box-open", 28, "margin-bottom:8px;opacity:0.5;")}
         <div style="font-weight:700;">${noDataInCatalog ? 'Belum ada produk Paket Data' : 'Tidak ada produk untuk pilihan ini'}</div>
         <div style="font-size:11px;margin-top:4px;">${noDataInCatalog ? 'Minta Admin klik Tarik Produk Digiflazz di menu Kelola Harga PPOB' : 'Pastikan nomor tujuan sesuai atau pilih operator lain'}</div>
       </div>
