@@ -5132,45 +5132,48 @@ body:has(.ramadhan-mode-wrap) .nav,
   transform: scale(0.95);
 }
 
-/* Kolom Setoran card: crisp white café card + whisper shadow */
+/* Kolom Setoran card: compact flat café card */
 .ramadhan-mode-wrap .ramadhan-deposit-card {
   background: var(--sb-white) !important;
   border: none !important;
   border-radius: 12px !important;
-  padding: 16px !important;
-  margin-bottom: 14px !important;
+  padding: 11px 13px !important;
+  margin-bottom: 10px !important;
   box-shadow: var(--sb-card-shadow) !important;
 }
 .rmd-deposit-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 .rmd-deposit-title {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sb-starbucks-green);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 .rmd-deposit-count {
   background: var(--sb-green-light);
   color: var(--sb-house-green);
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 2px 7px;
   border-radius: 50px;
+  white-space: nowrap;
 }
 .ramadhan-mode-wrap .ramadhan-cloud-pill {
   border-radius: 50px !important;
-  padding: 3px 10px !important;
-  font-size: 10px !important;
+  padding: 2px 8px !important;
+  font-size: 9.5px !important;
   font-weight: 600 !important;
   background: rgba(212, 233, 226, 0.45) !important;
   color: var(--sb-starbucks-green) !important;
   border: 1px solid rgba(0, 98, 65, 0.18) !important;
+  white-space: nowrap !important;
   transition: transform 0.18s ease !important;
 }
 .ramadhan-mode-wrap .ramadhan-cloud-pill:active {
@@ -5186,70 +5189,79 @@ body:has(.ramadhan-mode-wrap) .nav,
   border: 1px solid rgba(200, 32, 20, 0.30);
   border-radius: 50px;
   color: var(--sb-red);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 4px 12px;
+  padding: 2px 9px;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.18s ease;
 }
 .rmd-clear-btn:active { transform: scale(0.95); }
 
 .rmd-deposit-summary {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 12px;
-  padding-bottom: 12px;
+  margin-top: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--sb-ceramic);
 }
 .rmd-summary-k {
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--sb-ink-soft);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
 }
 .rmd-summary-total {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--sb-starbucks-green);
   letter-spacing: -0.02em;
-  margin-top: 2px;
+  line-height: 1.15;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
 }
 .rmd-summary-split {
   text-align: right;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 500;
   color: var(--sb-ink-soft);
-  line-height: 1.55;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 .rmd-split-cash { color: var(--sb-green-accent); font-weight: 700; }
 .rmd-split-edc { color: var(--sb-gold-dark); font-weight: 700; }
 
 /* Queue rows */
+.ramadhan-mode-wrap .ramadhan-queue-list {
+  margin: 6px 0 0 !important;
+  gap: 5px !important;
+}
 .ramadhan-mode-wrap .ramadhan-queue-row {
   background: var(--sb-neutral-cool) !important;
   border: 1px solid rgba(0, 0, 0, 0.06) !important;
-  border-radius: 12px !important;
-  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  padding: 6px 10px !important;
 }
 .rmd-row-idx {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--sb-ink-soft);
-  min-width: 24px;
+  min-width: 22px;
 }
 .rmd-row-amt {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--sb-ink);
   letter-spacing: -0.01em;
 }
 .ramadhan-mode-wrap .ramadhan-method-toggle {
   border-radius: 50px !important;
-  padding: 5px 11px !important;
-  font-size: 10.5px !important;
+  padding: 3px 9px !important;
+  font-size: 10px !important;
   font-weight: 600 !important;
   transition: transform 0.18s ease !important;
 }
@@ -5267,12 +5279,13 @@ body:has(.ramadhan-mode-wrap) .nav,
   border: 1px solid var(--sb-gold) !important;
 }
 .ramadhan-mode-wrap .ramadhan-del-btn {
-  width: 28px !important;
-  height: 28px !important;
+  width: 24px !important;
+  height: 24px !important;
   border-radius: 50px !important;
   background: rgba(200, 32, 20, 0.06) !important;
   border: 1px solid rgba(200, 32, 20, 0.28) !important;
   color: var(--sb-red) !important;
+  font-size: 13px !important;
   transition: transform 0.18s ease !important;
 }
 .ramadhan-mode-wrap .ramadhan-del-btn:active {
@@ -5280,8 +5293,8 @@ body:has(.ramadhan-mode-wrap) .nav,
 }
 .rmd-empty {
   text-align: center;
-  padding: 18px 8px;
-  font-size: 12.5px;
+  padding: 8px 6px;
+  font-size: 11.5px;
   color: var(--sb-ink-soft);
   font-weight: 500;
 }
