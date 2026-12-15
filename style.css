@@ -5510,12 +5510,31 @@ body.is-ramadhan-user textarea {
   font-family: inherit;
 }
 
-/* Top bar on Riwayat Hari Ini & sub-pages */
-body.is-ramadhan-user .top {
-  background: var(--sb-white) !important;
-  border: 1px solid #ddd9d2 !important;
+/* Top bar on Riwayat Hari Ini & sub-pages + Kasir header bar (match Starbucks mint #d4e9e2, incl. weather states) */
+body.is-ramadhan-user .top,
+body.is-ramadhan-user .top.top-wx-rain,
+body.is-ramadhan-user .top.top-wx-storm,
+body.is-ramadhan-user .top.top-wx-cloudy,
+body.is-ramadhan-user .top.top-wx-sunny,
+body.is-ramadhan-user .quick-top-bar,
+body.is-ramadhan-user .quick-top-bar.top-wx-rain,
+body.is-ramadhan-user .quick-top-bar.top-wx-storm,
+body.is-ramadhan-user .quick-top-bar.top-wx-cloudy,
+body.is-ramadhan-user .quick-top-bar.top-wx-sunny {
+  background: var(--sb-green-light) !important;
+  border: 1px solid rgba(0, 98, 65, 0.18) !important;
   border-radius: 14px !important;
-  color: var(--sb-ink) !important;
+  color: var(--sb-house-green) !important;
+}
+body.is-ramadhan-user .top-wx-rain .top-weather-fx i,
+body.is-ramadhan-user .top-wx-storm .top-weather-fx i {
+  background: rgba(0, 98, 65, 0.28) !important;
+}
+body.is-ramadhan-user .top-wx-cloud {
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+body.is-ramadhan-user .top-wx-sun {
+  background: rgba(203, 162, 88, 0.35) !important;
 }
 body.is-ramadhan-user .top .brand .title {
   color: var(--sb-starbucks-green) !important;
