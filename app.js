@@ -3474,6 +3474,7 @@ function nav() {
   }
 }
 function renderLogin() {
+  try { document.body.classList.remove("is-ramadhan-user"); } catch {}
   nav();
   const wavePath = "M0,0 L390,0 L390,30 C376,20 356,22 344,44 C332,68 310,82 288,74 C266,66 260,34 242,30 C222,26 216,58 194,54 C174,50 166,22 146,28 C126,34 126,76 102,78 C78,80 68,42 46,38 C26,34 14,50 0,46 Z";
   page.innerHTML = `<div class="login login-modern login-wave">
@@ -3578,6 +3579,12 @@ function clearAndroidStaffSession() {
 }
 function renderNow() {
   if (!state.user) return renderLogin();
+  try {
+    document.body.classList.toggle(
+      "is-ramadhan-user",
+      Boolean(typeof hasRamadhanAccess === "function" && hasRamadhanAccess()),
+    );
+  } catch {}
   syncAndroidStaffSession();
   if (typeof syncStaffPublicIpToDb === "function") syncStaffPublicIpToDb(false);
   nav();

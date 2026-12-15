@@ -4925,8 +4925,8 @@ html[data-theme] .login.login-modern.login-wave input:not([type="checkbox"]):foc
   --sb-ink: rgba(0, 0, 0, 0.87);
   --sb-ink-soft: rgba(0, 0, 0, 0.58);
   --sb-red: #c82014;
-  --sb-card-shadow: 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.24);
-  --sb-frap-shadow: 0 0 6px rgba(0, 0, 0, 0.24), 0 8px 12px rgba(0, 0, 0, 0.14);
+  --sb-card-shadow: none;
+  --sb-frap-shadow: none;
 }
 
 html[data-theme] body:has(.ramadhan-mode-wrap),
@@ -5485,4 +5485,201 @@ body:has(.ramadhan-mode-wrap) .nav .nav-qris-icon-wrap {
 }
 .modal.tx-modal.ramadhan-pin-modal #ramadhanPinInput:focus {
   border-color: var(--sb-green-accent) !important;
+}
+
+/* === MODE RAMADHAN GLOBAL FLAT (ALL PAGES, ZERO SHADOW) === */
+html:has(body.is-ramadhan-user),
+body.is-ramadhan-user,
+body.is-ramadhan-user .app,
+body.is-ramadhan-user .page {
+  background: var(--sb-neutral-warm) !important;
+  color: var(--sb-ink) !important;
+  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif !important;
+  letter-spacing: -0.01em;
+}
+body.is-ramadhan-user *,
+body.is-ramadhan-user *::before,
+body.is-ramadhan-user *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.is-ramadhan-user button,
+body.is-ramadhan-user input,
+body.is-ramadhan-user select,
+body.is-ramadhan-user textarea {
+  font-family: inherit;
+}
+
+/* Top bar on Riwayat Hari Ini & sub-pages */
+body.is-ramadhan-user .top {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+  border-radius: 14px !important;
+  color: var(--sb-ink) !important;
+}
+body.is-ramadhan-user .top .brand .title {
+  color: var(--sb-starbucks-green) !important;
+}
+body.is-ramadhan-user .top .brand .sub {
+  color: var(--sb-ink-soft) !important;
+}
+body.is-ramadhan-user .top-back-btn,
+body.is-ramadhan-user .top .sync-header-btn,
+body.is-ramadhan-user .top .btn {
+  background: var(--sb-white) !important;
+  border: 1px solid #d4d1c9 !important;
+  border-radius: 50px !important;
+  color: var(--sb-starbucks-green) !important;
+}
+body.is-ramadhan-user .top .sync-header-btn svg {
+  stroke: var(--sb-starbucks-green) !important;
+}
+body.is-ramadhan-user .top .btn.danger,
+body.is-ramadhan-user .top button[onclick="logout()"] {
+  border-color: rgba(200, 32, 20, 0.28) !important;
+  color: var(--sb-red) !important;
+}
+body.is-ramadhan-user .top button[onclick="logout()"] svg {
+  stroke: var(--sb-red) !important;
+}
+
+/* Sync bar */
+body.is-ramadhan-user .syncbar {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+  border-radius: 12px !important;
+  color: var(--sb-ink-soft) !important;
+}
+body.is-ramadhan-user .syncbar b {
+  color: var(--sb-ink) !important;
+}
+body.is-ramadhan-user .syncbar .btn {
+  background: var(--sb-white) !important;
+  border: 1px solid var(--sb-green-accent) !important;
+  border-radius: 50px !important;
+  color: var(--sb-green-accent) !important;
+  font-weight: 700 !important;
+}
+body.is-ramadhan-user .syncbar.sync-pending {
+  background: var(--sb-gold-lightest) !important;
+  border-color: var(--sb-gold) !important;
+  color: var(--sb-gold-dark) !important;
+}
+
+/* Uang Kemarin collapsible card */
+body.is-ramadhan-user details.uang-kemarin-card {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+  border-radius: 12px !important;
+}
+body.is-ramadhan-user details.uang-kemarin-card summary span {
+  color: var(--sb-starbucks-green) !important;
+  font-weight: 700 !important;
+}
+body.is-ramadhan-user details.uang-kemarin-card .chevron {
+  color: var(--sb-starbucks-green) !important;
+}
+
+/* Cards, empty state, and transaction rows inside Mode Ramadhan */
+body.is-ramadhan-user .card:not([style*="background:#d6336c"]),
+body.is-ramadhan-user .empty,
+body.is-ramadhan-user .tx-card,
+body.is-ramadhan-user .list .item,
+body.is-ramadhan-user .daily-note-card {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+  border-radius: 12px !important;
+  color: var(--sb-ink) !important;
+}
+body.is-ramadhan-user .card[style*="background:#d6336c"],
+body.is-ramadhan-user [style*="background:#d6336c"] {
+  background: var(--sb-house-green) !important;
+  border: 1px solid var(--sb-house-green) !important;
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .card[style*="background:#d6336c"] .num,
+body.is-ramadhan-user .card[style*="background:#d6336c"] span,
+body.is-ramadhan-user [style*="background:#d6336c"] .num,
+body.is-ramadhan-user [style*="background:#d6336c"] span {
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .empty {
+  color: var(--sb-ink-soft) !important;
+}
+body.is-ramadhan-user .edc-bca-card,
+body.is-ramadhan-user .ramadhan-deposit-card,
+body.is-ramadhan-user .daily-target-line,
+body.is-ramadhan-user .edc-ppob-strip,
+body.is-ramadhan-user .quick-top-right .sync-header-btn,
+body.is-ramadhan-user .quick-top-right > div,
+body.is-ramadhan-user .quick-top-right button[onclick="logout()"] {
+  border: 1px solid #ddd9d2 !important;
+}
+
+/* Primary & secondary buttons inside Mode Ramadhan sub-pages */
+body.is-ramadhan-user .btn:not(.danger):not([style*="background:"]) {
+  background: var(--sb-white) !important;
+  border: 1px solid #d4d1c9 !important;
+  border-radius: 50px !important;
+  color: var(--sb-ink) !important;
+}
+body.is-ramadhan-user .btn.primary:not([style*="background:"]) {
+  background: var(--sb-green-accent) !important;
+  border: 1px solid var(--sb-green-accent) !important;
+  border-radius: 50px !important;
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .btn.danger:not([style*="background:"]) {
+  background: var(--sb-white) !important;
+  border: 1px solid rgba(200, 32, 20, 0.30) !important;
+  border-radius: 50px !important;
+  color: var(--sb-red) !important;
+}
+
+/* Bottom nav across ALL Mode Ramadhan pages (flat, zero shadow) */
+body.is-ramadhan-user .nav {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+}
+body.is-ramadhan-user .nav button {
+  color: var(--sb-ink-soft) !important;
+}
+body.is-ramadhan-user .nav .active {
+  color: var(--sb-starbucks-green) !important;
+}
+body.is-ramadhan-user .nav .nav-qris-icon-wrap {
+  background: var(--sb-green-light) !important;
+  color: var(--sb-starbucks-green) !important;
+  border-radius: 50px !important;
+}
+body.is-ramadhan-user .nav #nav-ramadhan-setor:not(.is-empty) .nav-qris-icon-wrap {
+  background: var(--sb-green-accent) !important;
+  color: #ffffff !important;
+  border-radius: 50px !important;
+}
+body.is-ramadhan-user .nav #nav-ramadhan-setor:not(.is-empty) .nav-ramadhan-setor-count {
+  background: var(--sb-gold) !important;
+  color: var(--sb-house-green) !important;
+}
+
+/* Generic modals opened from any Mode Ramadhan page */
+body.is-ramadhan-user .modal:not(.apk-update-modal) {
+  background: var(--sb-white) !important;
+  border: 1px solid #ddd9d2 !important;
+  border-radius: 16px !important;
+}
+body.is-ramadhan-user .modal:not(.apk-update-modal) .modal-head {
+  background: var(--sb-house-green) !important;
+  color: #ffffff !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+}
+body.is-ramadhan-user .modal:not(.apk-update-modal) .modal-title {
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .modal:not(.apk-update-modal) .modal-head .icon {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border-radius: 50px !important;
 }
