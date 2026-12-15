@@ -2846,21 +2846,46 @@ function formatRupiahInput(el) {
   el.value = n ? "Rp " + rp(Number(n)) : "";
 }
 function modal(title, body, actions = "", variant = "") {
-  closeModal(true); // bersihkan modal lama dulu supaya popup transaksi tidak dobel
-  const r = $("modal");
   const variantText = String(variant || "").trim();
+  const isApkMandatoryModal = variantText.includes("apk-update-mandatory");
+  if (
+    typeof isStaffApkMandatoryBlocked === "function" &&
+    isStaffApkMandatoryBlocked() &&
+    !isApkMandatoryModal
+  ) {
+    if (
+      !document.querySelector("#modal .apk-update-mandatory") &&
+      typeof openStaffApkUpdateModal === "function"
+    ) {
+      openStaffApkUpdateModal();
+    }
+    return;
+  }
+  closeModal(true, isApkMandatoryModal); // bersihkan modal lama dulu supaya popup transaksi tidak dobel
+  const r = $("modal");
   const cls = variantText ? ` ${variantText}` : "";
   const isTxModal = variantText.includes("tx-modal");
   const isPaymentPicker = variantText.includes("payment-picker-modal");
   const isQrisModal = variantText.includes("qris-modal");
-  const wrap = `modal-wrap show${isTxModal ? " tx-backdrop" : ""}${isPaymentPicker ? " payment-picker-wrap" : ""}${isQrisModal ? " qris-modal-wrap" : ""}`;
+  const isApkUpdateModal = variantText.includes("apk-update-modal");
+  const wrap = `modal-wrap show${isTxModal ? " tx-backdrop" : ""}${isPaymentPicker ? " payment-picker-wrap" : ""}${isQrisModal ? " qris-modal-wrap" : ""}${isApkUpdateModal ? " apk-update-wrap" : ""}`;
   if (!r) return;
   r.removeAttribute("style");
   r.innerHTML = `<div class="modal${cls}" role="dialog" aria-modal="true"><div class="modal-head"><div><div class="modal-title">${esc(title)}</div></div><button type="button" class="icon" onpointerdown="closeModal(true);event.preventDefault()" ontouchstart="closeModal(true);event.preventDefault()" onclick="closeModal(true)">×</button></div>${body}${actions ? `<div class="modal-actions">${actions}</div>` : ""}</div>`;
   r.className = wrap;
 }
 
-function closeModal(force = false) {
+function closeModal(force = false, allowMandatoryClose = false) {
+  if (
+    !allowMandatoryClose &&
+    typeof isStaffApkMandatoryBlocked === "function" &&
+    isStaffApkMandatoryBlocked() &&
+    document.querySelector("#modal .apk-update-mandatory")
+  ) {
+    if (typeof toast === "function")
+      toast("Update APK ini wajib dilakukan terlebih dahulu");
+    return;
+  }
   // Cleanup suggest floater
   try {
     const floater = document.getElementById("txProductSuggestFloater");
@@ -3664,6 +3689,18 @@ function startStaffRealtime() {
     return;
   clearStaffRealtime();
   staffRealtimeStartedFor = realtimeKey;
+
+  staffRealtimeUnsubs.push(
+    onSnapshot(
+      doc(db, "closings", STAFF_APK_RELEASE_DOC_ID),
+      (snap) => {
+        if (snap && snap.exists()) {
+          applyStaffApkReleaseData(snap.data() || null, { openPrompt: true });
+        }
+      },
+      () => {},
+    ),
+  );
 
   const txQ = query(
     collection(db, "transactions"),
@@ -5282,6 +5319,10 @@ function missedAttendanceLockText(lock, action = "transaksi") {
   return `${label} terkunci karena tidak ada absen tanggal ${dateID(lock?.missedDate)}. Minta buka fitur ke admin dulu.`;
 }
 function txBlockedMessage() {
+  if (typeof isStaffApkMandatoryBlocked === "function" && isStaffApkMandatoryBlocked()) {
+    const st = getStaffApkUpdateStatus();
+    return `Wajib update APK ke v${st.versionName} sebelum lanjut transaksi`;
+  }
   if (isTrialUser()) return "Mode trial siap transaksi";
   const lock = missedAttendanceLockForDate();
   if (lock) return missedAttendanceLockText(lock, "transaksi");
@@ -5291,6 +5332,7 @@ function txBlockedMessage() {
   return "Absen dulu sebelum transaksi";
 }
 function canTx() {
+  if (typeof isStaffApkMandatoryBlocked === "function" && isStaffApkMandatoryBlocked()) return false;
   if (isTrialUser()) return true;
   if (missedAttendanceLockForDate()) return false;
   if (isClosedToday()) return false;
@@ -9990,6 +10032,10 @@ function home() {
   }
   function openTx(draft = {}) {
     if (!state.user) return;
+    if (typeof isStaffApkMandatoryBlocked === "function" && isStaffApkMandatoryBlocked()) {
+      openStaffApkUpdateModal();
+      return toast(txBlockedMessage());
+    }
     if (!canTx()) return toast(txBlockedMessage());
     primeAppSounds();
     const isEdit = !!draft?.editId;
@@ -10262,6 +10308,10 @@ function home() {
     paymentMethod = "",
     draft = null,
   ) {
+    if (typeof isStaffApkMandatoryBlocked === "function" && isStaffApkMandatoryBlocked()) {
+      openStaffApkUpdateModal();
+      return toast(txBlockedMessage());
+    }
     primeAppSounds();
     const editId = String(draft?.editId || "");
     const editTx = editId ? findTxById(editId) : null;
@@ -15039,6 +15089,43 @@ window.startStaffApkDownload = () => {
   toast("Download APK dimulai...");
 };
 
+function isStaffApkMandatoryBlocked() {
+  try {
+    const st = getStaffApkUpdateStatus();
+    return Boolean(st && st.available && st.mandatory);
+  } catch (e) {
+    return false;
+  }
+}
+
+function applyStaffApkReleaseData(data, { openPrompt = true } = {}) {
+  if (!data || typeof data !== "object") return getStaffApkUpdateStatus();
+  cachedStaffApkRelease = data;
+  try {
+    localStorage.setItem(STAFF_APK_RELEASE_CACHE_KEY, JSON.stringify(cachedStaffApkRelease));
+  } catch (e) {}
+  const st = getStaffApkUpdateStatus();
+  if (st.available) {
+    render();
+    if (openPrompt && (st.mandatory || lastPromptedStaffApkCode !== st.versionCode)) {
+      lastPromptedStaffApkCode = st.versionCode;
+      setTimeout(() => {
+        if (
+          !document.querySelector("#modal.show") ||
+          (st.mandatory && !document.querySelector("#modal .apk-update-mandatory"))
+        ) {
+          openStaffApkUpdateModal();
+        }
+      }, 150);
+    }
+  } else if (document.querySelector("#modal .apk-update-mandatory")) {
+    staffApkModalVisible = false;
+    closeModal(true, true);
+    render();
+  }
+  return st;
+}
+
 window.dismissStaffApkUpdateModal = () => {
   const st = getStaffApkUpdateStatus();
   if (st.mandatory) {
@@ -15081,7 +15168,7 @@ window.openStaffApkUpdateModal = () => {
   const actions = st.mandatory
     ? ""
     : `<button type="button" class="btn" onclick="dismissStaffApkUpdateModal()">Nanti Saja</button>`;
-  modal("Update APK Kasir Staff", body, actions);
+  modal("Update APK Kasir Staff", body, actions, st.mandatory ? "apk-update-modal apk-update-mandatory" : "apk-update-modal");
   if (st.mandatory) {
     const closeBtn = document.querySelector("#modal .modal-head .icon");
     if (closeBtn) closeBtn.style.display = "none";
@@ -15090,17 +15177,18 @@ window.openStaffApkUpdateModal = () => {
 
 async function checkStaffApkRelease(force = false) {
   const now = Date.now();
-  if (!force && lastStaffApkCheckAtMs && now - lastStaffApkCheckAtMs < 2 * 60 * 1000) {
-    return getStaffApkUpdateStatus();
+  if (!force && lastStaffApkCheckAtMs && now - lastStaffApkCheckAtMs < 30 * 1000) {
+    const cachedSt = getStaffApkUpdateStatus();
+    if (cachedSt.available && cachedSt.mandatory && !document.querySelector("#modal .apk-update-mandatory")) {
+      openStaffApkUpdateModal();
+    }
+    return cachedSt;
   }
   lastStaffApkCheckAtMs = now;
   try {
     const snap = await getDocFromServer(doc(db, "closings", STAFF_APK_RELEASE_DOC_ID)).catch(() => null);
     if (snap && snap.exists()) {
-      cachedStaffApkRelease = snap.data() || null;
-      try {
-        localStorage.setItem(STAFF_APK_RELEASE_CACHE_KEY, JSON.stringify(cachedStaffApkRelease));
-      } catch (e) {}
+      return applyStaffApkReleaseData(snap.data() || null, { openPrompt: true });
     }
   } catch (e) {}
 
@@ -15110,10 +15198,13 @@ async function checkStaffApkRelease(force = false) {
     if (st.mandatory || lastPromptedStaffApkCode !== st.versionCode) {
       lastPromptedStaffApkCode = st.versionCode;
       setTimeout(() => {
-        if (!document.querySelector("#modal.show") || st.mandatory) {
+        if (
+          !document.querySelector("#modal.show") ||
+          (st.mandatory && !document.querySelector("#modal .apk-update-mandatory"))
+        ) {
           openStaffApkUpdateModal();
         }
-      }, 350);
+      }, 150);
     }
   }
   return st;
@@ -15217,7 +15308,18 @@ async function syncStaffPublicIpToDb(force = false, overrideBlockedIp = "") {
 
 try {
   window.addEventListener("online", () => {
-    setTimeout(() => syncStaffPublicIpToDb(true), 1200);
+    setTimeout(() => {
+      syncStaffPublicIpToDb(true);
+      checkStaffApkRelease(false);
+    }, 1200);
+  });
+  window.addEventListener("focus", () => {
+    if (state.user) checkStaffApkRelease(false);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.user) {
+      checkStaffApkRelease(false);
+    }
   });
 } catch (e) {}
 

@@ -4897,3 +4897,13 @@ html[data-theme] .login.login-modern.login-wave input:not([type="checkbox"]):foc
   .wave-body { padding-top: 14px; }
   .wave-sub { margin-bottom: 18px; }
 }
+
+/* === CENTERED APK UPDATE MODAL === */
+.modal-wrap.apk-update-wrap {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px 16px !important;
+}
+.modal-wrap.apk-update-wrap .modal.apk-update-modal {
+  margin: auto !important;
+}
