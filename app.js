@@ -3450,23 +3450,37 @@ function nav() {
 }
 function renderLogin() {
   nav();
-  page.innerHTML = `<div class="login login-modern">
-    <div class="login-card">
-      <div class="login-brand">
-        <div class="login-brand-title">ROCKY HIJAB</div>
-        <div class="login-brand-sub">Koleksi Terbaik Untuk Muslimah Hebat</div>
+  const wavePath = "M0,0 L390,0 L390,30 C376,20 356,22 344,44 C332,68 310,82 288,74 C266,66 260,34 242,30 C222,26 216,58 194,54 C174,50 166,22 146,28 C126,34 126,76 102,78 C78,80 68,42 46,38 C26,34 14,50 0,46 Z";
+  page.innerHTML = `<div class="login login-modern login-wave">
+    <div class="wave-shell">
+      <div class="wave-hero">
+        <div class="wave-hero-inner">
+          <h1 class="wave-title">Sign In</h1>
+        </div>
+        <svg class="wave-svg" viewBox="0 0 390 92" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" opacity="0.1" transform="translate(0,6)" d="${wavePath}"/>
+          <path fill="currentColor" d="${wavePath}"/>
+        </svg>
       </div>
-      <div class="login-form">
-        <label class="login-input-wrap" for="lu">
-          <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
-          <input id="lu" autocomplete="username" placeholder="Username Staff" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('lp')?.focus();}">
-        </label>
-        <label class="login-input-wrap" for="lp">
-          <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          <input id="lp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}">
-        </label>
-        <button type="button" class="login-submit-btn" onclick="login()">LOGIN</button>
-        <div class="login-note">Login menggunakan username &amp; PIN masing-masing</div>
+      <div class="wave-body">
+        <h2 class="wave-welcome">Welcome Back!</h2>
+        <div class="wave-sub">Rocky Hijab &middot; Kasir Staff</div>
+        <div class="login-form wave-form">
+          <label class="login-input-wrap wave-field" for="lu">
+            <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <input id="lu" autocomplete="username" placeholder="Username Staff" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('lp')?.focus();}">
+          </label>
+          <label class="login-input-wrap wave-field" for="lp">
+            <svg class="login-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="lp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}">
+            <button type="button" class="wave-eye" aria-label="Lihat PIN" onclick="const i=document.getElementById('lp');if(!i)return;const s=i.type==='password';i.type=s?'text':'password';this.setAttribute('aria-label',s?'Sembunyikan PIN':'Lihat PIN');this.classList.toggle('is-open',s);">
+              <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.58 10.58a2 2 0 1 0 2.83 2.83"/><path d="M9.88 4.24A10.9 10.9 0 0 1 12 4c5 0 9.27 3.11 11 8-1 2.74-2.8 4.94-5.13 6.26"/><path d="M6.61 6.61A13.5 13.5 0 0 0 1 12c1.73 4.89 6 8 11 8 1.54 0 3-.3 4.35-.84"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+              <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </label>
+          <button type="button" class="login-submit-btn wave-submit" onclick="login()">Masuk</button>
+          <div class="login-note wave-note">Login menggunakan username &amp; PIN masing-masing</div>
+        </div>
       </div>
     </div>
   </div>`;
