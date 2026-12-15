@@ -4549,22 +4549,33 @@ html:not([data-theme="neo"]) .modal:has(#pinx) { box-shadow: none !important; }
   cursor: not-allowed;
 }
 .modal.tx-modal.ramadhan-pin-modal {
-  width: min(270px, calc(100vw - 40px)) !important;
-  max-width: 270px !important;
-  border-radius: 18px !important;
-  padding: 10px !important;
+  width: min(340px, calc(100vw - 32px)) !important;
+  max-width: 340px !important;
+  border-radius: 20px !important;
+  padding: 14px !important;
 }
 .modal.tx-modal.ramadhan-pin-modal .modal-head {
-  margin-bottom: 10px !important;
-  padding: 9px 11px !important;
-  border-radius: 12px !important;
+  margin-bottom: 14px !important;
+  padding: 11px 14px !important;
+  border-radius: 14px !important;
 }
 .modal.tx-modal.ramadhan-pin-modal .modal-title {
-  font-size: 13.5px !important;
+  font-size: 15px !important;
 }
 .modal.tx-modal.ramadhan-pin-modal .modal-actions {
-  margin-top: 8px !important;
-  padding-top: 6px !important;
+  margin-top: 12px !important;
+  padding-top: 8px !important;
+  gap: 10px !important;
+}
+.modal.tx-modal.ramadhan-pin-modal #ramadhanPinInput {
+  height: 50px !important;
+  font-size: 22px !important;
+  border-radius: 14px !important;
+}
+.modal.tx-modal.ramadhan-pin-modal .modal-actions .btn {
+  min-height: 44px !important;
+  font-size: 14px !important;
+  padding: 0 18px !important;
 }
 .ramadhan-pin-err {
   margin-top: 6px;
