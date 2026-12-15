@@ -14188,10 +14188,10 @@ function openRamadhanPinModal({ title, confirmLabel = "Konfirmasi", confirmStyle
     </div>
   `;
   const actions = `
-    <button type="button" class="btn" onclick="cancelRamadhanPinModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-weight:850;border-radius:11px;">
+    <button type="button" class="btn" onclick="cancelRamadhanPinModal()" style="background:#ffffff;border:1.5px solid #c82014;color:#c82014;font-weight:700;border-radius:50px;">
       Batal
     </button>
-    <button type="button" id="ramadhanPinConfirmBtn" data-label="${esc(confirmLabel)}" class="btn primary" onclick="submitRamadhanPinModal()" style="${confirmStyle || "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;"}font-weight:850;border-radius:11px;">
+    <button type="button" id="ramadhanPinConfirmBtn" data-label="${esc(confirmLabel)}" class="btn primary" onclick="submitRamadhanPinModal()" style="${confirmStyle || "background:#00754a;border:none;color:#ffffff;"}font-weight:700;border-radius:50px;">
       ${esc(confirmLabel)}
     </button>
   `;
@@ -14437,30 +14437,30 @@ function openRamadhanQrModal(dep) {
   const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=14&format=png&data=${encodeURIComponent(dep.qrCode)}`;
   const body = `
     <div id="ramadhanQrModalBox" style="text-align:center;">
-      <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.5px;">QR Unik Sekali Pakai · Mode Ramadhan</div>
-      <div style="font-size:28px;font-weight:950;color:#0f172a;margin:4px 0;">Rp ${rp(dep.grandTotal || 0)}</div>
-      <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:10px;">
-        ${Number(dep.itemCount || 0)} trx · Tunai <b>Rp ${rp(dep.cashTotal || 0)}</b>${Number(dep.edcTotal || 0) > 0 ? ` · Transfer <b style="color:#ea580c">Rp ${rp(dep.edcTotal || 0)}</b>` : ""}
+      <div style="font-size:11px;font-weight:700;color:#006241;text-transform:uppercase;letter-spacing:0.06em;">QR Unik Sekali Pakai &middot; Mode Ramadhan</div>
+      <div style="font-size:28px;font-weight:800;color:#1e3932;margin:4px 0;">Rp ${rp(dep.grandTotal || 0)}</div>
+      <div style="font-size:11.5px;font-weight:600;color:rgba(0,0,0,0.58);margin-bottom:10px;">
+        ${Number(dep.itemCount || 0)} trx &middot; Tunai <b style="color:#00754a">Rp ${rp(dep.cashTotal || 0)}</b>${Number(dep.edcTotal || 0) > 0 ? ` &middot; Transfer <b style="color:#8a6825">Rp ${rp(dep.edcTotal || 0)}</b>` : ""}
       </div>
-      <div style="background:#ffffff;border:2px solid #10b981;border-radius:18px;padding:12px;display:inline-block;margin:4px auto 10px;">
+      <div style="background:#ffffff;border:2px solid #00754a;border-radius:16px;padding:12px;display:inline-block;margin:4px auto 10px;">
         <img src="${qrImgUrl}" alt="QR Setoran Ramadhan" style="width:230px;height:230px;display:block;border-radius:8px;background:#fff;">
       </div>
-      <div style="font-size:11px;font-family:monospace;color:#64748b;margin-bottom:8px;">${esc(dep.depositId || "")}</div>
-      <div style="padding:8px 12px;border-radius:11px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:11.5px;font-weight:800;line-height:1.4;">
+      <div style="font-size:11px;font-family:monospace;color:rgba(0,0,0,0.58);margin-bottom:8px;">${esc(dep.depositId || "")}</div>
+      <div style="padding:9px 12px;border-radius:12px;background:#d4e9e2;border:1px solid rgba(0,98,65,0.18);color:#1e3932;font-size:11.5px;font-weight:600;line-height:1.4;">
         Arahkan QR ini ke Scanner USB Samsung DeX.<br>
         Setelah berbunyi beep, antrean otomatis tersimpan &amp; reset ke Rp 0.
       </div>
     </div>
   `;
   const actions = `
-    <button type="button" class="btn" onclick="cancelRamadhanQrAndResume()" style="background:#fff7ed;border:1.5px solid #fdba74;color:#c2410c;font-weight:850;border-radius:13px;">
+    <button type="button" class="btn" onclick="cancelRamadhanQrAndResume()" style="background:#ffffff;border:1.5px solid #00754a;color:#00754a;font-weight:700;border-radius:50px;">
       + Tambah Transaksi
     </button>
-    <button type="button" class="btn primary" onclick="checkRamadhanDepositStatusOnce(true)" style="background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:850;border-radius:13px;">
+    <button type="button" class="btn primary" onclick="checkRamadhanDepositStatusOnce(true)" style="background:#00754a;border:none;color:#ffffff;font-weight:700;border-radius:50px;">
       Cek Status Scan
     </button>
   `;
-  modal("QR Setoran Ramadhan", body, actions, "tx-modal");
+  modal("QR Setoran Ramadhan", body, actions, "tx-modal ramadhan-qr-modal");
   startRamadhanQrPolling();
 }
 
@@ -14490,7 +14490,7 @@ async function generateRamadhanDepositQr(skipPinCheck = false) {
       title: "Konfirmasi Setor (PIN)",
       subtitle: `Masukkan PIN akun ${staffName} untuk membuat QR Setoran Rp ${rp(q.grandTotal)} (${q.itemCount} trx · ${methodPart}).`,
       confirmLabel: "Buat QR Setor",
-      confirmStyle: "background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;",
+      confirmStyle: "background:#00754a;border:none;color:#ffffff;",
       onVerified: () => generateRamadhanDepositQr(true),
     });
     return;
@@ -14550,24 +14550,24 @@ function openRamadhanPaymentModal() {
   const title = "Pilih Metode Pembayaran";
   const body = `
     <div style="text-align:center;padding:4px 0 16px;">
-      <div style="font-size:11px;font-weight:800;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:0.5px;">MASUK KOLOM SETORAN</div>
-      <div style="font-size:32px;font-weight:950;color:#059669;margin-top:2px;">Rp ${rp(amount)}</div>
+      <div style="font-size:11px;font-weight:700;color:rgba(0,0,0,0.58);text-transform:uppercase;letter-spacing:0.06em;">MASUK KOLOM SETORAN</div>
+      <div style="font-size:32px;font-weight:800;color:#006241;letter-spacing:-0.02em;margin-top:2px;">Rp ${rp(amount)}</div>
     </div>
     <div class="payment-simple-choices">
-      <button type="button" class="payment-simple-btn payment-simple-cash" onclick="selectRamadhanPayment('cash')">
+      <button type="button" class="payment-simple-btn payment-simple-cash rmd-pay-cash" onclick="selectRamadhanPayment('cash')">
         <span>Tunai</span>
       </button>
-      <button type="button" class="payment-simple-btn payment-simple-qris" onclick="selectRamadhanPayment('edc')">
+      <button type="button" class="payment-simple-btn payment-simple-qris rmd-pay-edc" onclick="selectRamadhanPayment('edc')">
         <span>Transfer</span>
       </button>
     </div>
   `;
   const actions = `
-    <button type="button" class="btn danger" onclick="closeModal(true)" style="width:100%;height:46px;font-size:13.5px;font-weight:800;border-radius:14px;cursor:pointer;">
+    <button type="button" class="btn rmd-pay-cancel" onclick="closeModal(true)">
       Batal
     </button>
   `;
-  modal(title, body, actions, "tx-modal payment-picker-modal");
+  modal(title, body, actions, "tx-modal payment-picker-modal ramadhan-pay-modal");
 }
 
 function selectRamadhanPayment(method) {
@@ -14593,15 +14593,15 @@ function renderRamadhanCashier() {
   const rowsReversed = [...q.items].map((it, i) => ({ ...it, numIdx: i + 1 })).reverse();
 
   const staleBanner = q.isStaleDate
-    ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:800;line-height:1.45;">
+    ? `<div class="rmd-stale-banner">
         ⚠ Ada ${q.itemCount} transaksi tgl <b>${esc(q.dateKey)}</b> (Total Rp ${rp(q.grandTotal)}) belum disetor ke DeX. Klik tombol <b>SETOR</b> di bawah lalu scan di DeX sebelum input hari ini.
       </div>`
     : "";
 
   const activeQrBanner = q.activeQr
-    ? `<div onclick="reopenActiveRamadhanQr()" style="cursor:pointer;margin-bottom:10px;padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.5px solid #34d399;color:#065f46;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="font-size:11.5px;font-weight:850;">QR Setoran siap scan DeX · Rp ${rp(q.activeQr.grandTotal || q.grandTotal)}</div>
-        <span style="background:#059669;color:#fff;font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:9px;white-space:nowrap;">Buka QR</span>
+    ? `<div class="rmd-active-qr-banner" onclick="reopenActiveRamadhanQr()">
+        <div class="rmd-active-qr-text">QR Setoran siap scan DeX &middot; Rp ${rp(q.activeQr.grandTotal || q.grandTotal)}</div>
+        <span class="rmd-active-qr-btn">Buka QR</span>
       </div>`
     : "";
 
@@ -14611,8 +14611,8 @@ function renderRamadhanCashier() {
         return `
           <div class="ramadhan-queue-row">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-              <span style="font-size:11px;font-weight:900;color:#64748b;min-width:22px;">#${it.numIdx}</span>
-              <span class="num" style="font-size:15px;font-weight:950;color:var(--text,#0f172a);">Rp ${rp(it.amount)}</span>
+              <span class="rmd-row-idx">#${it.numIdx}</span>
+              <span class="num rmd-row-amt">Rp ${rp(it.amount)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
               <button type="button" class="ramadhan-method-toggle ${isEdc ? "edc" : "cash"}" onclick="ramadhanToggleItemMethod('${esc(it.id)}')" title="Ketuk untuk ubah Tunai / Transfer">${isEdc ? "Transfer ⇄" : "Tunai ⇄"}</button>
@@ -14621,10 +14621,10 @@ function renderRamadhanCashier() {
           </div>
         `;
       }).join("")
-    : `<div style="text-align:center;padding:14px 8px;font-size:12px;color:#64748b;font-weight:700;">Belum ada antrean. Ketik nominal lalu tekan <b>BAYAR</b>.</div>`;
+    : `<div class="rmd-empty">Belum ada antrean. Ketik nominal lalu tekan <b>BAYAR</b>.</div>`;
 
   page.innerHTML = `
-    <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
+    <div class="wrap fast-cashier-wrap ramadhan-mode-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
       ${renderStaffQuickHeaderAndStatsHtml(meta)}
       ${staleBanner}
       ${activeQrBanner}
@@ -14643,23 +14643,23 @@ function renderRamadhanCashier() {
       </div>
 
       <div class="ramadhan-deposit-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div class="rmd-deposit-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:12px;font-weight:950;color:#065f46;text-transform:uppercase;letter-spacing:0.4px;">Kolom Setoran</span>
-            <span style="background:#d1fae5;color:#047857;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;">${q.itemCount} trx</span>
+            <span class="rmd-deposit-title">Kolom Setoran</span>
+            <span class="rmd-deposit-count">${q.itemCount} trx</span>
             <button type="button" id="ramadhanCloudStatusPill" onclick="manualSyncRamadhanDraft()" title="Ketuk untuk backup atau pulihkan antrean dari cloud" class="ramadhan-cloud-pill${ramadhanDraftStatus === "syncing" ? " is-syncing" : (ramadhanDraftStatus === "offline" ? " is-warn" : "")}">${ramadhanDraftStatus === "syncing" ? "⏳ Mencadangkan..." : (ramadhanDraftStatus === "offline" ? "⚠ Backup Lokal HP" : "☁ Backup Aman")}</button>
           </div>
-          ${q.itemCount > 0 ? `<button type="button" onclick="ramadhanClearQueue()" style="background:none;border:none;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer;">Kosongkan</button>` : ""}
+          ${q.itemCount > 0 ? `<button type="button" class="rmd-clear-btn" onclick="ramadhanClearQueue()">Kosongkan</button>` : ""}
         </div>
 
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding-bottom:8px;border-bottom:1px dashed #a7f3d0;">
+        <div class="rmd-deposit-summary">
           <div>
-            <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;">Total Setoran</div>
-            <div class="num" style="font-size:22px;font-weight:950;color:#059669;">Rp ${rp(q.grandTotal)}</div>
+            <div class="rmd-summary-k">Total Setoran</div>
+            <div class="num rmd-summary-total">Rp ${rp(q.grandTotal)}</div>
           </div>
-          <div style="text-align:right;font-size:11px;font-weight:800;color:#475569;line-height:1.5;">
-            <div>Tunai: <b class="num" style="color:#047857;">Rp ${rp(q.cashTotal)}</b></div>
-            <div>Transfer: <b class="num" style="color:#ea580c;">Rp ${rp(q.edcTotal)}</b></div>
+          <div class="rmd-summary-split">
+            <div>Tunai: <b class="num rmd-split-cash">Rp ${rp(q.cashTotal)}</b></div>
+            <div>Transfer: <b class="num rmd-split-edc">Rp ${rp(q.edcTotal)}</b></div>
           </div>
         </div>
 

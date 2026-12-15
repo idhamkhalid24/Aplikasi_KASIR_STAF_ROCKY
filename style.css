@@ -4907,3 +4907,582 @@ html[data-theme] .login.login-modern.login-wave input:not([type="checkbox"]):foc
 .modal-wrap.apk-update-wrap .modal.apk-update-modal {
   margin: auto !important;
 }
+
+/* === MODE RAMADHAN: STARBUCKS DESIGN SYSTEM (getdesign.md/starbucks) === */
+:root {
+  --sb-starbucks-green: #006241;
+  --sb-green-accent: #00754a;
+  --sb-house-green: #1e3932;
+  --sb-green-uplift: #2b5148;
+  --sb-green-light: #d4e9e2;
+  --sb-gold: #cba258;
+  --sb-gold-dark: #8a6825;
+  --sb-gold-lightest: #faf6ee;
+  --sb-neutral-warm: #f2f0eb;
+  --sb-ceramic: #edebe9;
+  --sb-neutral-cool: #f9f9f9;
+  --sb-white: #ffffff;
+  --sb-ink: rgba(0, 0, 0, 0.87);
+  --sb-ink-soft: rgba(0, 0, 0, 0.58);
+  --sb-red: #c82014;
+  --sb-card-shadow: 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.24);
+  --sb-frap-shadow: 0 0 6px rgba(0, 0, 0, 0.24), 0 8px 12px rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme] body:has(.ramadhan-mode-wrap),
+html[data-theme] .app:has(.ramadhan-mode-wrap),
+.page:has(.ramadhan-mode-wrap) {
+  background: var(--sb-neutral-warm) !important;
+}
+
+.ramadhan-mode-wrap {
+  color: var(--sb-ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+body:has(.ramadhan-mode-wrap) .nav,
+.modal.tx-modal.ramadhan-pay-modal,
+.modal.tx-modal.ramadhan-qr-modal,
+.modal.tx-modal.ramadhan-pin-modal {
+  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+.ramadhan-mode-wrap button,
+.ramadhan-mode-wrap input,
+.modal.tx-modal.ramadhan-pay-modal button,
+.modal.tx-modal.ramadhan-qr-modal button,
+.modal.tx-modal.ramadhan-pin-modal button,
+.modal.tx-modal.ramadhan-pin-modal input {
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+
+/* Top bar icons harmonized to Starbucks green (Cash Fisik pill stays pink) */
+.ramadhan-mode-wrap .quick-top-right .sync-header-btn,
+.ramadhan-mode-wrap .quick-top-right > div {
+  background: var(--sb-white) !important;
+  border-color: rgba(0, 0, 0, 0.10) !important;
+  border-radius: 50px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+  color: var(--sb-ink) !important;
+}
+.ramadhan-mode-wrap .quick-top-right .sync-header-btn svg,
+.ramadhan-mode-wrap .quick-top-right > div svg {
+  stroke: var(--sb-starbucks-green) !important;
+}
+.ramadhan-mode-wrap .quick-top-right button[onclick="logout()"] {
+  background: var(--sb-white) !important;
+  border-color: rgba(200, 32, 20, 0.24) !important;
+  border-radius: 50px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+  color: var(--sb-red) !important;
+}
+.ramadhan-mode-wrap .quick-top-right button[onclick="logout()"] svg {
+  stroke: var(--sb-red) !important;
+}
+
+/* Main keypad card: House Green solid hero band + crisp white keys */
+.ramadhan-mode-wrap .edc-bca-card {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: var(--sb-card-shadow) !important;
+  margin-bottom: 14px !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card {
+  background: var(--sb-green-accent) !important;
+  color: #ffffff !important;
+  padding: 12px 14px 10px !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-header-mini-group {
+  gap: 14px !important;
+  align-items: flex-start !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-header-mini-stat {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-mini-k {
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-mini-count {
+  background: rgba(212, 233, 226, 0.22) !important;
+  color: var(--sb-green-light) !important;
+  border-radius: 50px !important;
+  padding: 1px 6px !important;
+  font-weight: 600 !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-mini-v {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+.ramadhan-mode-wrap .ramadhan-header-card .edc-bca-display {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* Daily target progress bar inside Mode Ramadhan (Starbucks green, no blue/yellow) */
+.ramadhan-mode-wrap .daily-target-line {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+.ramadhan-mode-wrap .daily-target-line.reached {
+  background: var(--sb-green-light) !important;
+}
+.ramadhan-mode-wrap .daily-target-progress {
+  background: var(--sb-ceramic) !important;
+}
+.ramadhan-mode-wrap .daily-target-progress span {
+  background: var(--sb-green-accent) !important;
+}
+.ramadhan-mode-wrap .daily-target-percent {
+  color: var(--sb-starbucks-green) !important;
+  font-weight: 700 !important;
+}
+.ramadhan-mode-wrap .daily-target-line.reached .daily-target-percent {
+  color: var(--sb-house-green) !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad {
+  background: var(--sb-ceramic) !important;
+  gap: 1px !important;
+  padding: 0 !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key {
+  background: var(--sb-white) !important;
+  color: var(--sb-ink) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  border: none !important;
+  transition: transform 0.15s ease, background-color 0.15s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key:active {
+  background: var(--sb-ceramic) !important;
+  transform: scale(0.95) !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-zeros,
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-clear,
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-back {
+  background: var(--sb-neutral-cool) !important;
+  color: var(--sb-starbucks-green) !important;
+  font-weight: 700 !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-ok {
+  background: var(--sb-green-accent) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  transition: transform 0.18s ease, background-color 0.18s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-ok:active {
+  background: var(--sb-starbucks-green) !important;
+  transform: scale(0.95) !important;
+}
+
+/* Status banners */
+.rmd-stale-banner {
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(200, 32, 20, 0.06);
+  border: 1px solid rgba(200, 32, 20, 0.28);
+  color: var(--sb-red);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rmd-active-qr-banner {
+  cursor: pointer;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--sb-house-green);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--sb-card-shadow);
+}
+.rmd-active-qr-text {
+  font-size: 12px;
+  font-weight: 700;
+}
+.rmd-active-qr-btn {
+  background: #ffffff;
+  color: var(--sb-green-accent);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 50px;
+  white-space: nowrap;
+  transition: transform 0.18s ease;
+}
+.rmd-active-qr-banner:active .rmd-active-qr-btn {
+  transform: scale(0.95);
+}
+
+/* Kolom Setoran card: crisp white café card + whisper shadow */
+.ramadhan-mode-wrap .ramadhan-deposit-card {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+.rmd-deposit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rmd-deposit-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sb-starbucks-green);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.rmd-deposit-count {
+  background: var(--sb-green-light);
+  color: var(--sb-house-green);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 50px;
+}
+.ramadhan-mode-wrap .ramadhan-cloud-pill {
+  border-radius: 50px !important;
+  padding: 3px 10px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  background: rgba(212, 233, 226, 0.45) !important;
+  color: var(--sb-starbucks-green) !important;
+  border: 1px solid rgba(0, 98, 65, 0.18) !important;
+  transition: transform 0.18s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-cloud-pill:active {
+  transform: scale(0.95) !important;
+}
+.ramadhan-mode-wrap .ramadhan-cloud-pill.is-warn {
+  background: var(--sb-gold-lightest) !important;
+  color: var(--sb-gold-dark) !important;
+  border-color: var(--sb-gold) !important;
+}
+.rmd-clear-btn {
+  background: transparent;
+  border: 1px solid rgba(200, 32, 20, 0.30);
+  border-radius: 50px;
+  color: var(--sb-red);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.rmd-clear-btn:active { transform: scale(0.95); }
+
+.rmd-deposit-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sb-ceramic);
+}
+.rmd-summary-k {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--sb-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.rmd-summary-total {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--sb-starbucks-green);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.rmd-summary-split {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--sb-ink-soft);
+  line-height: 1.55;
+}
+.rmd-split-cash { color: var(--sb-green-accent); font-weight: 700; }
+.rmd-split-edc { color: var(--sb-gold-dark); font-weight: 700; }
+
+/* Queue rows */
+.ramadhan-mode-wrap .ramadhan-queue-row {
+  background: var(--sb-neutral-cool) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  border-radius: 12px !important;
+  padding: 9px 12px !important;
+}
+.rmd-row-idx {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sb-ink-soft);
+  min-width: 24px;
+}
+.rmd-row-amt {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sb-ink);
+  letter-spacing: -0.01em;
+}
+.ramadhan-mode-wrap .ramadhan-method-toggle {
+  border-radius: 50px !important;
+  padding: 5px 11px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  transition: transform 0.18s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-method-toggle:active {
+  transform: scale(0.95) !important;
+}
+.ramadhan-mode-wrap .ramadhan-method-toggle.cash {
+  background: var(--sb-green-light) !important;
+  color: var(--sb-house-green) !important;
+  border: 1px solid rgba(0, 98, 65, 0.22) !important;
+}
+.ramadhan-mode-wrap .ramadhan-method-toggle.edc {
+  background: var(--sb-gold-lightest) !important;
+  color: var(--sb-gold-dark) !important;
+  border: 1px solid var(--sb-gold) !important;
+}
+.ramadhan-mode-wrap .ramadhan-del-btn {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50px !important;
+  background: rgba(200, 32, 20, 0.06) !important;
+  border: 1px solid rgba(200, 32, 20, 0.28) !important;
+  color: var(--sb-red) !important;
+  transition: transform 0.18s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-del-btn:active {
+  transform: scale(0.95) !important;
+}
+.rmd-empty {
+  text-align: center;
+  padding: 18px 8px;
+  font-size: 12.5px;
+  color: var(--sb-ink-soft);
+  font-weight: 500;
+}
+
+/* Modal SETOR & PIN buttons when inside Mode Ramadhan */
+.ramadhan-mode-wrap .ramadhan-setor-btn {
+  background: var(--sb-green-accent) !important;
+  border-radius: 50px !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: var(--sb-frap-shadow) !important;
+  transition: transform 0.18s ease !important;
+}
+.ramadhan-mode-wrap .ramadhan-setor-btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Bottom nav when Mode Ramadhan active */
+body:has(.ramadhan-mode-wrap) .nav {
+  background: var(--sb-white) !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+body:has(.ramadhan-mode-wrap) .nav .active {
+  color: var(--sb-starbucks-green) !important;
+}
+body:has(.ramadhan-mode-wrap) .nav #nav-ramadhan-setor:not(.is-empty) .nav-qris-icon-wrap {
+  background: var(--sb-green-accent) !important;
+  color: #ffffff !important;
+  border-radius: 50px !important;
+  box-shadow: var(--sb-frap-shadow) !important;
+}
+body:has(.ramadhan-mode-wrap) .nav #nav-ramadhan-setor:not(.is-empty) .nav-ramadhan-setor-count {
+  background: var(--sb-gold) !important;
+  color: #1e3932 !important;
+}
+.modal.tx-modal.ramadhan-pin-modal .modal-head {
+  background: var(--sb-house-green) !important;
+  color: #ffffff !important;
+}
+
+/* Full Starbucks overhaul across ALL remaining Mode Ramadhan surfaces & modals */
+.ramadhan-mode-wrap .quick-top-left > div {
+  background: var(--sb-house-green) !important;
+  border: 1px solid rgba(212, 233, 226, 0.20) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+.ramadhan-mode-wrap .quick-top-left > div,
+.ramadhan-mode-wrap .quick-top-left > div .num {
+  color: #ffffff !important;
+}
+.ramadhan-mode-wrap .quick-top-left > div span[style*="border-radius:999px"] {
+  background: rgba(212, 233, 226, 0.20) !important;
+  color: var(--sb-green-light) !important;
+  border-color: rgba(212, 233, 226, 0.32) !important;
+}
+.ramadhan-mode-wrap .ramadhan-auto-suffix {
+  color: var(--sb-gold-light, #dfc49d) !important;
+}
+
+/* Expanded Ops drawer inside Mode Ramadhan */
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] button[onclick="openOpsModal()"] {
+  background: var(--sb-gold-lightest) !important;
+  border-color: var(--sb-gold) !important;
+  color: var(--sb-gold-dark) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] button[onclick="openCashOutModal()"] {
+  background: var(--sb-green-light) !important;
+  border-color: rgba(0, 98, 65, 0.22) !important;
+  color: var(--sb-house-green) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] .small {
+  background: var(--sb-neutral-warm) !important;
+  border-color: var(--sb-ceramic) !important;
+  color: var(--sb-ink-soft) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] b[onclick="openOpsModal()"] {
+  color: var(--sb-gold-dark) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] b[onclick="openCashOutModal()"] {
+  color: var(--sb-starbucks-green) !important;
+}
+.ramadhan-mode-wrap > div[style*="background:#eff6ff"] b[onclick="openStaffBonusWdListModal()"] {
+  color: var(--sb-green-accent) !important;
+}
+
+/* Produk Digital PPOB strip, Samdex TV card & Catatan Harian inside Mode Ramadhan */
+.ramadhan-mode-wrap .edc-ppob-strip {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+.ramadhan-mode-wrap .edc-ppob-strip span[style*="background:#f97316"] {
+  background: var(--sb-house-green) !important;
+  color: var(--sb-gold-light, #dfc49d) !important;
+  border-radius: 50px !important;
+}
+.ramadhan-mode-wrap .edc-ppob-strip span[style*="background:#fff7ed"] {
+  background: var(--sb-green-light) !important;
+  border: 1px solid rgba(0, 98, 65, 0.18) !important;
+  color: var(--sb-starbucks-green) !important;
+  border-radius: 50px !important;
+}
+.ramadhan-mode-wrap .card,
+.ramadhan-mode-wrap .daily-note-card {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: var(--sb-card-shadow) !important;
+}
+
+/* Bottom nav icon accent even when empty in Mode Ramadhan */
+body:has(.ramadhan-mode-wrap) .nav .nav-qris-icon-wrap {
+  background: var(--sb-green-light) !important;
+  color: var(--sb-starbucks-green) !important;
+  border-radius: 50px !important;
+}
+
+/* Mode Ramadhan Payment, QR, and PIN Modals (Starbucks Color-Block) */
+.modal.tx-modal.ramadhan-pay-modal,
+.modal.tx-modal.ramadhan-qr-modal,
+.modal.tx-modal.ramadhan-pin-modal {
+  background: var(--sb-white) !important;
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: var(--sb-frap-shadow) !important;
+}
+.modal.tx-modal.ramadhan-pay-modal::before,
+.modal.tx-modal.ramadhan-qr-modal::before,
+.modal.tx-modal.ramadhan-pin-modal::before {
+  display: none !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .modal-head,
+.modal.tx-modal.ramadhan-qr-modal .modal-head,
+.modal.tx-modal.ramadhan-pin-modal .modal-head {
+  background: var(--sb-house-green) !important;
+  color: #ffffff !important;
+  border-radius: 14px !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .modal-head .modal-title,
+.modal.tx-modal.ramadhan-qr-modal .modal-head .modal-title,
+.modal.tx-modal.ramadhan-pin-modal .modal-head .modal-title {
+  color: #ffffff !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .modal-head .icon,
+.modal.tx-modal.ramadhan-qr-modal .modal-head .icon,
+.modal.tx-modal.ramadhan-pin-modal .modal-head .icon {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border-radius: 50px !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-cash {
+  background: var(--sb-green-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 50px !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  transition: transform 0.18s ease !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-cash:active {
+  background: var(--sb-starbucks-green) !important;
+  transform: scale(0.95) !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-edc {
+  background: var(--sb-gold) !important;
+  color: var(--sb-house-green) !important;
+  border: none !important;
+  border-radius: 50px !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+  transition: transform 0.18s ease !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-edc:active {
+  transform: scale(0.95) !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-cancel {
+  width: 100%;
+  height: 46px;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 50px !important;
+  background: #ffffff !important;
+  border: 1.5px solid var(--sb-red) !important;
+  color: var(--sb-red) !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: transform 0.18s ease !important;
+}
+.modal.tx-modal.ramadhan-pay-modal .rmd-pay-cancel:active {
+  transform: scale(0.95) !important;
+}
+.modal.tx-modal.ramadhan-pin-modal #ramadhanPinInput:focus {
+  border-color: var(--sb-green-accent) !important;
+}
