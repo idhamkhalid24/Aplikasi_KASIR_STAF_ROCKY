@@ -1455,8 +1455,23 @@ function dedupeAttendanceRows(rows) {
   });
   return sortDesc([...map.values()]);
 }
+let nativeSplashActive = Boolean(
+  window.AndroidStaff && typeof window.AndroidStaff.dismissSplash === "function"
+);
+function dismissNativeSplash() {
+  if (!nativeSplashActive) return;
+  nativeSplashActive = false;
+  try {
+    $("loading").style.display = "none";
+    window.AndroidStaff.dismissSplash();
+  } catch (e) {}
+}
 function showLoad(v) {
   state.busy = !!v;
+  if (v && nativeSplashActive) {
+    $("loading").style.display = "none";
+    return;
+  }
   $("loading").style.display = v ? "flex" : "none";
 }
 const setBusy = (v) => showLoad(v);
@@ -3455,6 +3470,8 @@ function renderLogin() {
       </div>
     </div>
   </div>`;
+  const raf = window.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+  raf(dismissNativeSplash);
 }
 let androidStaffSessionSignature = "";
 function syncAndroidStaffSession() {
@@ -4542,6 +4559,7 @@ async function loadStaffData(opts = {}) {
   if (typeof scheduleDailyTargetCheck === "function") scheduleDailyTargetCheck();
   if (!silent) showLoad(false);
   render();
+  (window.requestAnimationFrame || ((fn) => setTimeout(fn, 16)))(dismissNativeSplash);
   checkStaffApkRelease(false);
   notifyNewManualBonuses();
   notifyNewBonusWithdrawals();
