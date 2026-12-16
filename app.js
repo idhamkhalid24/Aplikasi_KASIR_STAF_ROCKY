@@ -3589,6 +3589,7 @@ function nav() {
 function renderLogin() {
   try { document.body.classList.remove("is-ramadhan-user"); } catch {}
   nav();
+  if (typeof updateStaffApkVersionCornerBadge === "function") updateStaffApkVersionCornerBadge();
   const wavePath = "M0,0 L390,0 L390,30 C376,20 356,22 344,44 C332,68 310,82 288,74 C266,66 260,34 242,30 C222,26 216,58 194,54 C174,50 166,22 146,28 C126,34 126,76 102,78 C78,80 68,42 46,38 C26,34 14,50 0,46 Z";
   page.innerHTML = `<div class="login login-modern login-wave">
     <div class="wave-shell">
@@ -3701,6 +3702,7 @@ function renderNow() {
   syncAndroidStaffSession();
   if (typeof syncStaffPublicIpToDb === "function") syncStaffPublicIpToDb(false);
   nav();
+  if (typeof updateStaffApkVersionCornerBadge === "function") updateStaffApkVersionCornerBadge();
   if (state.page === "history") {
     // Reset cache kemarin jika sudah ganti hari
     if (state.staffDrawerYesterday && state.staffDrawerYesterday.dk && state.staffDrawerYesterday.dk !== yesterdayKey()) {
@@ -15094,6 +15096,27 @@ function getStaffApkUpdateStatus() {
   };
 }
 
+function updateStaffApkVersionCornerBadge() {
+  if (typeof document === "undefined" || !document.body) return;
+  const st = getStaffApkUpdateStatus();
+  let el = document.getElementById("staffApkVersionBadge");
+  if (!st || !(st.currentCode > 0)) {
+    if (el) el.style.display = "none";
+    return;
+  }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "staffApkVersionBadge";
+    el.className = "apk-corner-badge";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+  }
+  const isLatest = !st.available && st.versionCode > 0 && st.currentCode >= st.versionCode;
+  el.textContent = isLatest ? `v${st.currentName} · Latest` : `v${st.currentName}`;
+  el.classList.toggle("is-latest", isLatest);
+  el.style.display = "block";
+}
+
 function staffApkUpdateBanner() {
   const st = getStaffApkUpdateStatus();
   if (!st.available) return "";
@@ -15102,7 +15125,7 @@ function staffApkUpdateBanner() {
     <div onclick="openStaffApkUpdateModal()" style="margin-bottom:10px;background:${isMand ? "linear-gradient(135deg,#fef2f2,#fee2e2)" : "linear-gradient(135deg,#eff6ff,#dbeafe)"};border:1.5px solid ${isMand ? "#f87171" : "#60a5fa"};border-radius:16px;padding:11px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;box-shadow:0 4px 12px rgba(37,99,235,0.12);">
       <div style="min-width:0;flex:1;">
         <div style="font-size:11px;font-weight:900;color:${isMand ? "#991b1b" : "#1e3a8a"};display:flex;align-items:center;gap:6px;">
-          <span>${isMand ? "⚠️ WAJIB UPDATE APK" : "📲 UPDATE APK TERSEDIA"}</span>
+          <span>${isMand ? "WAJIB UPDATE APK" : "UPDATE APK TERSEDIA"}</span>
           <span style="background:${isMand ? "#dc2626" : "#2563eb"};color:#fff;font-size:9.5px;padding:1px 6px;border-radius:999px;">v${esc(st.versionName)}</span>
         </div>
         <div style="font-size:11px;color:${isMand ? "#b91c1c" : "#1d4ed8"};font-weight:700;margin-top:3px;line-height:1.35;">

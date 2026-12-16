@@ -5985,3 +5985,25 @@ body.is-ramadhan-user .wx-modal-cell-c,
 body.is-ramadhan-user .wx-modal-row b {
   color: var(--sb-ink) !important;
 }
+
+/* Subtle APK version badge in bottom-right corner */
+.apk-corner-badge {
+  position: fixed;
+  right: 12px;
+  bottom: calc(1px + var(--safe));
+  z-index: 60;
+  pointer-events: none;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #64748b;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.apk-corner-badge.is-latest {
+  color: #059669;
+}
+body.is-ramadhan-user .apk-corner-badge.is-latest {
+  color: var(--sb-green-accent);
+}
