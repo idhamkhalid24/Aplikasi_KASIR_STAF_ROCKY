@@ -152,6 +152,19 @@ function showStaffStoreInfoDetail() {
 }
 window.showStaffStoreInfoDetail = showStaffStoreInfoDetail;
 
+function currentWibHour() {
+  try {
+    const h = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      hour12: false,
+    }).format(new Date());
+    const n = Number(h);
+    if (Number.isFinite(n)) return n % 24;
+  } catch {}
+  return new Date().getHours();
+}
+
 function staffStoreInfoStrip() {
   const info = staffStoreInfoState.info;
   if (!info || typeof info !== "object") return "";
@@ -162,11 +175,17 @@ function staffStoreInfoStrip() {
     );
     const p = info.todayParts;
     if (p && typeof p === "object") {
-      const segs = [
-        p.pagi?.kondisi ? `<span class="wx-seg" title="Pagi: ${esc(p.pagi.kondisi)}">Pagi ${weatherIconSvg(p.pagi.kondisi, 12, false)}</span>` : "",
-        p.siang?.kondisi ? `<span class="wx-seg" title="Siang: ${esc(p.siang.kondisi)}">Siang ${weatherIconSvg(p.siang.kondisi, 12, false)}</span>` : "",
-        p.sore?.kondisi ? `<span class="wx-seg" title="Sore: ${esc(p.sore.kondisi)}">Sore ${weatherIconSvg(p.sore.kondisi, 12, false)}</span>` : "",
-      ].filter(Boolean);
+      const wibHour = currentWibHour();
+      const segDefs = [
+        { key: "pagi", label: "Pagi", endHour: 10 },
+        { key: "siang", label: "Siang", endHour: 14 },
+        { key: "sore", label: "Sore", endHour: 17 },
+        { key: "malam", label: "Malam", endHour: 23 },
+      ];
+      const segs = segDefs
+        .filter((d) => wibHour <= d.endHour && p[d.key]?.kondisi)
+        .slice(0, 3)
+        .map((d) => `<span class="wx-seg" title="${d.label}: ${esc(p[d.key].kondisi)}">${d.label} ${weatherIconSvg(p[d.key].kondisi, 12, false)}</span>`);
       if (segs.length) {
         rows.push(`<div class="wx-strip-parts">${segs.join('<span class="wx-dot">·</span>')}</div>`);
       }
