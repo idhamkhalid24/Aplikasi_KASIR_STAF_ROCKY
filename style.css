@@ -5817,3 +5817,171 @@ body.is-ramadhan-user .weather-alert-banner.is-medium .weather-alert-pill {
   background: var(--sb-gold-dark) !important;
   color: #ffffff !important;
 }
+
+/* Compact colored weather strip & detail modal */
+.wx-strip {
+  min-width: 0;
+  flex: 1;
+  text-align: right;
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.wx-ico {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.wx-strip-cur {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+.wx-strip-parts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.2px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.2;
+}
+.wx-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.wx-dot {
+  opacity: 0.55;
+}
+.wx-strip-holiday {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fef08a;
+  line-height: 1.25;
+  margin-top: 1px;
+}
+.modal.tx-modal.weather-detail-modal {
+  width: min(350px, calc(100vw - 28px)) !important;
+  max-width: 350px !important;
+}
+.wx-modal-alert {
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.wx-modal-alert.is-medium {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+.wx-modal-alert-t {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.wx-modal-alert-d {
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.wx-modal-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.wx-modal-now-main {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.wx-modal-now-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 2px;
+}
+.wx-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.wx-modal-cell {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 4px;
+  text-align: center;
+}
+.wx-modal-cell-k {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+.wx-modal-cell-v {
+  margin: 3px 0 2px;
+}
+.wx-modal-cell-c {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.wx-modal-cell-s {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 1px;
+}
+.wx-modal-extras {
+  margin-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wx-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+.wx-modal-row span {
+  color: #64748b;
+  font-weight: 600;
+}
+.wx-modal-row b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0f172a;
+  font-weight: 700;
+  text-align: right;
+}
+body.is-ramadhan-user .wx-modal-now,
+body.is-ramadhan-user .wx-modal-cell {
+  background: var(--sb-neutral-cool) !important;
+  border-color: var(--sb-ceramic) !important;
+  box-shadow: none !important;
+}
+body.is-ramadhan-user .wx-modal-now-main,
+body.is-ramadhan-user .wx-modal-cell-c,
+body.is-ramadhan-user .wx-modal-row b {
+  color: var(--sb-ink) !important;
+}

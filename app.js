@@ -56,39 +56,98 @@ async function refreshStaffStoreInfo(force = false) {
   }
 }
 
+function weatherIconSvg(label, size = 13, onLight = false) {
+  const s = String(label || "").toLowerCase();
+  const sz = Number(size) || 13;
+  const sun = onLight ? "#f59e0b" : "#facc15";
+  const cloudMain = onLight ? "#94a3b8" : "#e2e8f0";
+  const cloudDark = onLight ? "#64748b" : "#cbd5e1";
+  const rain = onLight ? "#0284c7" : "#38bdf8";
+  const drizzle = onLight ? "#38bdf8" : "#7dd3fc";
+  const bolt = onLight ? "#d97706" : "#facc15";
+
+  let inner = "";
+  if (s.includes("petir") || s.includes("badai")) {
+    inner = `<path d="M7 15h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 7a3.8 3.8 0 0 0-.2 8Z" fill="${cloudDark}"/><path d="M12.5 13 10 18h2.6l-.8 4 3.7-5.5h-2.5L14 13Z" fill="${bolt}"/>`;
+  } else if (s.includes("hujan")) {
+    inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M8.5 16.5 7 20.5M12.5 16.5 11 20.5M16.5 16.5 15 20.5" stroke="${rain}" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (s.includes("gerimis")) {
+    inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M9.5 16.8 8.7 19.2M14.5 16.8 13.7 19.2" stroke="${drizzle}" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (s.includes("cerah berawan") || s === "berawan") {
+    inner = `<circle cx="9.2" cy="9.2" r="3.8" fill="${sun}"/><path d="M8 17h9.2a3.3 3.3 0 0 0 .2-6.6 4.5 4.5 0 0 0-8.6-.9A3.5 3.5 0 0 0 8 17Z" fill="${cloudMain}"/>`;
+  } else if (s.includes("mendung") || s.includes("kabut") || s.includes("awan")) {
+    inner = `<path d="M6.5 17h10.5a3.8 3.8 0 0 0 .3-7.6A5.2 5.2 0 0 0 7.2 8.2a4.1 4.1 0 0 0-.7 8.8Z" fill="${cloudDark}"/>`;
+  } else {
+    inner = `<circle cx="12" cy="12" r="4.5" fill="${sun}"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" stroke="${sun}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  return `<svg class="wx-ico" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${inner}</svg>`;
+}
+
 function showStaffStoreInfoDetail() {
   const info = staffStoreInfoState.info;
   if (!info) return;
+  const p = info.todayParts && typeof info.todayParts === "object" ? info.todayParts : null;
+  const windBits = [];
+  if (info.currentWindKmj != null) windBits.push(`Angin ${info.currentWindKmj} km/j`);
+  if (info.currentGustKmj != null) windBits.push(`hembusan ${info.currentGustKmj} km/j`);
+  const srcLabel = info.weatherSource || "Open-Meteo";
+
+  if (typeof modal === "function") {
+    const alertHtml = info.weatherAlert?.active
+      ? `<div class="wx-modal-alert ${info.weatherAlert.severity === "high" ? "is-high" : "is-medium"}">
+          <div class="wx-modal-alert-t">⚠ ${esc(info.weatherAlert.title)} (${esc(info.weatherAlert.timing || "Waspada")})</div>
+          <div class="wx-modal-alert-d">${esc(info.weatherAlert.detail || "")}</div>
+        </div>`
+      : "";
+    const partsHtml = p
+      ? `<div class="wx-modal-grid">
+          ${["pagi", "siang", "sore", "malam"].map((k) => {
+            const s = p[k];
+            if (!s || !s.kondisi) return "";
+            const sub = [s.suhu_c != null ? `${s.suhu_c}°C` : "", s.peluang_hujan != null ? `${s.peluang_hujan}%` : ""].filter(Boolean).join(" · ");
+            return `<div class="wx-modal-cell">
+              <div class="wx-modal-cell-k">${esc(s.label || k)}</div>
+              <div class="wx-modal-cell-v">${weatherIconSvg(s.kondisi, 18, true)}</div>
+              <div class="wx-modal-cell-c">${esc(s.short || s.kondisi)}</div>
+              ${sub ? `<div class="wx-modal-cell-s">${esc(sub)}</div>` : ""}
+            </div>`;
+          }).join("")}
+        </div>`
+      : "";
+    const extras = [];
+    if (info.bmkgBesok) {
+      extras.push(`<div class="wx-modal-row"><span>Besok</span><b>${weatherIconSvg(info.bmkgBesok, 14, true)} ${esc(info.bmkgBesok)}</b></div>`);
+    }
+    if (info.bmkgGempa) {
+      extras.push(`<div class="wx-modal-row"><span>Gempa (BMKG)</span><b>${esc(info.bmkgGempa)}</b></div>`);
+    }
+    if (info.holidayToday) {
+      extras.push(`<div class="wx-modal-row"><span>Libur Hari Ini</span><b>${esc(info.holidayToday.nama)}</b></div>`);
+    } else if (info.holidayTomorrow) {
+      extras.push(`<div class="wx-modal-row"><span>Libur Besok</span><b>${esc(info.holidayTomorrow.nama)}</b></div>`);
+    } else if (info.holidayNext) {
+      extras.push(`<div class="wx-modal-row"><span>Libur (${esc(info.holidayNext.tanggal)})</span><b>${esc(info.holidayNext.nama)}</b></div>`);
+    }
+    const body = `
+      ${alertHtml}
+      <div class="wx-modal-now">
+        <div class="wx-modal-now-ico">${weatherIconSvg(info.bmkgKondisi || "Berawan", 34, true)}</div>
+        <div>
+          <div class="wx-modal-now-main">${esc(info.bmkgKondisi || "-")}${info.bmkgSuhuC != null ? ` · ${info.bmkgSuhuC}°C` : ""}</div>
+          <div class="wx-modal-now-sub">${esc(info.wilayah || "Cicurug, Sukabumi")} · ${esc(srcLabel)}${windBits.length ? ` · ${esc(windBits.join(", "))}` : ""}</div>
+        </div>
+      </div>
+      ${partsHtml}
+      ${extras.length ? `<div class="wx-modal-extras">${extras.join("")}</div>` : ""}
+    `;
+    const actions = `<button type="button" class="btn primary" onclick="closeModal(true)">Tutup</button>`;
+    modal("Info Cuaca & Toko", body, actions, "tx-modal weather-detail-modal");
+    return;
+  }
+
   const lines = [];
-  if (info.weatherAlert?.active) {
-    lines.push(`⚠ ${info.weatherAlert.title} (${info.weatherAlert.timing}): ${info.weatherAlert.detail}`);
-  }
-  const srcLabel = info.weatherSource ? `${info.weatherSource}` : "BMKG";
-  if (info.bmkgKondisi) {
-    const windBits = [];
-    if (info.currentWindKmj != null) windBits.push(`Angin ${info.currentWindKmj} km/j`);
-    if (info.currentGustKmj != null) windBits.push(`hembusan ${info.currentGustKmj} km/j`);
-    lines.push(`Cuaca (${info.wilayah || "Cicurug"} · ${srcLabel}): ${info.bmkgKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}${windBits.length ? ` · ${windBits.join(", ")}` : ""}`);
-  }
-  const p = info.todayParts;
-  if (p && typeof p === "object") {
-    const segs = ["pagi", "siang", "sore", "malam"]
-      .map((k) => {
-        const s = p[k];
-        if (!s || !s.kondisi) return "";
-        const extra = [];
-        if (s.suhu_c != null) extra.push(`${s.suhu_c}°C`);
-        if (s.peluang_hujan != null) extra.push(`${s.peluang_hujan}%`);
-        return `${s.label || k}: ${s.kondisi}${extra.length ? ` (${extra.join(", ")})` : ""}`;
-      })
-      .filter(Boolean);
-    if (segs.length) lines.push(`Hari ini: ${segs.join(" · ")}`);
-  }
-  if (info.bmkgBesok) lines.push(`Prakiraan Besok: ${info.bmkgBesok}`);
-  if (info.bmkgGempa) lines.push(`Gempa Terkini (BMKG): ${info.bmkgGempa}`);
-  if (info.holidayToday) lines.push(`Libur Hari Ini: ${info.holidayToday.nama}`);
-  else if (info.holidayTomorrow) lines.push(`Libur Besok: ${info.holidayTomorrow.nama}`);
-  else if (info.holidayNext) lines.push(`Libur Terdekat (${info.holidayNext.tanggal}): ${info.holidayNext.nama}`);
+  if (info.bmkgKondisi) lines.push(`${info.bmkgKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}`);
+  if (info.bmkgBesok) lines.push(`Besok: ${info.bmkgBesok}`);
   if (lines.length) toast(lines.join(" | "));
 }
 window.showStaffStoreInfoDetail = showStaffStoreInfoDetail;
@@ -98,27 +157,19 @@ function staffStoreInfoStrip() {
   if (!info || typeof info !== "object") return "";
   const rows = [];
   if (info.bmkgKondisi) {
-    const curPrefix = info.weatherSource === "Open-Meteo" ? "Sekarang" : "BMKG";
     rows.push(
-      `<div style="font-size:10px;font-weight:850;color:#ffffff;line-height:1.3">${curPrefix}: ${esc(info.bmkgKondisi)}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}</div>`
+      `<div class="wx-strip-cur"><span>${esc(info.bmkgKondisi)}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}</span></div>`
     );
     const p = info.todayParts;
     if (p && typeof p === "object") {
-      const partText = [
-        p.pagi?.short ? `Pg ${p.pagi.short}` : "",
-        p.siang?.short ? `Sg ${p.siang.short}` : "",
-        p.sore?.short ? `Sr ${p.sore.short}` : "",
-      ].filter(Boolean).join(" · ");
-      if (partText) {
-        rows.push(
-          `<div style="font-size:8.6px;font-weight:700;color:rgba(255,255,255,.92);line-height:1.25">${esc(partText)}</div>`
-        );
+      const segs = [
+        p.pagi?.kondisi ? `<span class="wx-seg" title="Pagi: ${esc(p.pagi.kondisi)}">Pagi ${weatherIconSvg(p.pagi.kondisi, 12, false)}</span>` : "",
+        p.siang?.kondisi ? `<span class="wx-seg" title="Siang: ${esc(p.siang.kondisi)}">Siang ${weatherIconSvg(p.siang.kondisi, 12, false)}</span>` : "",
+        p.sore?.kondisi ? `<span class="wx-seg" title="Sore: ${esc(p.sore.kondisi)}">Sore ${weatherIconSvg(p.sore.kondisi, 12, false)}</span>` : "",
+      ].filter(Boolean);
+      if (segs.length) {
+        rows.push(`<div class="wx-strip-parts">${segs.join('<span class="wx-dot">·</span>')}</div>`);
       }
-    }
-    if (info.bmkgBesok) {
-      rows.push(
-        `<div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.84);line-height:1.25">Besok: ${esc(info.bmkgBesok)}</div>`
-      );
     }
   }
   let holidayText = "";
@@ -130,12 +181,10 @@ function staffStoreInfoStrip() {
     holidayText = `Libur ${shortDt}: ${info.holidayNext.nama}`;
   }
   if (holidayText) {
-    rows.push(
-      `<div style="font-size:9.5px;font-weight:850;color:#fef08a;line-height:1.3;margin-top:2px">${esc(holidayText)}</div>`
-    );
+    rows.push(`<div class="wx-strip-holiday">${esc(holidayText)}</div>`);
   }
   if (!rows.length) return "";
-  return `<div onclick="event.stopPropagation();showStaffStoreInfoDetail()" style="min-width:0;flex:1;text-align:right;position:relative;z-index:2;cursor:pointer">${rows.join("")}</div>`;
+  return `<div class="wx-strip" onclick="event.stopPropagation();showStaffStoreInfoDetail()">${rows.join("")}</div>`;
 }
 
 // === SUPABASE MIGRATION CONFIG ===
