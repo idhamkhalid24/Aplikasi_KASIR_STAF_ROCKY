@@ -56,7 +56,7 @@ async function refreshStaffStoreInfo(force = false) {
   }
 }
 
-function weatherIconSvg(label, size = 13, onLight = false) {
+function weatherIconSvg(label, size = 13, onLight = false, isWindy = false) {
   const s = String(label || "").toLowerCase();
   const sz = Number(size) || 13;
   const sun = onLight ? "#f59e0b" : "#facc15";
@@ -65,14 +65,24 @@ function weatherIconSvg(label, size = 13, onLight = false) {
   const rain = onLight ? "#0284c7" : "#38bdf8";
   const drizzle = onLight ? "#38bdf8" : "#7dd3fc";
   const bolt = onLight ? "#d97706" : "#facc15";
+  const wind = onLight ? "#0d9488" : "#5eead4";
+  const windy = Boolean(isWindy) || s.includes("angin");
 
   let inner = "";
   if (s.includes("petir") || s.includes("badai")) {
-    inner = `<path d="M7 15h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 7a3.8 3.8 0 0 0-.2 8Z" fill="${cloudDark}"/><path d="M12.5 13 10 18h2.6l-.8 4 3.7-5.5h-2.5L14 13Z" fill="${bolt}"/>`;
-  } else if (s.includes("hujan")) {
-    inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M8.5 16.5 7 20.5M12.5 16.5 11 20.5M16.5 16.5 15 20.5" stroke="${rain}" stroke-width="2" stroke-linecap="round"/>`;
-  } else if (s.includes("gerimis")) {
-    inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M9.5 16.8 8.7 19.2M14.5 16.8 13.7 19.2" stroke="${drizzle}" stroke-width="2" stroke-linecap="round"/>`;
+    inner = windy
+      ? `<path d="M7 13h9a3.2 3.2 0 0 0 .3-6.4A4.6 4.6 0 0 0 7.2 5.7a3.5 3.5 0 0 0-.2 7.3Z" fill="${cloudDark}"/><path d="M3 16h7.5M14.5 16H21" stroke="${wind}" stroke-width="1.9" stroke-linecap="round"/><path d="M12.3 12 10 17h2.4l-.8 4.2 3.6-5.3h-2.3L13.8 12Z" fill="${bolt}"/>`
+      : `<path d="M7 15h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 7a3.8 3.8 0 0 0-.2 8Z" fill="${cloudDark}"/><path d="M12.5 13 10 18h2.6l-.8 4 3.7-5.5h-2.5L14 13Z" fill="${bolt}"/>`;
+  } else if (s.includes("hujan") || s.includes("gerimis")) {
+    if (windy) {
+      inner = `<path d="M6.5 12.5h9.2a3.2 3.2 0 0 0 .3-6.4A4.6 4.6 0 0 0 6.8 5.2a3.4 3.4 0 0 0-.3 7.3Z" fill="${cloudMain}"/><path d="M3 15h10M15.5 15H21" stroke="${wind}" stroke-width="1.8" stroke-linecap="round"/><path d="M8 17.2 5.5 21M12.8 17.2 10.3 21M17.5 17.2 15 21" stroke="${rain}" stroke-width="1.9" stroke-linecap="round"/>`;
+    } else if (s.includes("hujan")) {
+      inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M8.5 16.5 7 20.5M12.5 16.5 11 20.5M16.5 16.5 15 20.5" stroke="${rain}" stroke-width="2" stroke-linecap="round"/>`;
+    } else {
+      inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M9.5 16.8 8.7 19.2M14.5 16.8 13.7 19.2" stroke="${drizzle}" stroke-width="2" stroke-linecap="round"/>`;
+    }
+  } else if (windy) {
+    inner = `<path d="M3 9h11.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h8" stroke="${wind}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
   } else if (s.includes("cerah berawan") || s === "berawan") {
     inner = `<circle cx="9.2" cy="9.2" r="3.8" fill="${sun}"/><path d="M8 17h9.2a3.3 3.3 0 0 0 .2-6.6 4.5 4.5 0 0 0-8.6-.9A3.5 3.5 0 0 0 8 17Z" fill="${cloudMain}"/>`;
   } else if (s.includes("mendung") || s.includes("kabut") || s.includes("awan")) {
@@ -104,10 +114,10 @@ function showStaffStoreInfoDetail() {
           ${["pagi", "siang", "sore", "malam"].map((k) => {
             const s = p[k];
             if (!s || !s.kondisi) return "";
-            const sub = [s.suhu_c != null ? `${s.suhu_c}°C` : "", s.peluang_hujan != null ? `${s.peluang_hujan}%` : ""].filter(Boolean).join(" · ");
+            const sub = [s.suhu_c != null ? `${s.suhu_c}°C` : "", s.peluang_hujan != null ? `${s.peluang_hujan}%` : "", s.is_angin && s.gust_kmj ? `${s.gust_kmj} km/j` : ""].filter(Boolean).join(" · ");
             return `<div class="wx-modal-cell">
               <div class="wx-modal-cell-k">${esc(s.label || k)}</div>
-              <div class="wx-modal-cell-v">${weatherIconSvg(s.kondisi, 18, true)}</div>
+              <div class="wx-modal-cell-v">${weatherIconSvg(s.kondisi, 18, true, s.is_angin === true)}</div>
               <div class="wx-modal-cell-c">${esc(s.short || s.kondisi)}</div>
               ${sub ? `<div class="wx-modal-cell-s">${esc(sub)}</div>` : ""}
             </div>`;
@@ -185,7 +195,7 @@ function staffStoreInfoStrip() {
       const segs = segDefs
         .filter((d) => wibHour <= d.endHour && p[d.key]?.kondisi)
         .slice(0, 3)
-        .map((d) => `<span class="wx-seg" title="${d.label}: ${esc(p[d.key].kondisi)}">${d.label} ${weatherIconSvg(p[d.key].kondisi, 12, false)}</span>`);
+        .map((d) => `<span class="wx-seg" title="${d.label}: ${esc(p[d.key].kondisi)}${p[d.key].is_angin ? " · Angin kencang" : ""}">${d.label} ${weatherIconSvg(p[d.key].kondisi, 12, false, p[d.key].is_angin === true)}</span>`);
       if (segs.length) {
         rows.push(`<div class="wx-strip-parts">${segs.join('<span class="wx-dot">·</span>')}</div>`);
       }
