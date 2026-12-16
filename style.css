@@ -5726,3 +5726,94 @@ body.is-ramadhan-user .modal:not(.apk-update-modal) .modal-head .icon {
   color: #ffffff !important;
   border-radius: 50px !important;
 }
+
+/* Extreme weather alarm banner (flat, zero shadow in Mode Ramadhan) */
+.weather-alert-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  cursor: pointer;
+}
+.weather-alert-banner.is-medium {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+.weather-alert-main {
+  min-width: 0;
+  flex: 1;
+}
+.weather-alert-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.weather-alert-pill {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 50px;
+  background: #dc2626;
+  color: #ffffff;
+}
+.weather-alert-banner.is-medium .weather-alert-pill {
+  background: #d97706;
+  color: #ffffff;
+}
+.weather-alert-detail {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+  opacity: 0.92;
+}
+.weather-alert-src {
+  opacity: 0.72;
+  font-weight: 700;
+}
+.weather-alert-close {
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  border-radius: 50px;
+  padding: 4px 11px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+body.is-ramadhan-user .weather-alert-banner {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+body.is-ramadhan-user .weather-alert-banner.is-high {
+  background: rgba(200, 32, 20, 0.08) !important;
+  border-color: rgba(200, 32, 20, 0.35) !important;
+  color: var(--sb-red) !important;
+}
+body.is-ramadhan-user .weather-alert-banner.is-high .weather-alert-pill {
+  background: var(--sb-red) !important;
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .weather-alert-banner.is-medium {
+  background: var(--sb-gold-lightest) !important;
+  border-color: var(--sb-gold) !important;
+  color: var(--sb-gold-dark) !important;
+}
+body.is-ramadhan-user .weather-alert-banner.is-medium .weather-alert-pill {
+  background: var(--sb-gold-dark) !important;
+  color: #ffffff !important;
+}

@@ -7,6 +7,35 @@ try {
   if (savedStore && typeof savedStore === "object") staffStoreInfoState.info = savedStore;
 } catch {}
 
+const ROCKY_WEATHER_ALERT_DISMISSED_KEY = "rocky_weather_alert_dismissed_v1";
+
+function dismissStaffWeatherAlert() {
+  const alertId = staffStoreInfoState.info?.weatherAlert?.id || "";
+  if (alertId) {
+    try { localStorage.setItem(ROCKY_WEATHER_ALERT_DISMISSED_KEY, alertId); } catch {}
+  }
+  render();
+}
+window.dismissStaffWeatherAlert = dismissStaffWeatherAlert;
+
+function staffWeatherAlertBanner() {
+  const alert = staffStoreInfoState.info?.weatherAlert;
+  if (!alert || !alert.active || !alert.id) return "";
+  try {
+    if (localStorage.getItem(ROCKY_WEATHER_ALERT_DISMISSED_KEY) === alert.id) return "";
+  } catch {}
+  const isHigh = alert.severity === "high";
+  return `
+    <div class="weather-alert-banner ${isHigh ? "is-high" : "is-medium"}" role="alert" onclick="showStaffStoreInfoDetail()">
+      <div class="weather-alert-main">
+        <div class="weather-alert-title">⚠ ${esc(alert.title || "Peringatan Cuaca Ekstrem")} <span class="weather-alert-pill">${esc(alert.timing || "Waspada")}</span></div>
+        <div class="weather-alert-detail">${esc(alert.detail || "")}${alert.source ? ` <span class="weather-alert-src">(${esc(alert.source)})</span>` : ""}</div>
+      </div>
+      <button type="button" class="weather-alert-close" onclick="event.stopPropagation();dismissStaffWeatherAlert()" aria-label="Tutup peringatan cuaca">OK</button>
+    </div>
+  `;
+}
+
 async function refreshStaffStoreInfo(force = false) {
   if (staffStoreInfoState.busy) return;
   if (!force && staffStoreInfoState.loadedAt && Date.now() - staffStoreInfoState.loadedAt < 15 * 60 * 1000) return;
@@ -31,10 +60,31 @@ function showStaffStoreInfoDetail() {
   const info = staffStoreInfoState.info;
   if (!info) return;
   const lines = [];
-  if (info.bmkgKondisi) {
-    lines.push(`BMKG (${info.wilayah || "Cicurug"}): ${info.bmkgKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}`);
+  if (info.weatherAlert?.active) {
+    lines.push(`⚠ ${info.weatherAlert.title} (${info.weatherAlert.timing}): ${info.weatherAlert.detail}`);
   }
-  if (info.bmkgBesok) lines.push(`Prakiraan Besok (BMKG): ${info.bmkgBesok}`);
+  const srcLabel = info.weatherSource ? `${info.weatherSource}` : "BMKG";
+  if (info.bmkgKondisi) {
+    const windBits = [];
+    if (info.currentWindKmj != null) windBits.push(`Angin ${info.currentWindKmj} km/j`);
+    if (info.currentGustKmj != null) windBits.push(`hembusan ${info.currentGustKmj} km/j`);
+    lines.push(`Cuaca (${info.wilayah || "Cicurug"} · ${srcLabel}): ${info.bmkgKondisi}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}${windBits.length ? ` · ${windBits.join(", ")}` : ""}`);
+  }
+  const p = info.todayParts;
+  if (p && typeof p === "object") {
+    const segs = ["pagi", "siang", "sore", "malam"]
+      .map((k) => {
+        const s = p[k];
+        if (!s || !s.kondisi) return "";
+        const extra = [];
+        if (s.suhu_c != null) extra.push(`${s.suhu_c}°C`);
+        if (s.peluang_hujan != null) extra.push(`${s.peluang_hujan}%`);
+        return `${s.label || k}: ${s.kondisi}${extra.length ? ` (${extra.join(", ")})` : ""}`;
+      })
+      .filter(Boolean);
+    if (segs.length) lines.push(`Hari ini: ${segs.join(" · ")}`);
+  }
+  if (info.bmkgBesok) lines.push(`Prakiraan Besok: ${info.bmkgBesok}`);
   if (info.bmkgGempa) lines.push(`Gempa Terkini (BMKG): ${info.bmkgGempa}`);
   if (info.holidayToday) lines.push(`Libur Hari Ini: ${info.holidayToday.nama}`);
   else if (info.holidayTomorrow) lines.push(`Libur Besok: ${info.holidayTomorrow.nama}`);
@@ -48,12 +98,26 @@ function staffStoreInfoStrip() {
   if (!info || typeof info !== "object") return "";
   const rows = [];
   if (info.bmkgKondisi) {
+    const curPrefix = info.weatherSource === "Open-Meteo" ? "Sekarang" : "BMKG";
     rows.push(
-      `<div style="font-size:10px;font-weight:850;color:#ffffff;line-height:1.3">BMKG: ${esc(info.bmkgKondisi)}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}</div>`
+      `<div style="font-size:10px;font-weight:850;color:#ffffff;line-height:1.3">${curPrefix}: ${esc(info.bmkgKondisi)}${info.bmkgSuhuC != null ? ` ${info.bmkgSuhuC}°C` : ""}</div>`
     );
+    const p = info.todayParts;
+    if (p && typeof p === "object") {
+      const partText = [
+        p.pagi?.short ? `Pg ${p.pagi.short}` : "",
+        p.siang?.short ? `Sg ${p.siang.short}` : "",
+        p.sore?.short ? `Sr ${p.sore.short}` : "",
+      ].filter(Boolean).join(" · ");
+      if (partText) {
+        rows.push(
+          `<div style="font-size:8.6px;font-weight:700;color:rgba(255,255,255,.92);line-height:1.25">${esc(partText)}</div>`
+        );
+      }
+    }
     if (info.bmkgBesok) {
       rows.push(
-        `<div style="font-size:9.2px;font-weight:700;color:rgba(255,255,255,.86);line-height:1.25">Besok: ${esc(info.bmkgBesok)}</div>`
+        `<div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.84);line-height:1.25">Besok: ${esc(info.bmkgBesok)}</div>`
       );
     }
   }
@@ -8179,7 +8243,7 @@ function home() {
       manualToday = manualBonusToday(),
       todayBonus = todayTxBonus + manualToday;
     const manualCard = "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8193,7 +8257,7 @@ function home() {
   const { cashFisik } = getTodayCashFisik();
   const showAttendCard = !isAttendanceFreeUser();
   const statGridHtml = `<div class="${showAttendCard ? "grid2 " : ""}staff-stat-grid" style="margin-top:8px${showAttendCard ? "" : ";display:grid;grid-template-columns:1fr"}"><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div>${showAttendCard ? `<div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div>` : ""}</div>`;
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -13820,6 +13884,7 @@ function renderFastCashier() {
   page.innerHTML = `
     <div class="wrap fast-cashier-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
       ${renderStaffQuickHeaderAndStatsHtml(meta)}
+      ${staffWeatherAlertBanner()}
       <div class="edc-bca-card">
         <div class="edc-bca-header">
           <div class="edc-bca-label-row">
@@ -14633,6 +14698,7 @@ function renderRamadhanCashier() {
   page.innerHTML = `
     <div class="wrap fast-cashier-wrap ramadhan-mode-wrap" style="padding-top:10px;padding-bottom:120px;max-width:540px;margin:0 auto;">
       ${renderStaffQuickHeaderAndStatsHtml(meta)}
+      ${staffWeatherAlertBanner()}
       ${staleBanner}
       ${activeQrBanner}
 
