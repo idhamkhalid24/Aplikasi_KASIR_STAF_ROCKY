@@ -15104,16 +15104,22 @@ function updateStaffApkVersionCornerBadge() {
     if (el) el.style.display = "none";
     return;
   }
+  const navEl = document.getElementById("nav");
+  const inNav = Boolean(navEl && state.user && navEl.style.display !== "none");
+  const parent = inNav ? navEl : document.body;
   if (!el) {
     el = document.createElement("div");
     el.id = "staffApkVersionBadge";
     el.className = "apk-corner-badge";
     el.setAttribute("aria-hidden", "true");
-    document.body.appendChild(el);
+  }
+  if (el.parentElement !== parent) {
+    parent.appendChild(el);
   }
   const isLatest = !st.available && st.versionCode > 0 && st.currentCode >= st.versionCode;
   el.textContent = isLatest ? `v${st.currentName} · Latest` : `v${st.currentName}`;
   el.classList.toggle("is-latest", isLatest);
+  el.classList.toggle("in-nav", inNav);
   el.style.display = "block";
 }
 
