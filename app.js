@@ -15117,7 +15117,7 @@ function updateStaffApkVersionCornerBadge() {
     parent.appendChild(el);
   }
   const isLatest = !st.available && st.versionCode > 0 && st.currentCode >= st.versionCode;
-  el.textContent = isLatest ? `v${st.currentName} · Latest` : `v${st.currentName}`;
+  el.textContent = isLatest ? "Latest" : `v${st.currentName}`;
   el.classList.toggle("is-latest", isLatest);
   el.classList.toggle("in-nav", inNav);
   el.style.display = "block";
