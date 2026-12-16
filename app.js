@@ -15229,13 +15229,10 @@ function applyStaffApkReleaseData(data, { openPrompt = true } = {}) {
   const st = getStaffApkUpdateStatus();
   if (st.available) {
     render();
-    if (openPrompt && (st.mandatory || lastPromptedStaffApkCode !== st.versionCode)) {
+    if (openPrompt && st.mandatory) {
       lastPromptedStaffApkCode = st.versionCode;
       setTimeout(() => {
-        if (
-          !document.querySelector("#modal.show") ||
-          (st.mandatory && !document.querySelector("#modal .apk-update-mandatory"))
-        ) {
+        if (!document.querySelector("#modal .apk-update-mandatory")) {
           openStaffApkUpdateModal();
         }
       }, 150);
@@ -15317,13 +15314,10 @@ async function checkStaffApkRelease(force = false) {
   const st = getStaffApkUpdateStatus();
   if (st.available) {
     render();
-    if (st.mandatory || lastPromptedStaffApkCode !== st.versionCode) {
+    if (st.mandatory) {
       lastPromptedStaffApkCode = st.versionCode;
       setTimeout(() => {
-        if (
-          !document.querySelector("#modal.show") ||
-          (st.mandatory && !document.querySelector("#modal .apk-update-mandatory"))
-        ) {
+        if (!document.querySelector("#modal .apk-update-mandatory")) {
           openStaffApkUpdateModal();
         }
       }, 150);
