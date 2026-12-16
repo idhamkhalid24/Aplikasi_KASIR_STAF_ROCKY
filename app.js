@@ -82,7 +82,13 @@ function weatherIconSvg(label, size = 13, onLight = false, isWindy = false) {
       inner = `<path d="M7 14h9.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.2 6a3.8 3.8 0 0 0-.2 8Z" fill="${cloudMain}"/><path d="M9.5 16.8 8.7 19.2M14.5 16.8 13.7 19.2" stroke="${drizzle}" stroke-width="2" stroke-linecap="round"/>`;
     }
   } else if (windy) {
-    inner = `<path d="M3 9h11.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h8" stroke="${wind}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (s.includes("cerah")) {
+      inner = `<circle cx="8" cy="8.5" r="3.5" fill="${sun}"/><path d="M8 2.5v1.6M2.5 8.5h1.6M4.2 4.7l1.1 1.1M11.8 4.7l-1.1 1.1" stroke="${sun}" stroke-width="1.6" stroke-linecap="round"/><path d="M3 14.5h12.5a2.3 2.3 0 1 0-2.2-3M3 18.5h14.5a2.3 2.3 0 1 1-2.2 3" stroke="${wind}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else if (s.includes("berawan") || s.includes("mendung") || s.includes("kabut") || s.includes("awan")) {
+      inner = `<path d="M6.5 13h9.5a3.2 3.2 0 0 0 .3-6.4A4.6 4.6 0 0 0 6.8 5.7a3.4 3.4 0 0 0-.3 7.3Z" fill="${cloudDark}"/><path d="M3 16h13a2 2 0 1 0-1.8-2.6M3 19.5h10.5" stroke="${wind}" stroke-width="1.9" stroke-linecap="round"/>`;
+    } else {
+      inner = `<path d="M3 9h11.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h8" stroke="${wind}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
   } else if (s.includes("cerah berawan") || s === "berawan") {
     inner = `<circle cx="9.2" cy="9.2" r="3.8" fill="${sun}"/><path d="M8 17h9.2a3.3 3.3 0 0 0 .2-6.6 4.5 4.5 0 0 0-8.6-.9A3.5 3.5 0 0 0 8 17Z" fill="${cloudMain}"/>`;
   } else if (s.includes("mendung") || s.includes("kabut") || s.includes("awan")) {
