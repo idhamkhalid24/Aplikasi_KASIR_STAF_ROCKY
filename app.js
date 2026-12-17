@@ -19362,6 +19362,7 @@ function openStaffInstantOrderForm(orderId = "") {
     </div>
 
     <div class="sio-go-dock">
+      <div id="sioDockErr" class="sio-go-dock-err" style="display:none;"></div>
       <div class="sio-go-dock-sum">
         <div class="sio-go-dock-meta">
           <span>Total tagihan WA</span>
@@ -19505,14 +19506,22 @@ window.copyStaffIoInvoice = () => {
 window.submitStaffIo = async (mode = "dispatch") => {
   staffIoSyncDraft();
   const d = staffIoState.draft;
-  if (!d.customerName) return toast("Nama customer wajib diisi");
-  if (!d.customerPhone) return toast("No. WA customer wajib diisi");
-  if (!d.customerAddress) return toast("Alamat lengkap tujuan wajib diisi");
-  if (!d.destinationInput && !d.destinationLat) return toast("Shareloc Maps / koordinat wajib diisi");
+  const errEl = document.getElementById("sioDockErr");
+  const showErr = (msg) => {
+    if (errEl) { errEl.textContent = msg; errEl.style.display = "block"; }
+    toast(msg);
+  };
+  if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+  if (!d.customerName) return showErr("Nama penerima wajib diisi.");
+  if (!d.customerPhone) return showErr("No. WhatsApp penerima wajib diisi.");
+  if (!d.customerAddress) return showErr("Alamat lengkap tujuan wajib diisi.");
+  if (!d.destinationInput && !d.destinationLat) return showErr("Titik tujuan / shareloc wajib diisi.");
   if (mode === "dispatch") {
-    if (!d.selectedRate?.company || !d.selectedRate?.type) return toast("Cek ongkir & pilih kurir dulu");
+    if (!d.selectedRate?.company || !d.selectedRate?.type) return showErr("Tekan Cek ongkir & pilih kurir dulu.");
+    const isTest = staffIoState.mode === "test";
     const ok = confirm(
-      `Panggil kurir sekarang?\n\nCustomer: ${d.customerName}\nKurir: ${formatStaffIoCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\nOngkir: Rp ${rp(d.selectedRate.price)}\nBarang: Rp ${rp(d.itemValue)}\n\nSaldo Biteship toko akan terpotong sebesar ongkir.`
+      `Panggil kurir sekarang?\n\nCustomer: ${d.customerName}\nKurir: ${formatStaffIoCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\nOngkir: Rp ${rp(d.selectedRate.price)}\nBarang: Rp ${rp(d.itemValue)}\n\n` +
+      (isTest ? "[MODE TEST] Tidak memanggil driver asli & tidak potong saldo asli." : "Saldo Biteship toko akan terpotong sebesar ongkir.")
     );
     if (!ok) return;
   }
@@ -19545,7 +19554,7 @@ window.submitStaffIo = async (mode = "dispatch") => {
     await loadStaffInstantOrders(false);
     toast(mode === "dispatch" ? `✓ Kurir dipanggil (${res.order?.id || ""})` : `Draft ${res.order?.id || ""} disimpan`);
   } catch (e) {
-    toast(e.message || "Gagal memproses order");
+    showErr(e.message || "Gagal memproses order");
   } finally {
     showLoad(false);
   }
