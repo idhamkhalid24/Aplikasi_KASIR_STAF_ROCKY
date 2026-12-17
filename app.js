@@ -8366,7 +8366,8 @@ function home() {
       todayBonus = todayTxBonus + manualToday;
     const manualCard = "";
     const dailyPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${dailyPpobStrip}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    const dailyInstantStrip = typeof renderStaffInstantStripHtml === "function" ? renderStaffInstantStripHtml("margin-top:8px;") : "";
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${dailyInstantStrip}${dailyPpobStrip}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8381,7 +8382,8 @@ function home() {
   const showAttendCard = !isAttendanceFreeUser();
   const statGridHtml = `<div class="${showAttendCard ? "grid2 " : ""}staff-stat-grid" style="margin-top:8px${showAttendCard ? "" : ";display:grid;grid-template-columns:1fr"}"><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div>${showAttendCard ? `<div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div>` : ""}</div>`;
   const staffPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffPpobStrip}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  const staffInstantStrip = typeof renderStaffInstantStripHtml === "function" ? renderStaffInstantStripHtml("margin-top:8px;") : "";
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffInstantStrip}${staffPpobStrip}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -9068,6 +9070,23 @@ function home() {
       body = `<div class="tx-table"><div class="tx-head"><span>Nama / Jam</span><span>Nominal</span><span style="text-align:right">Aksi</span></div><div class="tx-list">${items.map(txItem).join("")}</div></div>`;
     }
 
+    const instantHistoryItems = items.filter(t => (t.source === "instant_order" || Boolean(t.instantOrderId)) && !isDigitalTxUnsettled(t));
+    const instantTotalAmount = instantHistoryItems.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const instantCard = instantHistoryItems.length ? `
+      <div class="card" style="margin-bottom:8px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;${hasInstantOrderAccess() ? "cursor:pointer;" : ""}"${hasInstantOrderAccess() ? ` onclick="go('instant_order')"` : ""}>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;border-radius:10px;background:#00880d;color:#fff;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/></svg>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#14532d;letter-spacing:0.5px;">ORDER INSTAN (GRAB / GOSEND)</div>
+            <div style="font-size:11.5px;color:#166534;">${instantHistoryItems.length} Trx Sampai Hari Ini</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:14px;font-weight:900;color:#14532d;">Rp ${rp(instantTotalAmount)}</div>
+        </div>
+      </div>` : "";
     const ppobHistoryItems = items.filter(t => isPpobTx(t) && !isDigitalTxUnsettled(t));
     const ppobTotalAmount = ppobHistoryItems.reduce((s, t) => s + Number(t.amount || 0), 0);
     const ppobCard = ppobHistoryItems.length ? `
@@ -9106,7 +9125,7 @@ function home() {
     const historySubLabel = settledItems.length === items.length
       ? `${items.length} transaksi`
       : `${settledItems.length} sukses / ${items.length} data`;
-    page.innerHTML = `${top("Riwayat Hari Ini", `${historySubLabel} • Rp ${rp(totalHistoryAmount)}`)}${syncBar()}${ppobCard}${zidCard}${drawerCard}${reserveCard}${printAllCard}${body}`;
+    page.innerHTML = `${top("Riwayat Hari Ini", `${historySubLabel} • Rp ${rp(totalHistoryAmount)}`)}${syncBar()}${instantCard}${ppobCard}${zidCard}${drawerCard}${reserveCard}${printAllCard}${body}`;
 
     // Jika belum load data async, load dan re-render
     if (!state.staffDrawerYesterday.loaded || state.staffChangeReserve === undefined) {
@@ -14012,6 +14031,22 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
   `;
 }
 
+function renderStaffInstantStripHtml(extraStyle = "") {
+  if (!hasInstantOrderAccess()) return "";
+  return `<button type="button" class="edc-ppob-strip edc-instant-strip"${extraStyle ? ` style="${extraStyle}"` : ""} onclick="go('instant_order')">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="width:34px;height:34px;border-radius:10px;background:#00880d;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/></svg>
+            </span>
+            <div style="text-align:left;">
+              <div style="font-size:13px;font-weight:800;color:var(--text,#0f172a);">Kurir Instan (Grab &amp; GoSend)</div>
+              <div style="font-size:10.5px;color:var(--muted,#64748b);">Panggil kurir · otomatis masuk omzet saat sampai</div>
+            </div>
+          </div>
+          <span style="font-size:11.5px;font-weight:800;color:#166534;background:#dcfce7;border:1px solid #86efac;padding:5px 10px;border-radius:9px;white-space:nowrap;">Buka &rarr;</span>
+        </button>`;
+}
+
 function renderStaffPpobStripHtml(extraStyle = "") {
   if (!(canShowDigiflazzMenu() || canShowZidStoreMenu())) return "";
   return `<button type="button" class="edc-ppob-strip"${extraStyle ? ` style="${extraStyle}"` : ""} onclick="go('ppob_hub')">
@@ -14034,6 +14069,8 @@ function renderStaffQuickFooterHtml(meta = null) {
     : "";
   return `
       ${withdrawActionHtml ? `<div style="margin-bottom:10px;">${withdrawActionHtml}</div>` : ''}
+
+      ${renderStaffInstantStripHtml("margin-bottom:8px;")}
 
       ${renderStaffPpobStripHtml()}
 
@@ -19111,7 +19148,7 @@ function renderStaffInstantOrderCard(o) {
     <div class="sio-line">${esc(o.customerAddress || "-")}</div>
     ${o.dispatchedByName ? `<div class="sio-line">Oleh: <b>${esc(o.dispatchedByName)}</b></div>` : ""}
     ${(o.driverName || o.waybillId) ? `<div class="sio-driver">${o.driverName ? `<b>${esc(o.driverName)}</b>${o.driverPlateNumber ? ` · ${esc(o.driverPlateNumber)}` : ""}${o.driverPhone ? ` · <a href="tel:${esc(o.driverPhone)}">${esc(o.driverPhone)}</a>` : ""}` : ""}${o.waybillId ? `<div style="font-size:10.5px;color:#64748b;">Resi: ${esc(o.waybillId)}</div>` : ""}</div>` : ""}
-    ${!isCancel && itemVal > 0 ? `<div class="sio-note-pos">Catat harga barang saja (<b>Rp ${rp(itemVal)}</b>) di kasir — ongkir jangan dimasukkan.</div>` : ""}
+    ${o.posTxId ? `<div class="sio-note-pos">✓ Otomatis masuk omzet <b>${esc(o.posTxUserName || o.posTxUser || o.dispatchedByName || "-")}</b> (Rp ${rp(itemVal)} saja).</div>` : (!isCancel && itemVal > 0 ? `<div class="sio-note-pos">Saat barang sampai → otomatis masuk omzet <b>${esc(o.dispatchedByName || o.createdByName || state.user?.name || "-")}</b> (Rp ${rp(itemVal)} saja, tanpa ongkir).</div>` : "")}
     <div class="sio-actions">
       ${(st === "draft" || isCancel) ? `<button type="button" class="sio-btn primary" onclick="openStaffInstantOrderForm('${esc(o.id)}')">Panggil Kurir</button>` : ""}
       ${(o.biteshipOrderId && st !== "draft") ? `<button type="button" class="sio-btn" onclick="syncStaffInstantOrder('${esc(o.id)}')">Status</button>` : ""}
@@ -19564,7 +19601,9 @@ window.syncStaffInstantOrder = async (orderId) => {
   try {
     const res = await staffIoApi("/instant-order-sync", { method: "POST", body: { orderId } });
     await loadStaffInstantOrders(false);
-    toast(`Status: ${staffIoStatusMeta(res.order?.courierStatus).label}`);
+    toast(res.autoRecorded
+      ? `✓ Sampai! Omzet masuk ke ${res.order?.posTxUserName || res.order?.posTxUser || "user"}`
+      : `Status: ${staffIoStatusMeta(res.order?.courierStatus).label}`);
   } catch (e) {
     toast(e.message || "Gagal cek status");
   } finally {
