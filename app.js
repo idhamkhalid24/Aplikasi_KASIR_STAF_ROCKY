@@ -3593,7 +3593,7 @@ function nav() {
   const isHomeLike = state.page === "home" || state.page === "fast_cashier" || state.page === "ramadhan_cashier";
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
-  const showPpobFab = !isFast && showPpobAccess && state.page === "home";
+  const showPpobFab = false;
   const showInstantFab = !isFast && hasInstantOrderAccess() && state.page === "home";
   const showAbsen = !isFast && showStaffAbsenFab();
 
@@ -3644,6 +3644,9 @@ function renderLogin() {
   try { document.body.classList.remove("is-ramadhan-user"); } catch {}
   nav();
   if (typeof updateStaffApkVersionCornerBadge === "function") updateStaffApkVersionCornerBadge();
+  if (typeof checkPendingNativeGeoLocation === "function") {
+    setTimeout(() => checkPendingNativeGeoLocation(), 250);
+  }
   const wavePath = "M0,0 L390,0 L390,30 C376,20 356,22 344,44 C332,68 310,82 288,74 C266,66 260,34 242,30 C222,26 216,58 194,54 C174,50 166,22 146,28 C126,34 126,76 102,78 C78,80 68,42 46,38 C26,34 14,50 0,46 Z";
   page.innerHTML = `<div class="login login-modern login-wave">
     <div class="wave-shell">
@@ -3757,6 +3760,9 @@ function renderNow() {
   if (typeof syncStaffPublicIpToDb === "function") syncStaffPublicIpToDb(false);
   nav();
   if (typeof updateStaffApkVersionCornerBadge === "function") updateStaffApkVersionCornerBadge();
+  if (typeof checkPendingNativeGeoLocation === "function") {
+    setTimeout(() => checkPendingNativeGeoLocation(), 250);
+  }
   if (state.page === "history") {
     // Reset cache kemarin jika sudah ganti hari
     if (state.staffDrawerYesterday && state.staffDrawerYesterday.dk && state.staffDrawerYesterday.dk !== yesterdayKey()) {
@@ -4433,6 +4439,7 @@ function startStaffRealtime() {
           ramadhanAccess: fresh.ramadhanAccess === true,
           ppobAccess: fresh.ppobAccess === true,
           zidstoreAccess: fresh.zidstoreAccess === true,
+          instantOrderAccess: fresh.instantOrderAccess === true,
           transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
             ? Number(fresh.transactionBonusRate)
             : null,
@@ -4721,6 +4728,7 @@ async function loadStaffData(opts = {}) {
         ramadhanAccess: fresh.ramadhanAccess === true,
         ppobAccess: fresh.ppobAccess === true,
         zidstoreAccess: fresh.zidstoreAccess === true,
+        instantOrderAccess: fresh.instantOrderAccess === true,
         transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
           ? Number(fresh.transactionBonusRate)
           : null,
@@ -4757,6 +4765,7 @@ async function loadStaffData(opts = {}) {
         ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
+        instantOrderAccess: state.user.instantOrderAccess === true,
         transactionBonusRate: state.user.transactionBonusRate,
         transactionBonusPercent: state.user.transactionBonusPercent,
         closingBonusPerMinute: isDailyUser(state.user)
@@ -5718,6 +5727,7 @@ async function latestBonusSnapshotForSave() {
       ramadhanAccess: (fresh.ramadhanAccess !== undefined ? fresh.ramadhanAccess === true : state.user?.ramadhanAccess === true),
       ppobAccess: (fresh.ppobAccess !== undefined ? fresh.ppobAccess === true : state.user?.ppobAccess === true),
       zidstoreAccess: (fresh.zidstoreAccess !== undefined ? fresh.zidstoreAccess === true : state.user?.zidstoreAccess === true),
+      instantOrderAccess: (fresh.instantOrderAccess !== undefined ? fresh.instantOrderAccess === true : state.user?.instantOrderAccess === true),
       transactionBonusRate: hasBonusValue(fresh.transactionBonusRate)
         ? Number(fresh.transactionBonusRate)
         : null,
@@ -8355,7 +8365,8 @@ function home() {
       manualToday = manualBonusToday(),
       todayBonus = todayTxBonus + manualToday;
     const manualCard = "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    const dailyPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${dailyPpobStrip}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8369,7 +8380,8 @@ function home() {
   const { cashFisik } = getTodayCashFisik();
   const showAttendCard = !isAttendanceFreeUser();
   const statGridHtml = `<div class="${showAttendCard ? "grid2 " : ""}staff-stat-grid" style="margin-top:8px${showAttendCard ? "" : ";display:grid;grid-template-columns:1fr"}"><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div>${showAttendCard ? `<div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div>` : ""}</div>`;
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  const staffPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffPpobStrip}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -11092,6 +11104,7 @@ function home() {
         ramadhanAccess: data.ramadhanAccess === true,
         ppobAccess: data.ppobAccess === true,
         zidstoreAccess: data.zidstoreAccess === true,
+        instantOrderAccess: data.instantOrderAccess === true,
         transactionBonusRate: hasBonusValue(data.transactionBonusRate)
           ? Number(data.transactionBonusRate)
           : null,
@@ -11124,6 +11137,7 @@ function home() {
         ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
+        instantOrderAccess: state.user.instantOrderAccess === true,
         transactionBonusRate: state.user.transactionBonusRate,
         transactionBonusPercent: state.user.transactionBonusPercent,
         closingBonusPerMinute: isDailyUser(state.user)
@@ -11241,6 +11255,7 @@ function home() {
         ramadhanAccess: data.ramadhanAccess === true,
         ppobAccess: data.ppobAccess === true,
         zidstoreAccess: data.zidstoreAccess === true,
+        instantOrderAccess: data.instantOrderAccess === true,
             transactionBonusRate: hasBonusValue(data.transactionBonusRate)
               ? Number(data.transactionBonusRate)
               : null,
@@ -11273,6 +11288,7 @@ function home() {
         ramadhanAccess: state.user.ramadhanAccess === true,
         ppobAccess: state.user.ppobAccess === true,
         zidstoreAccess: state.user.zidstoreAccess === true,
+        instantOrderAccess: state.user.instantOrderAccess === true,
             transactionBonusRate: state.user.transactionBonusRate,
             transactionBonusPercent: state.user.transactionBonusPercent,
             closingBonusPerMinute: isDailyUser(state.user)
@@ -13996,15 +14012,9 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
   `;
 }
 
-function renderStaffQuickFooterHtml(meta = null) {
-  const withdrawActionHtml = typeof staffBonusWithdrawalAction === "function"
-    ? staffBonusWithdrawalAction(meta?.cashFisik, meta?.bonusCardVal)
-    : "";
-  return `
-      ${withdrawActionHtml ? `<div style="margin-bottom:10px;">${withdrawActionHtml}</div>` : ''}
-
-      ${(canShowDigiflazzMenu() || canShowZidStoreMenu()) ? `
-        <button type="button" class="edc-ppob-strip" onclick="go('ppob_hub')">
+function renderStaffPpobStripHtml(extraStyle = "") {
+  if (!(canShowDigiflazzMenu() || canShowZidStoreMenu())) return "";
+  return `<button type="button" class="edc-ppob-strip"${extraStyle ? ` style="${extraStyle}"` : ""} onclick="go('ppob_hub')">
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="width:34px;height:34px;border-radius:10px;background:#f97316;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="13 2 4 14 11 14 11 22 20 10 13 10 13 2"/></svg>
@@ -14015,8 +14025,17 @@ function renderStaffQuickFooterHtml(meta = null) {
             </div>
           </div>
           <span style="font-size:11.5px;font-weight:800;color:#ea580c;background:#fff7ed;border:1px solid #fed7aa;padding:5px 10px;border-radius:9px;white-space:nowrap;">Buka &rarr;</span>
-        </button>
-      ` : ''}
+        </button>`;
+}
+
+function renderStaffQuickFooterHtml(meta = null) {
+  const withdrawActionHtml = typeof staffBonusWithdrawalAction === "function"
+    ? staffBonusWithdrawalAction(meta?.cashFisik, meta?.bonusCardVal)
+    : "";
+  return `
+      ${withdrawActionHtml ? `<div style="margin-bottom:10px;">${withdrawActionHtml}</div>` : ''}
+
+      ${renderStaffPpobStripHtml()}
 
       ${samdexRemoteCard() ? `<div style="margin-top:10px;">${samdexRemoteCard()}</div>` : ''}
 
@@ -18386,7 +18405,102 @@ const staffIoState = {
   loading: false,
   error: "",
   draft: null,
+  pendingNativeGeo: null,
+  lastHandledGeoTs: 0,
 };
+
+function applyNativeGeoToStaffIoForm(geo) {
+  if (!geo || !Number.isFinite(Number(geo.lat)) || !Number.isFinite(Number(geo.lng))) return;
+  const lat = Number(Number(geo.lat).toFixed(6));
+  const lng = Number(Number(geo.lng).toFixed(6));
+  const label = String(geo.label || "").trim();
+  if (!hasInstantOrderAccess()) {
+    toast("Akses Order Instan belum diaktifkan oleh Admin");
+    return;
+  }
+  staffIoState.pendingNativeGeo = null;
+  if (state.page !== "instant_order") {
+    state.page = "instant_order";
+    try { syncAppBrowserHistory("instant_order", "push"); } catch (_) {}
+    render();
+  }
+  if (!document.getElementById("sioFormOverlay")) {
+    openStaffInstantOrderForm("");
+  }
+  if (staffIoState.draft) {
+    staffIoState.draft.destinationLat = lat;
+    staffIoState.draft.destinationLng = lng;
+    staffIoState.draft.destinationInput = `${lat}, ${lng}`;
+  }
+  const elDest = document.getElementById("sioDestInput");
+  if (elDest) elDest.value = `${lat}, ${lng}`;
+  const elCoord = document.getElementById("sioCoordInfo");
+  if (elCoord) elCoord.textContent = `✓ Shareloc WA: ${lat}, ${lng} (mengambil alamat...)`;
+  const elAddr = document.getElementById("sioCustAddr");
+  if (elAddr && label && (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1")) {
+    elAddr.value = label;
+    elAddr.dataset.autoGeo = "1";
+  }
+  toast("✓ Shareloc WA masuk ke Kirim Instan");
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`)
+    .then((r) => r.json())
+    .then((geoData) => {
+      const disp = String(geoData?.display_name || "").trim();
+      const addrBox = document.getElementById("sioCustAddr");
+      if (disp && addrBox && (!addrBox.value.trim() || addrBox.dataset.autoGeo === "1" || addrBox.value.trim() === label)) {
+        addrBox.value = disp;
+        addrBox.dataset.autoGeo = "1";
+        if (staffIoState.draft) staffIoState.draft.customerAddress = disp;
+      }
+      const cInfo = document.getElementById("sioCoordInfo");
+      if (cInfo) cInfo.textContent = disp ? `✓ Shareloc WA: ${lat}, ${lng} · Alamat terisi otomatis` : `✓ Shareloc WA: ${lat}, ${lng}`;
+    })
+    .catch(() => {
+      const cInfo = document.getElementById("sioCoordInfo");
+      if (cInfo) cInfo.textContent = `✓ Shareloc WA: ${lat}, ${lng}`;
+    });
+}
+
+window.onNativeGeoLocation = (raw) => {
+  try {
+    const geo = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!geo || !Number.isFinite(Number(geo.lat)) || !Number.isFinite(Number(geo.lng))) return;
+    const ts = Number(geo.ts || 0);
+    if (ts && ts === staffIoState.lastHandledGeoTs) return;
+    if (ts) staffIoState.lastHandledGeoTs = ts;
+    try {
+      if (window.AndroidStaff && typeof window.AndroidStaff.consumePendingGeoLocation === "function") {
+        window.AndroidStaff.consumePendingGeoLocation();
+      }
+    } catch (_) {}
+    if (!state.user) {
+      staffIoState.pendingNativeGeo = geo;
+      return;
+    }
+    applyNativeGeoToStaffIoForm(geo);
+  } catch (_) {}
+};
+
+function checkPendingNativeGeoLocation() {
+  if (!state.user) return;
+  try {
+    if (staffIoState.pendingNativeGeo) {
+      const geo = staffIoState.pendingNativeGeo;
+      staffIoState.pendingNativeGeo = null;
+      applyNativeGeoToStaffIoForm(geo);
+      return;
+    }
+    if (window.AndroidStaff && typeof window.AndroidStaff.consumePendingGeoLocation === "function") {
+      const raw = String(window.AndroidStaff.consumePendingGeoLocation() || "").trim();
+      if (!raw) return;
+      const geo = JSON.parse(raw);
+      const ts = Number(geo?.ts || 0);
+      if (ts && ts === staffIoState.lastHandledGeoTs) return;
+      if (ts) staffIoState.lastHandledGeoTs = ts;
+      applyNativeGeoToStaffIoForm(geo);
+    }
+  } catch (_) {}
+}
 
 async function staffIoApi(path, opts = {}) {
   const token = getStaffSessionToken();
@@ -18422,8 +18536,467 @@ function staffIoTimeLabel(ms) {
     d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
 }
 
+function formatStaffIoCourierLabel(company, serviceName, courierName) {
+  const comp = String(company || "").toLowerCase().trim();
+  const svc = String(serviceName || "").trim();
+  const brandMap = {
+    grab: "Grab",
+    gojek: "GoSend",
+    gosend: "GoSend",
+    lalamove: "Lalamove",
+    paxel: "Paxel",
+    borzo: "Borzo",
+    sicepat: "SiCepat",
+    jne: "JNE",
+    jnt: "J&T",
+  };
+  const brand = brandMap[comp] || String(courierName || comp || "").trim();
+  if (!svc) return brand || "Kurir Instan";
+  if (!brand) return svc;
+  const svcLow = svc.toLowerCase();
+  const brandLow = brand.toLowerCase();
+  if (svcLow.includes(brandLow) || (comp === "gojek" && svcLow.includes("gojek"))) return svc;
+  return `${brand} ${svc}`;
+}
+
+let __staffLeafletPromise = null;
+function loadStaffLeafletLazy() {
+  if (window.L && typeof window.L.map === "function") return Promise.resolve(window.L);
+  if (__staffLeafletPromise) return __staffLeafletPromise;
+  __staffLeafletPromise = new Promise((resolve, reject) => {
+    if (!document.getElementById("rockyStaffLeafletCss")) {
+      const link = document.createElement("link");
+      link.id = "rockyStaffLeafletCss";
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(link);
+    }
+    const existing = document.getElementById("rockyStaffLeafletJs");
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.L));
+      existing.addEventListener("error", () => { __staffLeafletPromise = null; reject(new Error("Gagal memuat peta")); });
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "rockyStaffLeafletJs";
+    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.async = true;
+    script.onload = () => {
+      if (window.L) resolve(window.L);
+      else { __staffLeafletPromise = null; reject(new Error("Peta belum siap")); }
+    };
+    script.onerror = () => { __staffLeafletPromise = null; reject(new Error("Gagal memuat peta (cek internet)")); };
+    document.head.appendChild(script);
+  });
+  return __staffLeafletPromise;
+}
+
+const staffIoMapState = { map: null, lat: -6.786168, lng: 106.780918, address: "", timer: null, seq: 0 };
+
+window.closeStaffIoMapPicker = () => {
+  if (staffIoMapState.timer) { clearTimeout(staffIoMapState.timer); staffIoMapState.timer = null; }
+  if (staffIoMapState.map) { try { staffIoMapState.map.remove(); } catch (_) {} staffIoMapState.map = null; }
+  document.getElementById("sioMapOverlay")?.remove();
+};
+
+async function reverseGeocodeStaffIoMap(lat, lng) {
+  const seq = ++staffIoMapState.seq;
+  const addrEl = document.getElementById("sioMapAddr");
+  const coordEl = document.getElementById("sioMapCoord");
+  if (coordEl) coordEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  if (addrEl) addrEl.textContent = "Mencari nama alamat...";
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+    if (seq !== staffIoMapState.seq) return;
+    const data = await res.json().catch(() => null);
+    const disp = String(data?.display_name || "").trim();
+    staffIoMapState.address = disp;
+    if (addrEl) addrEl.textContent = disp || "Titik dipilih (tambahkan patokan manual)";
+  } catch (_) {
+    if (seq !== staffIoMapState.seq) return;
+    staffIoMapState.address = "";
+    if (addrEl) addrEl.textContent = "Koordinat siap dipakai (isi alamat/patokan manual)";
+  }
+}
+
+window.searchStaffIoMapPlace = async () => {
+  const q = String(document.getElementById("sioMapSearch")?.value || "").trim();
+  const box = document.getElementById("sioMapResults");
+  if (!box) return;
+  if (!q) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="sio-map-res-empty">Mencari lokasi...</div>`;
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
+    const rows = await res.json().catch(() => []);
+    if (!Array.isArray(rows) || !rows.length) {
+      box.innerHTML = `<div class="sio-map-res-empty">Lokasi tidak ditemukan — geser peta manual.</div>`;
+      return;
+    }
+    box.innerHTML = rows.map((r) => `<button type="button" class="sio-map-res-item" onclick="panStaffIoMapTo(${Number(r.lat)},${Number(r.lon)})">${esc(String(r.display_name || "").trim())}</button>`).join("");
+  } catch (_) {
+    box.innerHTML = `<div class="sio-map-res-empty">Gagal mencari — geser peta manual.</div>`;
+  }
+};
+
+window.panStaffIoMapTo = (lat, lng) => {
+  const box = document.getElementById("sioMapResults");
+  if (box) box.innerHTML = "";
+  if (staffIoMapState.map && Number.isFinite(lat) && Number.isFinite(lng)) {
+    staffIoMapState.map.setView([lat, lng], 17);
+  }
+};
+
+let sioDestSuggestTimer = null;
+let sioDestSuggestSeq = 0;
+
+window.closeStaffIoDestSheet = () => {
+  if (sioDestSuggestTimer) { clearTimeout(sioDestSuggestTimer); sioDestSuggestTimer = null; }
+  document.getElementById("sioDestSheetOverlay")?.remove();
+};
+
+window.openStaffIoDestSheet = () => {
+  closeStaffIoDestSheet();
+  staffIoSyncDraft();
+  const s = staffIoState.settings || {};
+  const curVal = String(staffIoState.draft?.destinationInput || "").trim();
+  const wrap = document.createElement("div");
+  wrap.id = "sioDestSheetOverlay";
+  wrap.className = "sio-fs-overlay";
+  wrap.innerHTML = `<div class="sio-fs-sheet" role="dialog" aria-modal="true" aria-label="Pilih lokasi tujuan">
+    <div class="sio-fs-head">
+      <button type="button" class="sio-fs-close" onclick="closeStaffIoDestSheet()" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="sio-fs-title">Mau kirim ke mana?</div>
+    </div>
+    <div class="sio-fs-card">
+      <div class="sio-fs-row">
+        <span class="sio-fs-dot origin" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        </span>
+        <div class="sio-fs-origin-txt">${esc(s.originName || "Rocky Hijab")} · Pasar Cicurug</div>
+      </div>
+      <div class="sio-fs-sep"><span class="sio-fs-dots"></span><span class="sio-fs-hair"></span></div>
+      <div class="sio-fs-row">
+        <span class="sio-fs-dot dest" aria-hidden="true"><span class="sio-fs-dot-core"></span></span>
+        <input id="sioFsDestInput" class="sio-fs-input" autocomplete="off" placeholder="Cari lokasi tujuan" oninput="onStaffIoDestInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();checkStaffIoLocFromSheet();}" value="${esc(curVal)}">
+        <button type="button" id="sioFsClearBtn" class="sio-fs-clear" style="display:${curVal ? "inline-flex" : "none"};" onclick="const i=document.getElementById('sioFsDestInput');if(i){i.value='';onStaffIoDestInput(i);i.focus();}" aria-label="Hapus">×</button>
+      </div>
+    </div>
+    <div class="sio-fs-pills">
+      <button type="button" class="sio-fs-pill" onclick="openStaffIoMapPicker()">
+        <span class="sio-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
+        Pilih lewat peta
+      </button>
+      <button type="button" id="sioFsCheckBtn" class="sio-fs-pill" onclick="checkStaffIoLocFromSheet()">
+        <span class="sio-fs-pill-ico orange"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+        Cek shareloc WA
+      </button>
+    </div>
+    <div id="sioFsStatus" class="sio-fs-status" style="display:none;"></div>
+    <div class="sio-fs-body">
+      <div id="sioDestSuggest" class="sio-fs-results" style="display:none;"></div>
+      <div id="sioFsEmpty" class="sio-fs-empty">
+        <div class="sio-fs-empty-ico" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44" fill="none"><circle cx="24" cy="24" r="20" fill="#FEF3C7"/><path d="M24 13c-4.4 0-8 3.6-8 8 0 5.8 8 14 8 14s8-8.2 8-14c0-4.4-3.6-8-8-8Z" fill="#E85D04"/><circle cx="24" cy="21" r="3" fill="#FFFFFF"/></svg>
+        </div>
+        <div class="sio-fs-empty-copy">
+          <b>Kirim instan makin gampang!</b>
+          <p>Ketik jalan atau desa tujuan, atau pilih titik langsung lewat peta.</p>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap);
+  setTimeout(() => {
+    const inp = document.getElementById("sioFsDestInput");
+    if (inp) { inp.focus(); try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {} }
+  }, 40);
+};
+
+window.checkStaffIoLocFromSheet = async () => {
+  const inp = document.getElementById("sioFsDestInput");
+  const st = document.getElementById("sioFsStatus");
+  const btn = document.getElementById("sioFsCheckBtn");
+  const q = String(inp?.value || "").trim();
+  if (!q) {
+    if (st) { st.style.display = "block"; st.className = "sio-fs-status bad"; st.textContent = "Tempel link shareloc WA atau koordinat angka dulu."; }
+    return toast("Tempel link Maps atau koordinat dulu");
+  }
+  if (staffIoState.draft) staffIoState.draft.destinationInput = q;
+  const elDest = document.getElementById("sioDestInput");
+  if (elDest) elDest.value = q;
+  if (st) { st.style.display = "block"; st.className = "sio-fs-status"; st.textContent = "Membaca titik koordinat dari link shareloc..."; }
+  if (btn) btn.disabled = true;
+  try {
+    const ok = await window.checkStaffIoLocation();
+    if (ok) {
+      closeStaffIoDestSheet();
+    } else {
+      const msg = document.getElementById("sioCoordInfo")?.textContent || "Link belum terbaca. Coba paste koordinat angka.";
+      if (st) { st.style.display = "block"; st.className = "sio-fs-status bad"; st.textContent = msg; }
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.onStaffIoDestInput = (el) => {
+  const q = String(el?.value || "").trim();
+  const clr = document.getElementById("sioFsClearBtn");
+  if (clr) clr.style.display = q ? "inline-flex" : "none";
+  if (staffIoState.draft) {
+    staffIoState.draft.destinationInput = q;
+    staffIoState.draft.destinationLat = "";
+    staffIoState.draft.destinationLng = "";
+  }
+  const elMain = document.getElementById("sioDestInput");
+  if (elMain && elMain !== el) elMain.value = q;
+  const box = document.getElementById("sioDestSuggest");
+  const empty = document.getElementById("sioFsEmpty");
+  if (!box) return;
+  if (sioDestSuggestTimer) clearTimeout(sioDestSuggestTimer);
+  const isCoordOrUrl = /https?:\/\/|maps\.google|goo\.gl/i.test(q) || /^\s*-?\d{1,2}\.\d+\s*[,;\s]\s*\d{2,3}\.\d+\s*$/.test(q);
+  if (q.length < 3 || isCoordOrUrl) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    if (empty) empty.style.display = "flex";
+    return;
+  }
+  sioDestSuggestTimer = setTimeout(async () => {
+    const seq = ++sioDestSuggestSeq;
+    if (empty) empty.style.display = "none";
+    box.style.display = "block";
+    box.innerHTML = `<div class="sio-map-res-empty">Mencari lokasi...</div>`;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
+      if (seq !== sioDestSuggestSeq) return;
+      const rows = await res.json().catch(() => []);
+      if (!Array.isArray(rows) || !rows.length) {
+        box.innerHTML = `<div class="sio-map-res-empty">Tidak ditemukan — tekan "Pilih lewat peta".</div>`;
+        return;
+      }
+      window.__sioLastSuggestRows = rows;
+      box.innerHTML = rows.map((r, i) => {
+        const name = String(r.name || String(r.display_name || "").split(",")[0] || "").trim();
+        const full = String(r.display_name || "").trim();
+        return `<button type="button" class="sio-suggest-item" onclick="pickStaffIoDestSuggest(${i})">
+          <span class="sio-suggest-pin">●</span>
+          <span class="sio-suggest-text"><b>${esc(name)}</b><small>${esc(full)}</small></span>
+        </button>`;
+      }).join("");
+    } catch (_) {
+      if (seq !== sioDestSuggestSeq) return;
+      box.innerHTML = `<div class="sio-map-res-empty">Gagal mencari — tekan "Pilih lewat peta".</div>`;
+    }
+  }, 350);
+};
+
+window.pickStaffIoDestSuggest = (idx) => {
+  const r = (window.__sioLastSuggestRows || [])[idx];
+  if (!r) return;
+  const lat = Number(Number(r.lat).toFixed(6));
+  const lng = Number(Number(r.lon).toFixed(6));
+  const full = String(r.display_name || "").trim();
+  const shortName = String(r.name || full.split(",")[0] || `${lat}, ${lng}`).trim();
+  if (staffIoState.draft) {
+    staffIoState.draft.destinationLat = lat;
+    staffIoState.draft.destinationLng = lng;
+    staffIoState.draft.destinationInput = shortName;
+  }
+  const elDest = document.getElementById("sioDestInput");
+  if (elDest) elDest.value = shortName;
+  const elCoord = document.getElementById("sioCoordInfo");
+  if (elCoord) elCoord.textContent = `✓ Koordinat: ${lat}, ${lng}`;
+  const elAddr = document.getElementById("sioCustAddr");
+  if (elAddr && full) {
+    if (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1") {
+      elAddr.value = full;
+      elAddr.dataset.autoGeo = "1";
+    }
+  }
+  closeStaffIoDestSheet();
+};
+
+window.confirmStaffIoMapPick = () => {
+  staffIoSyncDraft();
+  const lat = Number(staffIoMapState.lat.toFixed(6));
+  const lng = Number(staffIoMapState.lng.toFixed(6));
+  const addr = String(staffIoMapState.address || "").trim();
+  if (staffIoState.draft) {
+    staffIoState.draft.destinationLat = lat;
+    staffIoState.draft.destinationLng = lng;
+    staffIoState.draft.destinationInput = `${lat}, ${lng}`;
+  }
+  const elDest = document.getElementById("sioDestInput");
+  if (elDest) elDest.value = `${lat}, ${lng}`;
+  const elCoord = document.getElementById("sioCoordInfo");
+  if (elCoord) elCoord.textContent = `✓ Koordinat: ${lat}, ${lng}`;
+  const elAddr = document.getElementById("sioCustAddr");
+  if (elAddr && addr) {
+    if (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1") {
+      elAddr.value = addr;
+      elAddr.dataset.autoGeo = "1";
+    }
+  }
+  closeStaffIoDestSheet();
+  closeStaffIoMapPicker();
+  toast(`Titik dipilih: ${lat}, ${lng}`);
+};
+
+window.openStaffIoMapPicker = async () => {
+  closeStaffIoMapPicker();
+  staffIoSyncDraft();
+  const s = staffIoState.settings || {};
+  let startLat = Number(s.originLat ?? -6.786168);
+  let startLng = Number(s.originLng ?? 106.780918);
+  const la = Number(staffIoState.draft?.destinationLat);
+  const ln = Number(staffIoState.draft?.destinationLng);
+  if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) > 0.01) { startLat = la; startLng = ln; }
+  staffIoMapState.lat = startLat;
+  staffIoMapState.lng = startLng;
+  staffIoMapState.address = "";
+
+  const wrap = document.createElement("div");
+  wrap.id = "sioMapOverlay";
+  wrap.className = "sio-map-overlay";
+  wrap.innerHTML = `<div class="sio-map-sheet">
+    <div class="sio-map-head">
+      <div><b>Pilih Titik Tujuan</b><div class="sio-rate-sub">Geser peta sampai pin tepat di lokasi</div></div>
+      <button type="button" class="sio-icon-btn" onclick="closeStaffIoMapPicker()">×</button>
+    </div>
+    <div class="sio-map-search-row">
+      <input id="sioMapSearch" class="sio-input" style="flex:1;min-width:0;" placeholder="Cari jalan, desa, tempat..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchStaffIoMapPlace();}">
+      <button type="button" class="sio-btn primary" onclick="searchStaffIoMapPlace()">Cari</button>
+    </div>
+    <div id="sioMapResults" class="sio-map-results"></div>
+    <div class="sio-map-stage">
+      <div id="sioMapCanvas" class="sio-map-canvas"><div class="sio-map-loading">Memuat peta...</div></div>
+      <div class="sio-map-center-pin" aria-hidden="true">
+        <svg viewBox="0 0 24 32" width="32" height="42"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.5 12 20 12 20s12-11.5 12-20C24 5.4 18.6 0 12 0z" fill="#dc2626" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>
+      </div>
+    </div>
+    <div class="sio-map-foot">
+      <div id="sioMapCoord" class="sio-map-coord num">${startLat.toFixed(6)}, ${startLng.toFixed(6)}</div>
+      <div id="sioMapAddr" class="sio-map-addr">Geser peta untuk memuat alamat...</div>
+      <button type="button" class="sio-primary-btn" onclick="confirmStaffIoMapPick()">Gunakan Titik Ini</button>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap);
+
+  try {
+    const L = await loadStaffLeafletLazy();
+    const canvas = document.getElementById("sioMapCanvas");
+    if (!canvas) return;
+    canvas.innerHTML = "";
+    const map = L.map(canvas, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    staffIoMapState.map = map;
+    setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      staffIoMapState.lat = c.lat;
+      staffIoMapState.lng = c.lng;
+      if (staffIoMapState.timer) clearTimeout(staffIoMapState.timer);
+      staffIoMapState.timer = setTimeout(() => reverseGeocodeStaffIoMap(c.lat, c.lng), 500);
+    });
+    reverseGeocodeStaffIoMap(startLat, startLng);
+  } catch (e) {
+    const canvas = document.getElementById("sioMapCanvas");
+    if (canvas) canvas.innerHTML = `<div class="sio-map-loading">${esc(e.message || "Gagal memuat peta")}</div>`;
+    toast(e.message || "Gagal memuat peta");
+  }
+};
+
+function staffIoWrapThermalLine(text, width = 32) {
+  const out = [];
+  String(text || "").split(/\r?\n/).forEach((para) => {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    let line = "";
+    for (const w of words) {
+      if (!line) line = w;
+      else if (line.length + 1 + w.length <= width) line += " " + w;
+      else { out.push(line); line = w; }
+    }
+    if (line) out.push(line);
+  });
+  return out;
+}
+
+function buildStaffIoLabelText(o) {
+  const s = staffIoState.settings || {};
+  const sepEq = "================================";
+  const sepDash = "--------------------------------";
+  const svc = (o.courierCompany || o.courierServiceName)
+    ? formatStaffIoCourierLabel(o.courierCompany, o.courierServiceName, o.courierName)
+    : "Kurir Instan";
+  const paidLabel = String(o.paymentStatus || "").toUpperCase() === "PAID" ? "LUNAS" : "BELUM BAYAR";
+  const lines = [
+    sepEq,
+    "          ROCKY HIJAB",
+    "        LABEL PENGIRIMAN",
+    sepDash,
+    `Order  : ${o.id || "BARU"}`,
+    `Kurir  : ${svc}`,
+  ];
+  if (o.waybillId) lines.push(`Resi   : ${o.waybillId}`);
+  lines.push(`Bayar  : ${paidLabel}`);
+  lines.push(sepDash);
+  lines.push("PENERIMA:");
+  lines.push(`Nama   : ${o.customerName || "-"}`);
+  lines.push(`No WA  : ${o.customerPhone || "-"}`);
+  lines.push("Alamat :");
+  lines.push(...staffIoWrapThermalLine(o.customerAddress || "-", 32));
+  if (o.customerNote) {
+    lines.push("Catatan:");
+    lines.push(...staffIoWrapThermalLine(o.customerNote, 32));
+  }
+  lines.push(sepDash);
+  lines.push("PENGIRIM:");
+  lines.push(String(s.originName || "Rocky Hijab"));
+  if (s.originPhone) lines.push(`WA     : ${s.originPhone}`);
+  lines.push(...staffIoWrapThermalLine(s.originAddress || "Pasar Semi Modern Cicurug, Blok A1 No 2, Sukabumi", 32));
+  lines.push(sepDash);
+  lines.push("ISI PAKET:");
+  lines.push(...staffIoWrapThermalLine(`${o.itemName || "Kerudung Rocky Hijab"} (${Number(o.weightGram || 250)}g)`, 32));
+  lines.push(sepEq);
+  lines.push("   Ongkir dibayar via Biteship");
+  lines.push(" (Jangan bayar tunai ke driver)");
+  lines.push("");
+  lines.push("         Terima Kasih!");
+  return lines.join("\n");
+}
+
+window.printStaffIoLabel = (orderId) => {
+  const o = staffIoState.orders.find((x) => String(x.id) === String(orderId));
+  if (!o) return toast("Order tidak ditemukan");
+  directPrintReceiptText(buildStaffIoLabelText(o), `Label ${o.id}`);
+};
+
+window.printStaffIoLabelDraft = () => {
+  staffIoSyncDraft();
+  const d = staffIoState.draft;
+  if (!d || (!d.customerName && !d.customerAddress)) {
+    return toast("Isi nama atau alamat penerima dulu");
+  }
+  const text = buildStaffIoLabelText({
+    id: d.orderId || "BARU",
+    customerName: d.customerName || "-",
+    customerPhone: d.customerPhone || "-",
+    customerAddress: d.customerAddress || "-",
+    customerNote: d.customerNote || "",
+    itemName: d.itemName || "Kerudung Rocky Hijab",
+    weightGram: d.weightGram || 250,
+    paymentStatus: d.paymentStatus,
+    courierCompany: d.selectedRate?.company || "",
+    courierServiceName: d.selectedRate?.courierServiceName || "",
+  });
+  directPrintReceiptText(text, "Label Pengiriman Instan");
+};
+
 function staffIoWaText(o) {
-  const svc = o.courierServiceName || o.courierCompany || "Kurir Instan";
+  const svc = formatStaffIoCourierLabel(o.courierCompany, o.courierServiceName, o.courierName);
   const st = String(o.courierStatus || "draft").toLowerCase();
   const lines = [`Halo ${o.customerName || "Kak"}, pesanan Rocky Hijab (${o.id || "BARU"}):`];
   lines.push(`• Barang: ${o.itemName || "Kerudung"} — Rp ${rp(o.itemValue || 0)}`);
@@ -18514,7 +19087,9 @@ function renderStaffInstantOrderCard(o) {
   const canCancel = st !== "delivered" && !isCancel;
   const itemVal = Number(o.itemValue || 0);
   const fee = Number(o.shippingFee || 0);
-  const svc = o.courierServiceName || (o.courierCompany ? `${o.courierCompany} ${o.courierType || ""}`.trim() : "Belum pilih kurir");
+  const svc = (o.courierCompany || o.courierServiceName)
+    ? formatStaffIoCourierLabel(o.courierCompany, o.courierServiceName, o.courierName)
+    : "Belum pilih kurir";
 
   return `<div class="sio-card">
     <div class="sio-card-head">
@@ -18542,6 +19117,7 @@ function renderStaffInstantOrderCard(o) {
       ${(o.biteshipOrderId && st !== "draft") ? `<button type="button" class="sio-btn" onclick="syncStaffInstantOrder('${esc(o.id)}')">Status</button>` : ""}
       ${(o.trackingLink && !isCancel) ? `<a class="sio-btn" href="${esc(o.trackingLink)}" target="_blank" rel="noopener">Lacak</a>` : ""}
       <a class="sio-btn wa" href="${esc(staffIoWaHref(o))}" target="_blank" rel="noopener">WA</a>
+      <button type="button" class="sio-btn" onclick="printStaffIoLabel('${esc(o.id)}')">Label</button>
       ${!isPaid && !isCancel ? `<button type="button" class="sio-btn warn" onclick="markStaffInstantOrderPaid('${esc(o.id)}')">Lunas</button>` : ""}
       ${canCancel ? `<button type="button" class="sio-btn danger" onclick="cancelStaffInstantOrder('${esc(o.id)}')">Batal</button>` : ""}
     </div>
@@ -18611,11 +19187,19 @@ function staffIoRenderRatesHtml() {
   const inactive = Array.isArray(d.inactiveCouriers) && d.inactiveCouriers.length
     ? `<div class="sio-rate-sub" style="margin-top:4px;">Kurir belum aktif: ${esc(d.inactiveCouriers.join(", "))}</div>`
     : "";
-  return `<div class="sio-rate-list">${d.rates.map((r, i) => {
+  return `<div class="sio-go-rates">${d.rates.map((r, i) => {
     const active = d.selectedRate && d.selectedRate.company === r.company && d.selectedRate.type === r.type;
-    return `<button type="button" class="sio-rate-card ${active ? "active" : ""}" onclick="selectStaffIoRate(${i})">
-      <div><b>${esc(r.courierServiceName || `${r.courierName} ${r.type}`)}</b><div class="sio-rate-sub">${esc(r.duration || "-")} · ${esc(r.collectionMethod || "Jemput")}</div></div>
-      <b class="num">Rp ${rp(r.price)}</b>
+    const rateLabel = formatStaffIoCourierLabel(r.company, r.courierServiceName || r.type, r.courierName);
+    const comp = String(r.company || "").toLowerCase();
+    const badgeTxt = comp === "gojek" ? "Go" : (comp === "grab" ? "G" : (rateLabel.slice(0, 1).toUpperCase() || "K"));
+    const badgeCls = comp === "gojek" ? "is-go" : (comp === "grab" ? "is-grab" : "is-other");
+    return `<button type="button" class="sio-go-rate ${active ? "active" : ""}" onclick="selectStaffIoRate(${i})">
+      <span class="sio-go-badge ${badgeCls}" aria-hidden="true">${esc(badgeTxt)}</span>
+      <div style="flex:1;min-width:0;text-align:left;">
+        <div class="sio-go-rate-name">${esc(rateLabel)}</div>
+        <div class="sio-go-rate-sub">${esc(r.duration || "-")} · ${esc(r.collectionMethod || "Jemput")}</div>
+      </div>
+      <div class="sio-go-rate-price num">Rp ${rp(r.price)}</div>
     </button>`;
   }).join("")}</div>${inactive}`;
 }
@@ -18648,7 +19232,14 @@ function staffIoUpdateTotals() {
   if (elT) elT.textContent = `Rp ${rp(itemVal + fee)}`;
 }
 
+window.closeStaffIoForm = () => {
+  if (typeof closeStaffIoDestSheet === "function") closeStaffIoDestSheet();
+  if (typeof closeStaffIoMapPicker === "function") closeStaffIoMapPicker();
+  document.getElementById("sioFormOverlay")?.remove();
+};
+
 function openStaffInstantOrderForm(orderId = "") {
+  window.closeStaffIoForm();
   const ex = orderId ? staffIoState.orders.find((o) => String(o.id) === String(orderId)) : null;
   const s = staffIoState.settings || {};
   staffIoState.draft = {
@@ -18677,64 +19268,174 @@ function openStaffInstantOrderForm(orderId = "") {
     } : null,
   };
   const d = staffIoState.draft;
-  const body = `<div class="sio-form">
-    <div class="sio-grid2">
-      <div><label class="sio-label">Nama Customer</label><input id="sioCustName" class="sio-input" placeholder="Mis. Siti" value="${esc(d.customerName)}"></div>
-      <div><label class="sio-label">No. WA Customer</label><input id="sioCustPhone" class="sio-input" type="tel" placeholder="0812..." value="${esc(d.customerPhone)}"></div>
-    </div>
-    <div>
-      <label class="sio-label">Link Shareloc Maps / Koordinat</label>
-      <div class="sio-input-row">
-        <input id="sioDestInput" class="sio-input" style="flex:1;" placeholder="maps.app.goo.gl/... atau -6.79, 106.76" value="${esc(d.destinationInput)}">
-        <button type="button" class="sio-btn" onclick="checkStaffIoLocation()">Cek</button>
+  const modeBadge = staffIoState.configured
+    ? `<span class="sio-go-mode ${staffIoState.mode === "live" ? "live" : "test"}">${staffIoState.mode === "live" ? "LIVE" : "TEST"}</span>`
+    : "";
+
+  const wrap = document.createElement("div");
+  wrap.id = "sioFormOverlay";
+  wrap.className = "sio-go-overlay";
+  wrap.innerHTML = `<div class="sio-go-shell" role="dialog" aria-modal="true" aria-label="Kirim Instan">
+    <div class="sio-go-topbar">
+      <button type="button" class="sio-go-back" onclick="closeStaffIoForm()" aria-label="Kembali">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      </button>
+      <div class="sio-go-top-title">
+        <b>${ex ? esc(`Order ${ex.id}`) : "Kirim Instan"}</b>
+        <span>${esc(s.originName || "Rocky Hijab")} · Kurir Express</span>
       </div>
-      <div id="sioCoordInfo" class="sio-rate-sub">${d.destinationLat ? `Koordinat: ${esc(d.destinationLat)}, ${esc(d.destinationLng)}` : "Paste shareloc WA atau angka lat, lng"}</div>
+      ${modeBadge}
     </div>
-    <div><label class="sio-label">Alamat Lengkap Tujuan</label><textarea id="sioCustAddr" class="sio-input" rows="2" placeholder="Jalan, RT/RW, patokan">${esc(d.customerAddress)}</textarea></div>
-    <div><label class="sio-label">Catatan Driver (opsional)</label><input id="sioCustNote" class="sio-input" placeholder="Mis. pagar hitam" value="${esc(d.customerNote)}"></div>
-    <div><label class="sio-label">Barang</label><input id="sioItemName" class="sio-input" placeholder="Pashmina Voal 2 pcs" value="${esc(d.itemName)}"></div>
-    <div class="sio-grid2">
-      <div><label class="sio-label">Harga Barang (Rp)</label><input id="sioItemVal" class="sio-input" type="tel" inputmode="numeric" placeholder="Rp 0" oninput="formatRupiahInput(this);onStaffIoAmountInput()" value="${d.itemValue ? `Rp ${rp(d.itemValue)}` : ""}"></div>
-      <div><label class="sio-label">Berat (gram)</label><input id="sioWeight" class="sio-input" type="number" inputmode="numeric" min="50" value="${d.weightGram}"></div>
+
+    <div class="sio-go-scroll">
+      <div class="sio-go-card">
+        <div class="sio-go-card-head">Rute Pengiriman</div>
+        <div class="sio-fs-card io-fs-card-compact">
+          <div class="sio-fs-row">
+            <span class="sio-fs-dot origin" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </span>
+            <div class="sio-fs-origin-txt">${esc(s.originName || "Rocky Hijab")} · Pasar Cicurug</div>
+          </div>
+          <div class="sio-fs-sep"><span class="sio-fs-dots"></span><span class="sio-fs-hair"></span></div>
+          <div class="sio-fs-row">
+            <span class="sio-fs-dot dest" aria-hidden="true"><span class="sio-fs-dot-core"></span></span>
+            <input id="sioDestInput" class="sio-fs-input" autocomplete="off" placeholder="Paste shareloc WA atau cari tujuan" value="${esc(d.destinationInput)}">
+            <button type="button" class="sio-fs-clear" style="display:inline-flex;background:#e5e7eb;color:#111827;" onclick="openStaffIoDestSheet()" title="Cari lokasi layar penuh" aria-label="Cari lokasi">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="sio-fs-pills">
+          <button type="button" class="sio-fs-pill" onclick="openStaffIoMapPicker()">
+            <span class="sio-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
+            Pilih lewat peta
+          </button>
+          <button type="button" class="sio-fs-pill" onclick="checkStaffIoLocation(true)">
+            <span class="sio-fs-pill-ico orange"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+            Cek shareloc WA
+          </button>
+        </div>
+        <div id="sioCoordInfo" class="sio-go-hint">${d.destinationLat ? `✓ Koordinat: ${esc(d.destinationLat)}, ${esc(d.destinationLng)}` : "Paste link shareloc WA lalu tekan \"Cek shareloc WA\", atau tap ikon kaca pembesar."}</div>
+        <div class="sio-go-divider"></div>
+        <label class="sio-go-label">Alamat Lengkap Tujuan</label>
+        <textarea id="sioCustAddr" class="sio-go-input" rows="2" placeholder="Jalan, RT/RW, patokan" oninput="this.dataset.autoGeo='0'">${esc(d.customerAddress)}</textarea>
+        <label class="sio-go-label" style="margin-top:10px;">Catatan Driver (opsional)</label>
+        <input id="sioCustNote" class="sio-go-input" placeholder="Mis. pagar hitam" value="${esc(d.customerNote)}">
+      </div>
+
+      <div class="sio-go-card">
+        <div class="sio-go-rate-head">
+          <div class="sio-go-card-head" style="margin:0;">Detail Penerima</div>
+          <button type="button" class="sio-go-check-btn" onclick="printStaffIoLabelDraft()">Cetak alamat</button>
+        </div>
+        <div class="sio-go-grid2">
+          <div><label class="sio-go-label">Nama penerima</label><input id="sioCustName" class="sio-go-input" placeholder="Mis. Siti" value="${esc(d.customerName)}"></div>
+          <div><label class="sio-go-label">No. WhatsApp</label><input id="sioCustPhone" class="sio-go-input" type="tel" placeholder="0812..." value="${esc(d.customerPhone)}"></div>
+        </div>
+      </div>
+
+      <div class="sio-go-card">
+        <div class="sio-go-card-head">Detail Paket</div>
+        <label class="sio-go-label">Nama / rincian barang</label>
+        <input id="sioItemName" class="sio-go-input" placeholder="Pashmina Voal 2 pcs" value="${esc(d.itemName)}">
+        <div class="sio-go-grid2" style="margin-top:10px;">
+          <div><label class="sio-go-label">Harga barang (Rp)</label><input id="sioItemVal" class="sio-go-input num" type="tel" inputmode="numeric" placeholder="Rp 0" oninput="formatRupiahInput(this);onStaffIoAmountInput()" value="${d.itemValue ? `Rp ${rp(d.itemValue)}` : ""}"></div>
+          <div><label class="sio-go-label">Berat (gram)</label><input id="sioWeight" class="sio-go-input num" type="number" inputmode="numeric" min="50" value="${d.weightGram}"></div>
+        </div>
+        <label class="sio-go-switch-row">
+          <span>
+            <b>Customer sudah bayar (LUNAS)</b>
+            <small>Aktifkan jika pembayaran sudah diterima</small>
+          </span>
+          <input id="sioPaidCheck" class="sio-go-switch" type="checkbox" ${d.paymentStatus === "PAID" ? "checked" : ""}>
+        </label>
+      </div>
+
+      <div class="sio-go-card">
+        <div class="sio-go-rate-head">
+          <div class="sio-go-card-head" style="margin:0;">Layanan Kurir</div>
+          <button type="button" class="sio-go-check-btn" onclick="fetchStaffIoRates()">Cek ongkir</button>
+        </div>
+        <div id="sioRatesBox">${staffIoRenderRatesHtml() || `<div class="sio-go-hint" style="margin-top:6px;">Tekan <b>Cek ongkir</b> untuk melihat tarif Grab &amp; GoSend real-time.</div>`}</div>
+      </div>
     </div>
-    <label class="sio-check"><input id="sioPaidCheck" type="checkbox" ${d.paymentStatus === "PAID" ? "checked" : ""}><span>Customer sudah bayar (LUNAS)</span></label>
-    <button type="button" class="sio-btn" style="width:100%;" onclick="fetchStaffIoRates()">Cek Ongkir Biteship</button>
-    <div id="sioRatesBox">${staffIoRenderRatesHtml()}</div>
-    <div class="sio-sum">
-      <div class="sio-sum-row"><span>Harga Barang</span><b id="sioSumItem" class="num">Rp ${rp(d.itemValue)}</b></div>
-      <div class="sio-sum-row"><span>Ongkir Kurir</span><b id="sioSumFee" class="num">Rp ${rp(d.shippingFee)}</b></div>
-      <div class="sio-sum-row total"><span>Total Tagihan WA</span><b id="sioSumTotal" class="num">Rp ${rp(d.itemValue + d.shippingFee)}</b></div>
+
+    <div class="sio-go-dock">
+      <div class="sio-go-dock-sum">
+        <div class="sio-go-dock-meta">
+          <span>Total tagihan WA</span>
+          <small class="num">Barang <b id="sioSumItem">Rp ${rp(d.itemValue)}</b> · Ongkir <b id="sioSumFee">Rp ${rp(d.shippingFee)}</b></small>
+        </div>
+        <div id="sioSumTotal" class="sio-go-dock-total num">Rp ${rp(d.itemValue + d.shippingFee)}</div>
+      </div>
+      <div class="sio-go-dock-btns">
+        <button type="button" class="sio-go-sec-btn" onclick="copyStaffIoInvoice()">Copy WA</button>
+        <button type="button" class="sio-go-sec-btn" onclick="submitStaffIo('draft')">Draft</button>
+        <button type="button" class="sio-go-cta" onclick="submitStaffIo('dispatch')">Panggil Kurir</button>
+      </div>
     </div>
-    <div class="sio-grid2">
-      <button type="button" class="sio-btn" onclick="copyStaffIoInvoice()">Copy Tagihan</button>
-      <button type="button" class="sio-btn" onclick="submitStaffIo('draft')">Simpan Draft</button>
-    </div>
-    <button type="button" class="sio-primary-btn" onclick="submitStaffIo('dispatch')">Panggil Kurir Sekarang</button>
   </div>`;
-  modal(ex ? `Order ${ex.id}` : "Order Instan Baru", body);
+  document.body.appendChild(wrap);
 }
 
 window.refreshStaffInstantOrders = () => loadStaffInstantOrders(true);
 window.setStaffInstantOrderFilter = (f) => { staffIoState.filter = f || "all"; render(); };
 window.openStaffInstantOrderForm = openStaffInstantOrderForm;
 window.onStaffIoAmountInput = staffIoUpdateTotals;
-window.checkStaffIoLocation = async () => {
+window.checkStaffIoLocation = async (tryClipboard = false) => {
   staffIoSyncDraft();
   const el = document.getElementById("sioCoordInfo");
-  if (!staffIoState.draft.destinationInput) return toast("Tempel link Maps atau koordinat dulu");
-  if (el) el.textContent = "Membaca titik...";
+  const elDest = document.getElementById("sioDestInput");
+  let rawInput = String(staffIoState.draft.destinationInput || "").trim();
+  if (!rawInput && tryClipboard && navigator.clipboard?.readText) {
+    try {
+      const clip = String((await navigator.clipboard.readText()) || "").trim();
+      if (clip) {
+        rawInput = clip;
+        staffIoState.draft.destinationInput = clip;
+        if (elDest) elDest.value = clip;
+      }
+    } catch (_) {}
+  }
+  if (!rawInput) {
+    if (el) el.textContent = "Tempel link shareloc WA atau koordinat di kotak atas dulu.";
+    toast("Tempel link Maps atau koordinat dulu");
+    return false;
+  }
+  if (el) el.textContent = "Membaca titik lokasi...";
   try {
     const res = await staffIoApi("/instant-order-resolve-location", {
       method: "POST",
-      body: { input: staffIoState.draft.destinationInput },
+      body: { input: rawInput },
     });
     staffIoState.draft.destinationLat = res.lat;
     staffIoState.draft.destinationLng = res.lng;
-    if (el) el.textContent = `✓ Koordinat: ${res.lat}, ${res.lng}`;
-    toast("Titik lokasi terbaca");
+    if (el) el.textContent = `✓ Koordinat: ${res.lat}, ${res.lng} (mengambil alamat...)`;
+    const elAddr = document.getElementById("sioCustAddr");
+    let addrFilled = false;
+    try {
+      const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(res.lat)}&lon=${encodeURIComponent(res.lng)}`);
+      const geoData = await geoRes.json().catch(() => null);
+      const disp = String(geoData?.display_name || "").trim();
+      if (disp && elAddr && (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1")) {
+        elAddr.value = disp;
+        elAddr.dataset.autoGeo = "1";
+        staffIoState.draft.customerAddress = disp;
+        addrFilled = true;
+      }
+    } catch (_) {}
+    if (el) {
+      el.textContent = addrFilled
+        ? `✓ Koordinat: ${res.lat}, ${res.lng} · Alamat terisi otomatis`
+        : `✓ Koordinat: ${res.lat}, ${res.lng}`;
+    }
+    toast(addrFilled ? "Titik & alamat otomatis terisi" : "Titik lokasi terbaca");
+    return true;
   } catch (e) {
     if (el) el.textContent = `Gagal: ${e.message}`;
     toast(e.message);
+    return false;
   }
 };
 window.fetchStaffIoRates = async () => {
@@ -18795,6 +19496,7 @@ window.copyStaffIoInvoice = () => {
     itemName: d.itemName || "Kerudung Rocky Hijab",
     itemValue: d.itemValue || 0,
     shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
+    courierCompany: d.selectedRate?.company || "",
     courierServiceName: d.selectedRate?.courierServiceName || "Kurir Instan",
     paymentStatus: d.paymentStatus,
   });
@@ -18810,7 +19512,7 @@ window.submitStaffIo = async (mode = "dispatch") => {
   if (mode === "dispatch") {
     if (!d.selectedRate?.company || !d.selectedRate?.type) return toast("Cek ongkir & pilih kurir dulu");
     const ok = confirm(
-      `Panggil kurir sekarang?\n\nCustomer: ${d.customerName}\nKurir: ${d.selectedRate.courierServiceName || d.selectedRate.company}\nOngkir: Rp ${rp(d.selectedRate.price)}\nBarang: Rp ${rp(d.itemValue)}\n\nSaldo Biteship toko akan terpotong sebesar ongkir.`
+      `Panggil kurir sekarang?\n\nCustomer: ${d.customerName}\nKurir: ${formatStaffIoCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\nOngkir: Rp ${rp(d.selectedRate.price)}\nBarang: Rp ${rp(d.itemValue)}\n\nSaldo Biteship toko akan terpotong sebesar ongkir.`
     );
     if (!ok) return;
   }
@@ -18838,7 +19540,7 @@ window.submitStaffIo = async (mode = "dispatch") => {
         shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
       },
     });
-    closeModal(true);
+    window.closeStaffIoForm();
     staffIoState.draft = null;
     await loadStaffInstantOrders(false);
     toast(mode === "dispatch" ? `✓ Kurir dipanggil (${res.order?.id || ""})` : `Draft ${res.order?.id || ""} disimpan`);
