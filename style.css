@@ -6509,7 +6509,56 @@ body.is-ramadhan-user .apk-corner-badge.is-latest {
   border: 1px solid #e5e7eb;
   line-height: 1.35;
 }
+.sio-fs-status.ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
 .sio-fs-status.bad { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.sio-fs-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+.sio-suggest-pin-col {
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.sio-suggest-dist { font-size: 10.5px; font-weight: 700; color: #6b7280; white-space: nowrap; }
+.sio-fs-help {
+  margin-top: 14px;
+  padding: 14px 12px 6px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f3f4f6 0%, #ffffff 100%);
+  border: 1px solid #eceef1;
+}
+.sio-fs-help-title { font-size: 13.5px; font-weight: 800; color: #111827; padding: 0 4px 8px; }
+.sio-fs-help-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid #eceef1;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.sio-fs-help-row:last-child { border-bottom: 0; }
+.sio-fs-help-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sio-fs-help-ico.orange { background: #fff7ed; color: #ea580c; }
+.sio-fs-help-ico.green { background: #f0fdf4; color: #16a34a; }
+.sio-fs-help-ico.red { background: #fef2f2; color: #dc2626; }
+.sio-fs-help-txt { flex: 1; font-size: 13px; color: #374151; line-height: 1.3; }
+.sio-fs-help-txt b { color: #111827; font-weight: 800; }
+.sio-fs-help-chev { font-size: 20px; color: #6b7280; line-height: 1; padding-right: 4px; }
+body.is-ramadhan-user .sio-fs-help { background: #f7f7f5 !important; border-color: var(--sb-ceramic) !important; box-shadow: none !important; }
 /* Full-screen GoSend-style Order Instan form (clean-room tokens) */
 .sio-go-overlay {
   position: fixed;

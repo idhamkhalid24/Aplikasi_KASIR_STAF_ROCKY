@@ -18691,7 +18691,357 @@ window.closeStaffIoDestSheet = () => {
   document.getElementById("sioDestSheetOverlay")?.remove();
 };
 
-window.openStaffIoDestSheet = () => {
+const SIO_OLC_ALPHA = "23456789CFGHJMPQRVWX";
+function sioDecodePlusCode(raw, refLat = -6.786168, refLng = 106.780918) {
+  const m = String(raw || "").toUpperCase().match(/\b([23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3})\b/);
+  if (!m) return null;
+  let code = m[1];
+  const plusIdx = code.indexOf("+");
+  if (plusIdx < 8) {
+    const padLen = 8 - plusIdx;
+    let a = Math.min(90, Math.max(-90, Number(refLat))) + 90;
+    let o = ((Number(refLng) + 180) % 360 + 360) % 360;
+    let pref = "";
+    let pStep = 20;
+    for (let i = 0; i < 4; i++) {
+      const dLat = Math.floor(a / pStep);
+      const dLng = Math.floor(o / pStep);
+      a -= dLat * pStep;
+      o -= dLng * pStep;
+      pref += SIO_OLC_ALPHA[dLat] + SIO_OLC_ALPHA[dLng];
+      pStep /= 20;
+    }
+    code = pref.slice(0, padLen) + code;
+  }
+  const clean = code.replace("+", "");
+  let lat = 0, lng = 0, step = 20, latRes = 20, lngRes = 20;
+  for (let i = 0; i < Math.min(10, clean.length); i += 2) {
+    const la = SIO_OLC_ALPHA.indexOf(clean[i]);
+    const lo = SIO_OLC_ALPHA.indexOf(clean[i + 1]);
+    if (la < 0 || lo < 0) return null;
+    lat += la * step;
+    lng += lo * step;
+    latRes = step;
+    lngRes = step;
+    step /= 20;
+  }
+  if (clean.length > 10) {
+    const g = SIO_OLC_ALPHA.indexOf(clean[10]);
+    if (g < 0) return null;
+    lat += Math.floor(g / 4) * (latRes / 5);
+    lng += (g % 4) * (lngRes / 4);
+    latRes /= 5;
+    lngRes /= 4;
+  }
+  lat = lat - 90 + latRes / 2;
+  lng = lng - 180 + lngRes / 2;
+  if (plusIdx < 8) {
+    const resArea = Math.pow(20, 2 - Math.floor(plusIdx / 2));
+    const half = resArea / 2;
+    if (lat + half < refLat && lat + resArea <= 90) lat += resArea;
+    else if (lat - half > refLat && lat - resArea >= -90) lat -= resArea;
+    if (lng + half < refLng) lng += resArea;
+    else if (lng - half > refLng) lng -= resArea;
+  }
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { code: m[1], fullCode: code, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
+function sioHaversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function sioFmtDist(km) {
+  if (!Number.isFinite(km)) return "";
+  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 10) * 10)} m`;
+  return `${km.toFixed(1).replace(".", ",")} km`;
+}
+
+const SIO_SPLIT_PREFIXES = ["babakan", "bojong", "pondok", "kebon", "kampung", "gunung", "pasir", "tanjung", "telaga", "sumber", "karang", "mekar", "bantar", "warung", "sindang", "parung", "taman", "suka", "rawa", "pulo", "lebak"];
+const SIO_SPLIT_SUFFIXES = ["pari", "kerta", "kaso", "laya", "kuda", "panjang", "wangi", "giri", "raja", "agung", "jaya", "mulya", "sari", "baru", "indah", "utara", "selatan", "timur", "barat", "tengah", "hilir", "ilir", "kidul", "kulon", "wetan", "manis", "asih", "maju", "bakti", "harja", "nagara", "salam", "karya", "murni"];
+function sioSplitCompoundWord(word) {
+  const w = String(word || "").toLowerCase().trim();
+  if (w.length < 9 || /\s/.test(w)) return "";
+  for (const p of SIO_SPLIT_PREFIXES) {
+    if (w.startsWith(p) && w.length - p.length >= 3) return `${p} ${w.slice(p.length)}`;
+  }
+  for (const s of SIO_SPLIT_SUFFIXES) {
+    if (w.endsWith(s) && w.length - s.length >= 4) return `${w.slice(0, -s.length)} ${s}`;
+  }
+  return "";
+}
+
+function sioIsCoordOrUrl(raw) {
+  const q = String(raw || "").trim();
+  return /https?:\/\/|maps\.google|goo\.gl|maps\.app\.goo\.gl/i.test(q) || /^\s*-?\d{1,2}\.\d+\s*[,;\s]\s*\d{2,3}\.\d+\s*$/.test(q);
+}
+
+function sioParseSmartIndoAddress(raw, refLat = -6.786168, refLng = 106.780918) {
+  const text = String(raw || "").replace(/\s+/g, " ").trim();
+  const plusCode = sioDecodePlusCode(text, refLat, refLng);
+  let mainAddress = text;
+  let patokan = "";
+  const patMatch = text.match(/\b(?:patokan|catatan(?:\s+driver|\s+kurir)?|ancer[-\s]?ancer|ket(?:erangan)?)\s*[:\-]\s*(.+)$/i);
+  if (patMatch) {
+    patokan = patMatch[1].trim().replace(/^[,.;\s]+/, "");
+    mainAddress = text.slice(0, patMatch.index).trim().replace(/[,.;\s]+$/, "");
+  }
+  const isLongAddress = Boolean(patokan) || mainAddress.length >= 32 || (/,|\brt\b|\brw\b|\bkp\.?\b|\bdesa\b|\bkec\.?\b|\bkel\.?\b/i.test(mainAddress));
+
+  const cleanPart = (s) => String(s || "")
+    .replace(/\brt\s*\.?\s*\d{1,3}\s*(?:\/\s*rw\s*\.?\s*\d{1,3})?/gi, " ")
+    .replace(/\brw\s*\.?\s*\d{1,3}/gi, " ")
+    .replace(/\b(?:no|nomor|blok|gang|gg|lt|lantai)\.?\s*[a-z0-9\/-]+/gi, " ")
+    .replace(/\b(?:kp|kampung|ds|desa|kel|kelurahan|kec|kecamatan|kab|kabupaten|kota|prov|provinsi|dusun|jl|jln|jalan)\.?\s*/gi, " ")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const desaMatch = mainAddress.match(/\b(?:desa|ds\.?|kelurahan|kel\.?)\s+([a-zA-Z\s]{3,28}?)(?=[,;.]|\bkec|\bkab|\bkota|\bprov|\brt|\brw|$)/i);
+  const kecMatch = mainAddress.match(/\b(?:kecamatan|kec\.?)\s+([a-zA-Z\s]{3,28}?)(?=[,;.]|\bkab|\bkota|\bprov|$)/i);
+  const kpMatch = mainAddress.match(/\b(?:kp\.?|kampung|dusun)\s+([a-zA-Z\s]{3,28}?)(?=[,;.]|\brt|\brw|\bdesa|\bds|\bkel|\bkec|$)/i);
+  const kabMatch = mainAddress.match(/\b(?:kabupaten|kab\.?|kota)\s+([a-zA-Z\s]{3,28}?)(?=[,;.]|\bprov|$)/i);
+
+  const villageRaw = cleanPart((desaMatch && desaMatch[1]) || (kpMatch && kpMatch[1]) || "");
+  const kecRaw = cleanPart((kecMatch && kecMatch[1]) || "");
+  const kabRaw = cleanPart((kabMatch && kabMatch[1]) || "") || "sukabumi";
+  const rawParts = mainAddress.split(",").map(cleanPart).filter((p) => p.length >= 3);
+  const cleanedAll = cleanPart(mainAddress);
+
+  const candidates = [];
+  const pushCand = (s) => {
+    const c = String(s || "").replace(/\s+/g, " ").trim();
+    if (c.length < 3) return;
+    if (!candidates.some((x) => x.toLowerCase() === c.toLowerCase())) candidates.push(c);
+  };
+
+  if (!isLongAddress && text.length >= 3) pushCand(text);
+  const villageSplit = sioSplitCompoundWord(villageRaw);
+  if (villageSplit && kecRaw) pushCand(`${villageSplit} ${kecRaw}`);
+  if (villageRaw && kecRaw) pushCand(`${villageRaw} ${kecRaw}`);
+  if (villageSplit) pushCand(villageSplit);
+  if (villageRaw) pushCand(villageRaw);
+  if (rawParts.length >= 2) {
+    const p0Split = sioSplitCompoundWord(rawParts[0]);
+    if (p0Split) pushCand(`${p0Split} ${rawParts[1]}`);
+    pushCand(`${rawParts[0]} ${rawParts[1]}`);
+  }
+  if (cleanedAll && cleanedAll.length <= 45) pushCand(cleanedAll);
+  if (rawParts[0]) {
+    const sp = sioSplitCompoundWord(rawParts[0]);
+    if (sp) pushCand(sp);
+    pushCand(rawParts[0]);
+  }
+  if (kecRaw) pushCand(`${kecRaw} ${kabRaw}`);
+
+  return {
+    raw: text,
+    isLongAddress,
+    mainAddress: mainAddress || text,
+    patokan,
+    plusCode,
+    candidates: candidates.slice(0, 6),
+  };
+}
+
+async function sioSmartGeocodeSearch(raw, originLat = -6.786168, originLng = 106.780918) {
+  const parsed = sioParseSmartIndoAddress(raw, originLat, originLng);
+  if (parsed.plusCode) {
+    const pc = parsed.plusCode;
+    let label = `Kode Plus ${pc.code}`;
+    let full = `${pc.code} (${pc.lat}, ${pc.lng})`;
+    try {
+      const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(pc.lat)}&lon=${encodeURIComponent(pc.lng)}`);
+      const d = await rev.json().catch(() => null);
+      if (d?.display_name) {
+        full = `${pc.code}, ${String(d.display_name).trim()}`;
+        label = String(d.name || String(d.display_name).split(",")[0] || label).trim();
+      }
+    } catch (_) {}
+    const distKm = sioHaversineKm(originLat, originLng, pc.lat, pc.lng);
+    return {
+      parsed,
+      matchedQuery: pc.code,
+      usedFallback: false,
+      rows: [{ name: label, display_name: full, lat: pc.lat, lon: pc.lng, distKm, isPlusCode: true, plusCode: pc.code }],
+    };
+  }
+
+  // Prioritas 1: Google Places API via Edge Function (jika GOOGLE_MAPS_API_KEY aktif di Secrets)
+  if (window.__sioGooglePlacesEnabled !== false && raw && raw.length >= 3) {
+    try {
+      const gRes = await staffIoApi("/instant-order-search-places", {
+        method: "POST",
+        body: { query: parsed.mainAddress || raw, lat: originLat, lng: originLng },
+      });
+      if (gRes?.configured === false) {
+        window.__sioGooglePlacesEnabled = false;
+      } else if (Array.isArray(gRes?.places) && gRes.places.length) {
+        const gRows = gRes.places
+          .map((p) => {
+            const lat = Number(p.lat);
+            const lng = Number(p.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+            return { ...p, lat, lon: lng, distKm: sioHaversineKm(originLat, originLng, lat, lng) };
+          })
+          .filter(Boolean);
+        if (gRows.length) {
+          return {
+            parsed,
+            matchedQuery: "Google Maps",
+            usedFallback: false,
+            provider: "google",
+            rows: gRows,
+          };
+        }
+      }
+    } catch (_) {}
+  }
+
+  const collected = [];
+  const seen = [];
+  let matchedQuery = "";
+  const addRow = (r) => {
+    const lat = Number(r.lat);
+    const lng = Number(r.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    if (seen.some((x) => sioHaversineKm(x.lat, x.lng, lat, lng) < 0.12)) return;
+    const distKm = sioHaversineKm(originLat, originLng, lat, lng);
+    seen.push({ lat, lng });
+    collected.push({ ...r, lat, lon: lng, distKm });
+  };
+
+  const queryPhoton = async (q) => {
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${encodeURIComponent(originLat)}&lon=${encodeURIComponent(originLng)}&limit=5`;
+    const res = await fetch(url);
+    const d = await res.json().catch(() => null);
+    const feats = Array.isArray(d?.features) ? d.features : [];
+    return feats.map((f) => {
+      const p = f.properties || {};
+      const coords = f.geometry?.coordinates || [];
+      const parts = [p.name, p.street, p.district, p.city, p.county, p.state, p.postcode].filter(Boolean);
+      return {
+        name: String(p.name || p.street || p.district || p.city || q).trim(),
+        display_name: parts.filter((v, idx, arr) => arr.indexOf(v) === idx).join(", "),
+        lat: Number(coords[1]),
+        lon: Number(coords[0]),
+        source: "photon",
+      };
+    });
+  };
+
+  const queryNominatim = async (q) => {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
+    const rows = await res.json().catch(() => []);
+    return Array.isArray(rows) ? rows.map((r) => ({ ...r, source: "nominatim" })) : [];
+  };
+
+  for (const cand of parsed.candidates) {
+    let localHits = [];
+    try {
+      const [ph, nm] = await Promise.allSettled([queryPhoton(cand), queryNominatim(cand)]);
+      if (nm.status === "fulfilled") localHits = localHits.concat(nm.value);
+      if (ph.status === "fulfilled") localHits = localHits.concat(ph.value);
+    } catch (_) {}
+    const closeHits = localHits.filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lon) && sioHaversineKm(originLat, originLng, x.lat, x.lon) <= 50);
+    if (closeHits.length) {
+      closeHits.forEach(addRow);
+      if (!matchedQuery) matchedQuery = cand;
+      if (collected.length >= 3) break;
+    } else if (!collected.length && localHits.length) {
+      localHits.forEach(addRow);
+      if (!matchedQuery) matchedQuery = cand;
+    }
+  }
+
+  collected.sort((a, b) => a.distKm - b.distKm);
+  const hasNear = collected.some((x) => x.distKm <= 60);
+  const finalRows = (hasNear ? collected.filter((x) => x.distKm <= 60) : collected).slice(0, 6);
+  const usedFallback = Boolean(parsed.isLongAddress || (matchedQuery && matchedQuery.toLowerCase() !== parsed.raw.toLowerCase()));
+  return { parsed, matchedQuery, usedFallback, rows: finalRows };
+}
+
+window.copyStaffIoSharelocReq = async () => {
+  const msg = "Halo kak, boleh kirim *Share Location* WhatsApp atau *Kode Plus* Google Maps rumahnya biar titik kurir pas? Terima kasih 🙏";
+  try {
+    await navigator.clipboard.writeText(msg);
+    toast("Template minta shareloc WA disalin!");
+  } catch (_) {
+    window.prompt("Salin pesan WA ini ke customer:", msg);
+  }
+};
+
+window.pasteStaffIoPlusCode = async () => {
+  const inp = document.getElementById("sioFsDestInput");
+  if (navigator.clipboard?.readText) {
+    try {
+      const clip = String((await navigator.clipboard.readText()) || "").trim();
+      if (clip) {
+        if (inp) inp.value = clip;
+        if (sioDecodePlusCode(clip) || sioIsCoordOrUrl(clip)) {
+          return window.checkStaffIoLocFromSheet();
+        }
+        if (inp) window.onStaffIoDestInput(inp);
+      }
+    } catch (_) {}
+  }
+  if (inp) {
+    inp.focus();
+    inp.placeholder = "Contoh: 6Q38+CXG";
+  }
+  toast("Buka Google Maps → tekan lama titik rumah → salin Kode Plus (mis. 6Q38+CXG)");
+};
+
+window.openStaffIoGoogleMapsSearch = () => {
+  const inp = document.getElementById("sioFsDestInput");
+  const q = String(inp?.value || staffIoState.draft?.destinationInput || "").trim();
+  const url = q
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+    : "https://www.google.com/maps";
+  window.open(url, "_blank", "noopener");
+  toast("Salin link Bagikan atau Kode Plus dari Google Maps lalu tempel di sini");
+};
+
+window.openStaffIoMapFromSheet = () => {
+  const top = (window.__sioLastSuggestRows || [])[0];
+  if (top && Number.isFinite(Number(top.lat)) && Number.isFinite(Number(top.lon))) {
+    return window.openStaffIoMapPicker(Number(top.lat), Number(top.lon));
+  }
+  return window.openStaffIoMapPicker();
+};
+
+function sioRenderHelperRowsHtml() {
+  return `<div class="sio-fs-help">
+    <div class="sio-fs-help-title">Belum nemuin lokasi yang akurat?</div>
+    <button type="button" class="sio-fs-help-row" onclick="copyStaffIoSharelocReq()">
+      <span class="sio-fs-help-ico orange"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.2"/></svg></span>
+      <span class="sio-fs-help-txt">Bagikan link buat <b>minta lokasi</b> dari customer</span>
+      <span class="sio-fs-help-chev">›</span>
+    </button>
+    <button type="button" class="sio-fs-help-row" onclick="openStaffIoGoogleMapsSearch()">
+      <span class="sio-fs-help-ico green"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+      <span class="sio-fs-help-txt">Cari alamat ini di <b>Google Maps</b></span>
+      <span class="sio-fs-help-chev">›</span>
+    </button>
+    <button type="button" class="sio-fs-help-row" onclick="pasteStaffIoPlusCode()">
+      <span class="sio-fs-help-ico green"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/></svg></span>
+      <span class="sio-fs-help-txt">Salin <b>Kode Plus</b> dari Google Maps</span>
+      <span class="sio-fs-help-chev">›</span>
+    </button>
+    <button type="button" class="sio-fs-help-row" onclick="openStaffIoMapFromSheet()">
+      <span class="sio-fs-help-ico red"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.2 8 12 8 12s8-6.8 8-12a8 8 0 0 0-8-8Z"/></svg></span>
+      <span class="sio-fs-help-txt">Atur titik lokasi di <b>peta</b></span>
+      <span class="sio-fs-help-chev">›</span>
+    </button>
+  </div>`;
+}
+
+window.openStaffIoDestSheet = (autoSearch = false) => {
   closeStaffIoDestSheet();
   staffIoSyncDraft();
   const s = staffIoState.settings || {};
@@ -18716,12 +19066,12 @@ window.openStaffIoDestSheet = () => {
       <div class="sio-fs-sep"><span class="sio-fs-dots"></span><span class="sio-fs-hair"></span></div>
       <div class="sio-fs-row">
         <span class="sio-fs-dot dest" aria-hidden="true"><span class="sio-fs-dot-core"></span></span>
-        <input id="sioFsDestInput" class="sio-fs-input" autocomplete="off" placeholder="Cari lokasi tujuan" oninput="onStaffIoDestInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();checkStaffIoLocFromSheet();}" value="${esc(curVal)}">
+        <input id="sioFsDestInput" class="sio-fs-input" autocomplete="off" placeholder="Cari alamat, desa, Kode Plus, atau shareloc" oninput="onStaffIoDestInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();checkStaffIoLocFromSheet();}" value="${esc(curVal)}">
         <button type="button" id="sioFsClearBtn" class="sio-fs-clear" style="display:${curVal ? "inline-flex" : "none"};" onclick="const i=document.getElementById('sioFsDestInput');if(i){i.value='';onStaffIoDestInput(i);i.focus();}" aria-label="Hapus">×</button>
       </div>
     </div>
     <div class="sio-fs-pills">
-      <button type="button" class="sio-fs-pill" onclick="openStaffIoMapPicker()">
+      <button type="button" class="sio-fs-pill" onclick="openStaffIoMapFromSheet()">
         <span class="sio-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
         Pilih lewat peta
       </button>
@@ -18739,15 +19089,20 @@ window.openStaffIoDestSheet = () => {
         </div>
         <div class="sio-fs-empty-copy">
           <b>Kirim instan makin gampang!</b>
-          <p>Ketik jalan atau desa tujuan, atau pilih titik langsung lewat peta.</p>
+          <p>Tempel alamat lengkap WA, Kode Plus (mis. 6Q38+CXG), shareloc Maps, atau pilih langsung di peta.</p>
         </div>
       </div>
+      ${sioRenderHelperRowsHtml()}
     </div>
   </div>`;
   document.body.appendChild(wrap);
   setTimeout(() => {
     const inp = document.getElementById("sioFsDestInput");
-    if (inp) { inp.focus(); try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {} }
+    if (inp) {
+      inp.focus();
+      try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {}
+      if (autoSearch && inp.value.trim().length >= 3) window.onStaffIoDestInput(inp);
+    }
   }, 40);
 };
 
@@ -18757,12 +19112,34 @@ window.checkStaffIoLocFromSheet = async () => {
   const btn = document.getElementById("sioFsCheckBtn");
   const q = String(inp?.value || "").trim();
   if (!q) {
-    if (st) { st.style.display = "block"; st.className = "sio-fs-status bad"; st.textContent = "Tempel link shareloc WA atau koordinat angka dulu."; }
-    return toast("Tempel link Maps atau koordinat dulu");
+    if (st) { st.style.display = "block"; st.className = "sio-fs-status bad"; st.textContent = "Tempel link shareloc WA, Kode Plus, koordinat, atau alamat tujuan dulu."; }
+    return toast("Masukkan lokasi tujuan dulu");
   }
   if (staffIoState.draft) staffIoState.draft.destinationInput = q;
   const elDest = document.getElementById("sioDestInput");
   if (elDest) elDest.value = q;
+  const s = staffIoState.settings || {};
+  const pc = sioDecodePlusCode(q, Number(s.originLat ?? -6.786168), Number(s.originLng ?? 106.780918));
+  if (pc && !sioIsCoordOrUrl(q)) {
+    if (st) { st.style.display = "block"; st.className = "sio-fs-status"; st.textContent = `Membaca Kode Plus ${pc.code}...`; }
+    if (btn) btn.disabled = true;
+    try {
+      const res = await sioSmartGeocodeSearch(q, Number(s.originLat ?? -6.786168), Number(s.originLng ?? 106.780918));
+      window.__sioLastSuggestRows = res.rows;
+      window.__sioLastParsedAddr = res.parsed;
+      if (res.rows.length) {
+        window.pickStaffIoDestSuggest(0);
+        return;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  if (!sioIsCoordOrUrl(q)) {
+    if (st) { st.style.display = "block"; st.className = "sio-fs-status ok"; st.textContent = "Mencari area terdekat dari alamat lengkap..."; }
+    if (inp) window.onStaffIoDestInput(inp);
+    return;
+  }
   if (st) { st.style.display = "block"; st.className = "sio-fs-status"; st.textContent = "Membaca titik koordinat dari link shareloc..."; }
   if (btn) btn.disabled = true;
   try {
@@ -18770,7 +19147,7 @@ window.checkStaffIoLocFromSheet = async () => {
     if (ok) {
       closeStaffIoDestSheet();
     } else {
-      const msg = document.getElementById("sioCoordInfo")?.textContent || "Link belum terbaca. Coba paste koordinat angka.";
+      const msg = document.getElementById("sioCoordInfo")?.textContent || "Link belum terbaca. Coba paste Kode Plus atau pilih lewat peta.";
       if (st) { st.style.display = "block"; st.className = "sio-fs-status bad"; st.textContent = msg; }
     }
   } finally {
@@ -18791,13 +19168,20 @@ window.onStaffIoDestInput = (el) => {
   if (elMain && elMain !== el) elMain.value = q;
   const box = document.getElementById("sioDestSuggest");
   const empty = document.getElementById("sioFsEmpty");
+  const st = document.getElementById("sioFsStatus");
   if (!box) return;
   if (sioDestSuggestTimer) clearTimeout(sioDestSuggestTimer);
-  const isCoordOrUrl = /https?:\/\/|maps\.google|goo\.gl/i.test(q) || /^\s*-?\d{1,2}\.\d+\s*[,;\s]\s*\d{2,3}\.\d+\s*$/.test(q);
-  if (q.length < 3 || isCoordOrUrl) {
+  if (q.length < 3 || sioIsCoordOrUrl(q)) {
     box.innerHTML = "";
     box.style.display = "none";
     if (empty) empty.style.display = "flex";
+    if (st && sioIsCoordOrUrl(q)) {
+      st.style.display = "block";
+      st.className = "sio-fs-status ok";
+      st.textContent = "Link shareloc terdeteksi — tekan \"Cek shareloc WA\" untuk membaca titiknya.";
+    } else if (st) {
+      st.style.display = "none";
+    }
     return;
   }
   sioDestSuggestTimer = setTimeout(async () => {
@@ -18806,32 +19190,52 @@ window.onStaffIoDestInput = (el) => {
     box.style.display = "block";
     box.innerHTML = `<div class="sio-map-res-empty">Mencari lokasi...</div>`;
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
+      const s = staffIoState.settings || {};
+      const res = await sioSmartGeocodeSearch(q, Number(s.originLat ?? -6.786168), Number(s.originLng ?? 106.780918));
       if (seq !== sioDestSuggestSeq) return;
-      const rows = await res.json().catch(() => []);
-      if (!Array.isArray(rows) || !rows.length) {
-        box.innerHTML = `<div class="sio-map-res-empty">Tidak ditemukan — tekan "Pilih lewat peta".</div>`;
+      window.__sioLastSuggestRows = res.rows;
+      window.__sioLastParsedAddr = res.parsed;
+      if (!res.rows.length) {
+        if (st) {
+          st.style.display = "block";
+          st.className = "sio-fs-status bad";
+          st.textContent = "Alamat belum ketemu — coba ketik nama desa/kecamatan atau pilih lewat peta.";
+        }
+        box.innerHTML = `<div class="sio-map-res-empty">Tidak ditemukan. Gunakan menu bantuan di bawah untuk minta shareloc atau atur di peta.</div>`;
         return;
       }
-      window.__sioLastSuggestRows = rows;
-      box.innerHTML = rows.map((r, i) => {
+      if (st) {
+        if (res.usedFallback) {
+          st.style.display = "block";
+          st.className = "sio-fs-status ok";
+          st.textContent = `Menampilkan area terdekat (${res.matchedQuery}). Alamat & patokan asli tetap disimpan otomatis.`;
+        } else {
+          st.style.display = "none";
+        }
+      }
+      box.innerHTML = res.rows.map((r, i) => {
         const name = String(r.name || String(r.display_name || "").split(",")[0] || "").trim();
         const full = String(r.display_name || "").trim();
+        const dist = sioFmtDist(r.distKm);
         return `<button type="button" class="sio-suggest-item" onclick="pickStaffIoDestSuggest(${i})">
-          <span class="sio-suggest-pin">●</span>
+          <span class="sio-suggest-pin-col">
+            <span class="sio-suggest-pin">●</span>
+            ${dist ? `<span class="sio-suggest-dist num">${esc(dist)}</span>` : ""}
+          </span>
           <span class="sio-suggest-text"><b>${esc(name)}</b><small>${esc(full)}</small></span>
         </button>`;
       }).join("");
     } catch (_) {
       if (seq !== sioDestSuggestSeq) return;
-      box.innerHTML = `<div class="sio-map-res-empty">Gagal mencari — tekan "Pilih lewat peta".</div>`;
+      box.innerHTML = `<div class="sio-map-res-empty">Gagal mencari — tekan "Atur titik lokasi di peta".</div>`;
     }
-  }, 350);
+  }, 450);
 };
 
 window.pickStaffIoDestSuggest = (idx) => {
   const r = (window.__sioLastSuggestRows || [])[idx];
   if (!r) return;
+  const parsed = window.__sioLastParsedAddr || null;
   const lat = Number(Number(r.lat).toFixed(6));
   const lng = Number(Number(r.lon).toFixed(6));
   const full = String(r.display_name || "").trim();
@@ -18843,16 +19247,35 @@ window.pickStaffIoDestSuggest = (idx) => {
   }
   const elDest = document.getElementById("sioDestInput");
   if (elDest) elDest.value = shortName;
-  const elCoord = document.getElementById("sioCoordInfo");
-  if (elCoord) elCoord.textContent = `✓ Koordinat: ${lat}, ${lng}`;
   const elAddr = document.getElementById("sioCustAddr");
-  if (elAddr && full) {
-    if (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1") {
+  const keepRawAddr = Boolean(parsed && parsed.isLongAddress && parsed.mainAddress);
+  if (elAddr) {
+    if (keepRawAddr) {
+      elAddr.value = parsed.mainAddress;
+      elAddr.dataset.autoGeo = "0";
+      if (staffIoState.draft) staffIoState.draft.customerAddress = parsed.mainAddress;
+    } else if (full && (!elAddr.value.trim() || elAddr.dataset.autoGeo === "1")) {
       elAddr.value = full;
       elAddr.dataset.autoGeo = "1";
+      if (staffIoState.draft) staffIoState.draft.customerAddress = full;
     }
   }
+  const elNote = document.getElementById("sioCustNote");
+  let patFilled = false;
+  if (elNote && parsed?.patokan && (!elNote.value.trim() || elNote.dataset.autoPatokan === "1")) {
+    elNote.value = parsed.patokan;
+    elNote.dataset.autoPatokan = "1";
+    if (staffIoState.draft) staffIoState.draft.customerNote = parsed.patokan;
+    patFilled = true;
+  }
+  const elCoord = document.getElementById("sioCoordInfo");
+  if (elCoord) {
+    elCoord.textContent = keepRawAddr
+      ? `✓ Titik area ${shortName} (${lat}, ${lng})${patFilled ? " · Alamat & patokan asli tersimpan" : ""}. Geser di peta jika perlu lebih pas.`
+      : `✓ Koordinat: ${lat}, ${lng}`;
+  }
   closeStaffIoDestSheet();
+  if (keepRawAddr) toast(`Area ${shortName} dipilih · alamat & patokan tetap tersimpan`);
 };
 
 window.confirmStaffIoMapPick = () => {
@@ -18881,15 +19304,20 @@ window.confirmStaffIoMapPick = () => {
   toast(`Titik dipilih: ${lat}, ${lng}`);
 };
 
-window.openStaffIoMapPicker = async () => {
+window.openStaffIoMapPicker = async (overrideLat = null, overrideLng = null) => {
   closeStaffIoMapPicker();
   staffIoSyncDraft();
   const s = staffIoState.settings || {};
   let startLat = Number(s.originLat ?? -6.786168);
   let startLng = Number(s.originLng ?? 106.780918);
-  const la = Number(staffIoState.draft?.destinationLat);
-  const ln = Number(staffIoState.draft?.destinationLng);
-  if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) > 0.01) { startLat = la; startLng = ln; }
+  if (Number.isFinite(Number(overrideLat)) && Number.isFinite(Number(overrideLng)) && Math.abs(Number(overrideLat)) > 0.01) {
+    startLat = Number(overrideLat);
+    startLng = Number(overrideLng);
+  } else {
+    const la = Number(staffIoState.draft?.destinationLat);
+    const ln = Number(staffIoState.draft?.destinationLng);
+    if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) > 0.01) { startLat = la; startLng = ln; }
+  }
   staffIoMapState.lat = startLat;
   staffIoMapState.lng = startLng;
   staffIoMapState.address = "";
@@ -19358,7 +19786,7 @@ function openStaffInstantOrderForm(orderId = "") {
         <label class="sio-go-label">Alamat Lengkap Tujuan</label>
         <textarea id="sioCustAddr" class="sio-go-input" rows="2" placeholder="Jalan, RT/RW, patokan" oninput="this.dataset.autoGeo='0'">${esc(d.customerAddress)}</textarea>
         <label class="sio-go-label" style="margin-top:10px;">Catatan Driver (opsional)</label>
-        <input id="sioCustNote" class="sio-go-input" placeholder="Mis. pagar hitam" value="${esc(d.customerNote)}">
+        <input id="sioCustNote" class="sio-go-input" placeholder="Mis. pagar hitam" oninput="this.dataset.autoPatokan='0'" value="${esc(d.customerNote)}">
       </div>
 
       <div class="sio-go-card">
@@ -19437,8 +19865,24 @@ window.checkStaffIoLocation = async (tryClipboard = false) => {
     } catch (_) {}
   }
   if (!rawInput) {
-    if (el) el.textContent = "Tempel link shareloc WA atau koordinat di kotak atas dulu.";
-    toast("Tempel link Maps atau koordinat dulu");
+    if (el) el.textContent = "Tempel link shareloc WA, alamat lengkap, Kode Plus, atau koordinat dulu.";
+    toast("Masukkan lokasi tujuan dulu");
+    return false;
+  }
+  const s = staffIoState.settings || {};
+  const pc = sioDecodePlusCode(rawInput, Number(s.originLat ?? -6.786168), Number(s.originLng ?? 106.780918));
+  if (pc && !sioIsCoordOrUrl(rawInput)) {
+    if (el) el.textContent = `Membaca Kode Plus ${pc.code}...`;
+    const geo = await sioSmartGeocodeSearch(rawInput, Number(s.originLat ?? -6.786168), Number(s.originLng ?? 106.780918));
+    window.__sioLastSuggestRows = geo.rows;
+    window.__sioLastParsedAddr = geo.parsed;
+    if (geo.rows.length) {
+      window.pickStaffIoDestSuggest(0);
+      return true;
+    }
+  }
+  if (!sioIsCoordOrUrl(rawInput)) {
+    openStaffIoDestSheet(true);
     return false;
   }
   if (el) el.textContent = "Membaca titik lokasi...";
