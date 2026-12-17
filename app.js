@@ -25,11 +25,16 @@ function staffWeatherAlertBanner() {
     if (localStorage.getItem(ROCKY_WEATHER_ALERT_DISMISSED_KEY) === alert.id) return "";
   } catch {}
   const isHigh = alert.severity === "high";
+  const displaySource = String(alert.source || "")
+    .split("+")
+    .map((s) => s.trim())
+    .filter((s) => s && !/open-meteo/i.test(s))
+    .join(" + ");
   return `
     <div class="weather-alert-banner ${isHigh ? "is-high" : "is-medium"}" role="alert" onclick="showStaffStoreInfoDetail()">
       <div class="weather-alert-main">
         <div class="weather-alert-title">⚠ ${esc(alert.title || "Peringatan Cuaca Ekstrem")} <span class="weather-alert-pill">${esc(alert.timing || "Waspada")}</span></div>
-        <div class="weather-alert-detail">${esc(alert.detail || "")}${alert.source ? ` <span class="weather-alert-src">(${esc(alert.source)})</span>` : ""}</div>
+        <div class="weather-alert-detail">${esc(alert.detail || "")}${displaySource ? ` <span class="weather-alert-src">(${esc(displaySource)})</span>` : ""}</div>
       </div>
       <button type="button" class="weather-alert-close" onclick="event.stopPropagation();dismissStaffWeatherAlert()" aria-label="Tutup peringatan cuaca">OK</button>
     </div>
@@ -106,7 +111,8 @@ function showStaffStoreInfoDetail() {
   const windBits = [];
   if (info.currentWindKmj != null) windBits.push(`Angin ${info.currentWindKmj} km/j`);
   if (info.currentGustKmj != null) windBits.push(`hembusan ${info.currentGustKmj} km/j`);
-  const srcLabel = info.weatherSource || "Open-Meteo";
+  const rawSrcLabel = String(info.weatherSource || "").trim();
+  const srcLabel = /open-meteo/i.test(rawSrcLabel) ? "" : rawSrcLabel;
 
   if (typeof modal === "function") {
     const alertHtml = info.weatherAlert?.active
@@ -150,7 +156,7 @@ function showStaffStoreInfoDetail() {
         <div class="wx-modal-now-ico">${weatherIconSvg(info.bmkgKondisi || "Berawan", 34, true)}</div>
         <div>
           <div class="wx-modal-now-main">${esc(info.bmkgKondisi || "-")}${info.bmkgSuhuC != null ? ` · ${info.bmkgSuhuC}°C` : ""}</div>
-          <div class="wx-modal-now-sub">${esc(info.wilayah || "Cicurug, Sukabumi")} · ${esc(srcLabel)}${windBits.length ? ` · ${esc(windBits.join(", "))}` : ""}</div>
+          <div class="wx-modal-now-sub">${esc(info.wilayah || "Cicurug, Sukabumi")}${srcLabel ? ` · ${esc(srcLabel)}` : ""}${windBits.length ? ` · ${esc(windBits.join(", "))}` : ""}</div>
         </div>
       </div>
       ${partsHtml}
