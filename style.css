@@ -5088,6 +5088,45 @@ body:has(.ramadhan-mode-wrap) .nav,
   color: var(--sb-starbucks-green) !important;
   font-weight: 700 !important;
 }
+.ramadhan-mode-wrap .ramadhan-keypad .rmd-key-auto000 {
+  background: var(--sb-neutral-cool) !important;
+  color: var(--sb-ink-soft) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 4px !important;
+  line-height: 1.05 !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .rmd-auto000-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .rmd-auto000-state {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 50px;
+  background: rgba(0, 0, 0, 0.09);
+  color: var(--sb-ink-soft);
+}
+.ramadhan-mode-wrap .ramadhan-keypad .rmd-key-auto000.is-on {
+  background: var(--sb-green-light) !important;
+  color: var(--sb-house-green) !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .rmd-key-auto000.is-on .rmd-auto000-state {
+  background: var(--sb-green-accent);
+  color: #ffffff;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-zeros.is-auto-disabled {
+  opacity: 0.32 !important;
+  cursor: not-allowed !important;
+}
+.ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-zeros.is-auto-disabled:active {
+  transform: none !important;
+}
 .ramadhan-mode-wrap .ramadhan-keypad .edc-bca-key-ok {
   background: var(--sb-green-accent) !important;
   color: #ffffff !important;
@@ -5555,10 +5594,11 @@ body.is-ramadhan-user .top-wx-storm .top-weather-fx i {
   background: rgba(0, 98, 65, 0.28) !important;
 }
 body.is-ramadhan-user .top-wx-cloud {
-  background: rgba(255, 255, 255, 0.45) !important;
+  background: none !important;
+  color: rgba(255, 255, 255, 0.55) !important;
 }
 body.is-ramadhan-user .top-wx-sun {
-  background: rgba(203, 162, 88, 0.35) !important;
+  background: radial-gradient(circle, rgba(203, 162, 88, 0.45) 0%, rgba(203, 162, 88, 0.20) 45%, rgba(203, 162, 88, 0) 72%) !important;
 }
 body.is-ramadhan-user .top .brand .title {
   color: var(--sb-starbucks-green) !important;

@@ -13205,12 +13205,41 @@ try {
 let fastCashierNominal = 0;
 let fastCashierSubmitting = false;
 
-function isRamadhanAutoThousandsMode() {
+const RAMADHAN_AUTO_000_KEY = "rocky_ramadhan_auto_000_v1";
+let ramadhanAuto000Enabled = false;
+try {
+  ramadhanAuto000Enabled = localStorage.getItem(RAMADHAN_AUTO_000_KEY) === "1";
+} catch {}
+
+function isRamadhanCashierScreen() {
   if (state.page === "ramadhan_cashier") return true;
   if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess()) {
     return !["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page);
   }
   return false;
+}
+
+function isRamadhanAutoThousandsMode() {
+  return isRamadhanCashierScreen() && ramadhanAuto000Enabled === true;
+}
+
+function toggleRamadhanAutoThousands() {
+  if (!isRamadhanCashierScreen()) return;
+  const willEnable = !ramadhanAuto000Enabled;
+  openRamadhanPinModal({
+    title: willEnable ? "Aktifkan Auto .000 (PIN)" : "Matikan Auto .000 (PIN)",
+    confirmLabel: willEnable ? "Aktifkan" : "Matikan",
+    confirmStyle: willEnable
+      ? "background:#00754a;border:none;color:#ffffff;"
+      : "background:#c82014;border:none;color:#ffffff;",
+    onVerified: () => {
+      ramadhanAuto000Enabled = willEnable;
+      try { localStorage.setItem(RAMADHAN_AUTO_000_KEY, willEnable ? "1" : "0"); } catch {}
+      fastCashierNominal = 0;
+      toast(willEnable ? "Auto .000 aktif (ketik angka langsung ribuan)" : "Auto .000 dimatikan (mode manual)");
+      render();
+    },
+  });
 }
 
 function fastCashierAddDigit(digit) {
@@ -13227,7 +13256,7 @@ function fastCashierAddDigit(digit) {
     }
     let s = thousands > 0 ? String(thousands) : "";
     if (digit === "000") {
-      if (s) s += "000";
+      return;
     } else if (digit === "00") {
       if (s) s += "00";
     } else {
@@ -13879,6 +13908,7 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
 
 function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr, okTitle, okLabel, keypadMode = "fast") {
   if (keypadMode === "ramadhan") {
+    const autoOn = ramadhanAuto000Enabled === true;
     return `
         <div class="edc-bca-keypad ramadhan-keypad">
           <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(7)">7</button>
@@ -13901,7 +13931,12 @@ function renderStaffQuickKeypadInnerHtml(displayVal, clearOpacity, okActionAttr,
             <span>${esc(okLabel)}</span>
           </button>
 
-          <button type="button" class="edc-bca-key edc-bca-key-wide-zero" onclick="fastCashierAddDigit(0)">0</button>
+          <button type="button" class="edc-bca-key rmd-key-auto000${autoOn ? " is-on" : ""}" onclick="toggleRamadhanAutoThousands()" aria-pressed="${autoOn}" title="${autoOn ? "Matikan Auto .000 (wajib PIN)" : "Aktifkan Auto .000 (wajib PIN)"}">
+            <span class="rmd-auto000-label">Auto .000</span>
+            <span class="rmd-auto000-state">${autoOn ? "ON" : "OFF"}</span>
+          </button>
+          <button type="button" class="edc-bca-key" onclick="fastCashierAddDigit(0)">0</button>
+          <button type="button" class="edc-bca-key edc-bca-key-zeros${autoOn ? " is-auto-disabled" : ""}" ${autoOn ? "disabled" : ""} onclick="fastCashierAddDigit('000')" title="${autoOn ? "Nonaktif saat Auto .000 ON" : "Tambah 000"}">000</button>
         </div>
   `;
   }
@@ -14834,6 +14869,7 @@ function renderRamadhanCashier() {
 
 // Global exposure for event handlers
 window.fastCashierAddDigit = fastCashierAddDigit;
+window.toggleRamadhanAutoThousands = toggleRamadhanAutoThousands;
 window.fastCashierBackspace = fastCashierBackspace;
 window.fastCashierClear = fastCashierClear;
 window.submitFastCashierTx = submitFastCashierTx;
@@ -14870,7 +14906,7 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
     fastCashierClear();
   } else if (e.key === "Enter") {
-    if (isRamadhanAutoThousandsMode()) openRamadhanPaymentModal();
+    if (isRamadhanCashierScreen()) openRamadhanPaymentModal();
     else if (!hasRamadhanAccess()) openFastCashierPaymentModal();
   }
 });
