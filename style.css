@@ -2601,9 +2601,35 @@
     .fab-pos-1{bottom:calc(94px + var(--safe))!important}
     .fab-pos-2{bottom:calc(162px + var(--safe))!important}
     .fab-pos-3{bottom:calc(230px + var(--safe))!important}
+    .fab-pos-4{bottom:calc(298px + var(--safe))!important}
+    .instant-fab{
+      position:fixed;
+      right:max(16px,calc((100% - 480px)/2 + 16px))!important;
+      bottom:calc(162px + var(--safe))!important;
+      width:56px!important;
+      height:56px!important;
+      border-radius:20px!important;
+      background:#0f766e!important;
+      border:1px solid #0d9488!important;
+      color:#fff!important;
+      font-weight:800;
+      box-shadow:none!important;
+      display:none;
+      z-index:22;
+      align-items:center!important;
+      justify-content:center!important;
+      flex-direction:column!important;
+      gap:2px!important;
+      padding:6px 4px 5px!important;
+      line-height:1!important;
+      transition:transform .12s;
+    }
+    .instant-fab svg{width:22px!important;height:22px!important;flex-shrink:0}
+    .instant-fab span{display:block;font-size:9.5px!important;font-weight:900!important;letter-spacing:-.02em;line-height:1!important}
+    .instant-fab:active{transform:scale(.96)}
 
     @media(max-width:360px){
-      .ppob-fab{
+      .ppob-fab, .instant-fab{
         width:52px!important;
         height:52px!important;
         border-radius:18px!important;
@@ -2611,11 +2637,12 @@
         bottom:calc(154px + var(--safe))!important;
         padding:5px 4px 4px!important;
       }
-      .ppob-fab svg{width:20px!important;height:20px!important}
-      .ppob-fab span{font-size:8.8px!important}
+      .ppob-fab svg, .instant-fab svg{width:20px!important;height:20px!important}
+      .ppob-fab span, .instant-fab span{font-size:8.8px!important}
       .fab-pos-1{bottom:calc(90px + var(--safe))!important}
       .fab-pos-2{bottom:calc(154px + var(--safe))!important}
       .fab-pos-3{bottom:calc(218px + var(--safe))!important}
+      .fab-pos-4{bottom:calc(282px + var(--safe))!important}
     }
 
     /* ===== IN-APP BACK BUTTON + SWIPE SAFE ===== */
@@ -6052,4 +6079,250 @@ body.is-ramadhan-user .wx-modal-row b {
 }
 body.is-ramadhan-user .apk-corner-badge.is-latest {
   color: var(--sb-green-accent);
+}
+
+/* Order Instan (Biteship) - Staff yang diizinkan */
+.quick-kurir-btn {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid #0d9488;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+.quick-kurir-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+.sio-wrap { max-width: 540px; margin: 0 auto; padding: 10px 12px 110px; }
+.sio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sio-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sio-title { font-size: 16px; font-weight: 900; color: #0f172a; line-height: 1.15; }
+.sio-sub { font-size: 11px; color: #64748b; }
+.sio-icon-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.sio-banner {
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  margin-bottom: 9px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  line-height: 1.35;
+}
+.sio-banner.bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.sio-banner.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.sio-summary-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 10px;
+  box-shadow: none !important;
+}
+.sio-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.sio-stat-k { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+.sio-stat-v { font-size: 14px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+.sio-primary-btn {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 0;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: none !important;
+}
+.sio-filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.sio-filter {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sio-filter.active { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+.sio-list { display: flex; flex-direction: column; gap: 9px; }
+.sio-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: none !important;
+}
+.sio-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sio-order-id { font-size: 11.5px; font-weight: 900; color: #0f172a; }
+.sio-time { font-size: 10.5px; color: #64748b; margin-left: 5px; }
+.sio-cust { font-size: 13px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+.sio-total { text-align: right; flex-shrink: 0; }
+.sio-total b { font-size: 13.5px; font-weight: 900; color: #0f172a; display: block; }
+.sio-total span { font-size: 10px; color: #64748b; }
+.sio-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.sio-pill {
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  color: #334155;
+}
+.sio-pill.ok { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+.sio-pill.info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.sio-pill.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.sio-pill.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.sio-line { font-size: 11.5px; color: #334155; line-height: 1.35; }
+.sio-driver {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  color: #0f172a;
+}
+.sio-driver a { color: #0f766e; font-weight: 800; text-decoration: none; }
+.sio-note-pos {
+  font-size: 10.5px;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px dashed #99f6e4;
+  border-radius: 9px;
+  padding: 5px 8px;
+  font-weight: 700;
+}
+.sio-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sio-btn {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.sio-btn.primary { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+.sio-btn.wa { background: #16a34a; border-color: #16a34a; color: #ffffff; }
+.sio-btn.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.sio-btn.danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.sio-form { display: flex; flex-direction: column; gap: 8px; }
+.sio-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.sio-label { display: block; font-size: 10.5px; font-weight: 800; color: #334155; margin-bottom: 3px; }
+.sio-input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+.sio-input-row { display: flex; gap: 6px; align-items: center; }
+.sio-check { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: #0f172a; }
+.sio-check input { width: 16px; height: 16px; }
+.sio-rate-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.sio-rate-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 11px;
+  background: #ffffff;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.sio-rate-card.active { border-color: #0f766e; background: #f0fdfa; }
+.sio-rate-card b { font-size: 12.5px; color: #0f172a; }
+.sio-rate-sub { font-size: 10.5px; color: #64748b; }
+.sio-sum {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.sio-sum-row { display: flex; justify-content: space-between; color: #334155; }
+.sio-sum-row.total { border-top: 1px dashed #cbd5e1; padding-top: 5px; margin-top: 2px; font-size: 13.5px; color: #0f172a; }
+body.is-ramadhan-user .sio-summary-card,
+body.is-ramadhan-user .sio-card,
+body.is-ramadhan-user .sio-icon-btn,
+body.is-ramadhan-user .sio-filter {
+  border-color: var(--sb-ceramic) !important;
+  box-shadow: none !important;
+}
+body.is-ramadhan-user .sio-primary-btn,
+body.is-ramadhan-user .sio-btn.primary,
+body.is-ramadhan-user .sio-filter.active,
+body.is-ramadhan-user .quick-kurir-btn {
+  background: var(--sb-green-main) !important;
+  border-color: var(--sb-green-main) !important;
+  color: #ffffff !important;
+}
+body.is-ramadhan-user .sio-rate-card.active {
+  border-color: var(--sb-green-main) !important;
+  background: var(--sb-neutral-cool) !important;
 }

@@ -3556,14 +3556,21 @@ function showStaffAbsenFab() {
 }
 function setFabSlot(el, slot) {
   if (!el) return;
-  el.classList.remove("fab-pos-1", "fab-pos-2", "fab-pos-3");
-  if (slot >= 1 && slot <= 3) el.classList.add("fab-pos-" + slot);
+  el.classList.remove("fab-pos-1", "fab-pos-2", "fab-pos-3", "fab-pos-4");
+  if (slot >= 1 && slot <= 4) el.classList.add("fab-pos-" + slot);
+}
+function hasInstantOrderAccess() {
+  return Boolean(
+    state.user &&
+    (state.user.instantOrderAccess === true || String(state.user.role || "").toLowerCase() === "admin"),
+  );
 }
 function nav() {
   const n = $("nav"),
     f = $("fab"),
     af = $("absenFab"),
     pf = $("ppobFab"),
+    iof = $("instantOrderFab"),
     nQris = $("nav-qris"),
     nRamadhanSetor = $("nav-ramadhan-setor"),
     nHome = $("nav-home");
@@ -3573,6 +3580,7 @@ function nav() {
     if (f) f.style.display = "none";
     if (af) af.style.display = "none";
     if (pf) pf.style.display = "none";
+    if (iof) iof.style.display = "none";
     if (nRamadhanSetor) nRamadhanSetor.style.display = "none";
     return;
   }
@@ -3586,6 +3594,7 @@ function nav() {
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
   const showPpobFab = !isFast && showPpobAccess && state.page === "home";
+  const showInstantFab = !isFast && hasInstantOrderAccess() && state.page === "home";
   const showAbsen = !isFast && showStaffAbsenFab();
 
   const isRamadhanUser = typeof hasRamadhanAccess === "function"
@@ -3613,6 +3622,10 @@ function nav() {
     pf.style.display = showPpobFab ? "flex" : "none";
     setFabSlot(pf, showPpobFab ? slot++ : 0);
   }
+  if (iof) {
+    iof.style.display = showInstantFab ? "flex" : "none";
+    setFabSlot(iof, showInstantFab ? slot++ : 0);
+  }
   if (af) {
     af.style.display = showAbsen ? "flex" : "none";
     setFabSlot(af, showAbsen ? slot++ : 0);
@@ -3623,7 +3636,7 @@ function nav() {
     .forEach((b) => b.classList.remove("active"));
   if (state.page === "history") {
     $("nav-history")?.classList.add("active");
-  } else if (state.page !== "ppob_hub" && state.page !== "ppob" && state.page !== "zidstore") {
+  } else if (state.page !== "ppob_hub" && state.page !== "ppob" && state.page !== "zidstore" && state.page !== "instant_order") {
     $("nav-home")?.classList.add("active");
   }
 }
@@ -3772,6 +3785,13 @@ function renderNow() {
       return go("home");
     }
     return renderZidStore();
+  }
+  if (state.page === "instant_order") {
+    if (!hasInstantOrderAccess()) {
+      toast("Anda tidak memiliki izin Order Instan dari Admin!");
+      return go("home");
+    }
+    return renderStaffInstantOrderPage();
   }
 
   // HANYA staff Mode Staff yang diberi akses Mode Ramadhan / Kasir Cepat oleh admin yang masuk ke kasir cepat:
@@ -11302,7 +11322,7 @@ function home() {
   }
   function go(p, opts = {}) {
     p = p === "leave" ? "unlock" : p;
-    p = p === "history" || p === "unlock" || p === "fast_cashier" || p === "ramadhan_cashier" || p === "ppob_hub" || p === "ppob" || p === "zidstore" ? p : "home";
+    p = p === "history" || p === "unlock" || p === "fast_cashier" || p === "ramadhan_cashier" || p === "ppob_hub" || p === "ppob" || p === "zidstore" || p === "instant_order" ? p : "home";
     if (p === "home" && typeof getStaffHomePageName === "function") {
       p = getStaffHomePageName();
     }
@@ -13220,7 +13240,7 @@ try {
 function isRamadhanCashierScreen() {
   if (state.page === "ramadhan_cashier") return true;
   if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess()) {
-    return !["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page);
+    return !["history", "unlock", "ppob_hub", "ppob", "zidstore", "instant_order"].includes(state.page);
   }
   return false;
 }
@@ -13864,6 +13884,7 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
         </div>
 
         <div class="quick-top-right">
+          ${hasInstantOrderAccess() ? `<button type="button" class="quick-kurir-btn" onclick="go('instant_order')" title="Order Instan Kurir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/></svg><span>Kurir</span></button>` : ""}
           <button type="button" class="sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:9px;background:#ffffff;border:1px solid #e2e8f0;color:#00529c;display:inline-flex;align-items:center;justify-content:center;box-shadow:none;">
             <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#00529c;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 0 1-15.2 6.5"/><path d="M3 12A9 9 0 0 1 18.2 5.5"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>
             <span class="longpress-ring"></span>
@@ -14544,7 +14565,7 @@ function handleRamadhanDepositSettled(depositId, quietReload = false) {
     const hasOpenQrModal = Boolean($("ramadhanQrModalBox"));
     if (hasOpenQrModal) closeModal(true);
   } catch {}
-  if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess() && !["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page)) {
+  if (typeof hasRamadhanAccess === "function" && hasRamadhanAccess() && !["history", "unlock", "ppob_hub", "ppob", "zidstore", "instant_order"].includes(state.page)) {
     state.page = "ramadhan_cashier";
   }
   toast(`✓ Setoran${doneAmount > 0 ? ` Rp ${rp(doneAmount)}` : ""} sudah di-scan DeX & masuk Riwayat!`);
@@ -14783,7 +14804,7 @@ function renderRamadhanCashier() {
   if (!isAttendanceFreeUser() && !todayAtt()) {
     return renderStaffAttendancePrompt();
   }
-  if (!["history", "unlock", "ppob_hub", "ppob", "zidstore"].includes(state.page)) {
+  if (!["history", "unlock", "ppob_hub", "ppob", "zidstore", "instant_order"].includes(state.page)) {
     state.page = "ramadhan_cashier";
   }
   syncRamadhanDraftFromCloud(false).catch(() => {});
@@ -18351,5 +18372,520 @@ window.switchDigitalPayToCash = switchDigitalPayToCash;
 window.confirmDigitalEdcPaid = confirmDigitalEdcPaid;
 window.cancelDigitalEdcPaid = cancelDigitalEdcPaid;
 window.updateZidStoreList = updateZidStoreList;
+
+/* =====================================================================
+ * ORDER INSTAN (BITESHIP) - STAFF YANG DIIZINKAN ADMIN
+ * ===================================================================== */
+const staffIoState = {
+  orders: [],
+  settings: null,
+  configured: false,
+  mode: "",
+  filter: "all",
+  loadedAt: 0,
+  loading: false,
+  error: "",
+  draft: null,
+};
+
+async function staffIoApi(path, opts = {}) {
+  const token = getStaffSessionToken();
+  if (!token) throw new Error("Sesi login habis, silakan login ulang.");
+  const method = opts.method || "GET";
+  const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}${path}`, {
+    method,
+    headers: staffAuthHeaders(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || (data && data.ok === false)) {
+    throw new Error(String(data?.error || `Gagal koneksi server (${res.status})`));
+  }
+  return data || {};
+}
+
+function staffIoStatusMeta(status) {
+  const s = String(status || "draft").toLowerCase();
+  if (s === "delivered") return { label: "SELESAI", cls: "ok" };
+  if (s === "dropping_off" || s === "picked" || s === "in_transit") return { label: "DIANTAR", cls: "info" };
+  if (s === "picking_up" || s === "allocated") return { label: "MENUJU TOKO", cls: "info" };
+  if (s === "confirmed" || s === "scheduled") return { label: "CARI DRIVER", cls: "warn" };
+  if (s === "cancelled" || s === "rejected" || s === "returned" || s === "disposed") return { label: "BATAL", cls: "bad" };
+  return { label: "DRAFT", cls: "" };
+}
+
+function staffIoTimeLabel(ms) {
+  const t = Number(ms || 0);
+  if (!t) return "-";
+  const d = new Date(t);
+  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) + " " +
+    d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
+}
+
+function staffIoWaText(o) {
+  const svc = o.courierServiceName || o.courierCompany || "Kurir Instan";
+  const st = String(o.courierStatus || "draft").toLowerCase();
+  const lines = [`Halo ${o.customerName || "Kak"}, pesanan Rocky Hijab (${o.id || "BARU"}):`];
+  lines.push(`• Barang: ${o.itemName || "Kerudung"} — Rp ${rp(o.itemValue || 0)}`);
+  if (Number(o.shippingFee || 0) > 0) {
+    lines.push(`• Ongkir (${svc}): Rp ${rp(o.shippingFee || 0)}`);
+    lines.push(`• Total: Rp ${rp(Number(o.itemValue || 0) + Number(o.shippingFee || 0))}`);
+  }
+  lines.push(`• Status bayar: ${o.paymentStatus === "PAID" ? "LUNAS ✓" : "Belum bayar"}`);
+  if (o.trackingLink && st !== "draft" && st !== "cancelled") {
+    lines.push("", `Lacak kurir live: ${o.trackingLink}`);
+  }
+  if (o.driverName) {
+    lines.push(`Driver: ${o.driverName}${o.driverPlateNumber ? ` (${o.driverPlateNumber})` : ""}`);
+  }
+  lines.push("", "Terima kasih sudah belanja di Rocky Hijab!");
+  return lines.join("\n");
+}
+
+function staffIoWaHref(o) {
+  let digits = String(o?.customerPhone || "").replace(/[^0-9]/g, "");
+  if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(staffIoWaText(o))}`;
+}
+
+async function staffIoCopyText(text, msg = "Teks disalin") {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return toast(msg);
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast(msg);
+  } catch (_) {
+    toast("Gagal menyalin teks", true);
+  }
+}
+
+async function loadStaffInstantOrders(showToastMsg = false) {
+  if (staffIoState.loading) return;
+  staffIoState.loading = true;
+  staffIoState.error = "";
+  try {
+    const data = await staffIoApi("/instant-orders", { method: "GET" });
+    staffIoState.configured = Boolean(data.configured);
+    staffIoState.mode = String(data.mode || "");
+    staffIoState.settings = data.settings || staffIoState.settings;
+    staffIoState.orders = Array.isArray(data.orders) ? data.orders : [];
+    staffIoState.loadedAt = Date.now();
+    if (showToastMsg) toast("Order Instan diperbarui");
+  } catch (e) {
+    staffIoState.error = e.message || "Gagal memuat Order Instan";
+    if (showToastMsg) toast(staffIoState.error);
+  } finally {
+    staffIoState.loading = false;
+    if (state.page === "instant_order") render();
+  }
+}
+
+function staffIoVisibleOrders() {
+  const f = staffIoState.filter || "all";
+  const doneSet = new Set(["delivered"]);
+  const cancelSet = new Set(["cancelled", "rejected", "returned", "disposed"]);
+  return staffIoState.orders.filter((o) => {
+    if (!o || o.archived) return false;
+    const st = String(o.courierStatus || "draft").toLowerCase();
+    if (f === "active") return st !== "draft" && !doneSet.has(st) && !cancelSet.has(st);
+    if (f === "draft") return st === "draft";
+    if (f === "done") return doneSet.has(st);
+    if (f === "cancelled") return cancelSet.has(st);
+    return true;
+  });
+}
+
+function renderStaffInstantOrderCard(o) {
+  const st = String(o.courierStatus || "draft").toLowerCase();
+  const meta = staffIoStatusMeta(st);
+  const isPaid = String(o.paymentStatus || "").toUpperCase() === "PAID";
+  const isCancel = st === "cancelled" || st === "rejected" || st === "returned" || st === "disposed";
+  const canCancel = st !== "delivered" && !isCancel;
+  const itemVal = Number(o.itemValue || 0);
+  const fee = Number(o.shippingFee || 0);
+  const svc = o.courierServiceName || (o.courierCompany ? `${o.courierCompany} ${o.courierType || ""}`.trim() : "Belum pilih kurir");
+
+  return `<div class="sio-card">
+    <div class="sio-card-head">
+      <div style="min-width:0;flex:1;">
+        <div><span class="sio-order-id num">${esc(o.id)}</span><span class="sio-time">${esc(staffIoTimeLabel(o.createdAtMs))}</span></div>
+        <div class="sio-cust">${esc(o.customerName)} · ${esc(o.customerPhone)}</div>
+      </div>
+      <div class="sio-total">
+        <b class="num">Rp ${rp(itemVal + fee)}</b>
+        <span class="num">${rp(itemVal)} + ${rp(fee)}</span>
+      </div>
+    </div>
+    <div class="sio-pills">
+      <span class="sio-pill ${meta.cls}">${esc(meta.label)}</span>
+      <span class="sio-pill ${isPaid ? "ok" : "warn"}">${isPaid ? "LUNAS" : "BELUM BAYAR"}</span>
+      <span class="sio-pill">${esc(svc)}</span>
+    </div>
+    <div class="sio-line"><b>${esc(o.itemName || "Kerudung")}</b> (${Number(o.weightGram || 250)}g)</div>
+    <div class="sio-line">${esc(o.customerAddress || "-")}</div>
+    ${o.dispatchedByName ? `<div class="sio-line">Oleh: <b>${esc(o.dispatchedByName)}</b></div>` : ""}
+    ${(o.driverName || o.waybillId) ? `<div class="sio-driver">${o.driverName ? `<b>${esc(o.driverName)}</b>${o.driverPlateNumber ? ` · ${esc(o.driverPlateNumber)}` : ""}${o.driverPhone ? ` · <a href="tel:${esc(o.driverPhone)}">${esc(o.driverPhone)}</a>` : ""}` : ""}${o.waybillId ? `<div style="font-size:10.5px;color:#64748b;">Resi: ${esc(o.waybillId)}</div>` : ""}</div>` : ""}
+    ${!isCancel && itemVal > 0 ? `<div class="sio-note-pos">Catat harga barang saja (<b>Rp ${rp(itemVal)}</b>) di kasir — ongkir jangan dimasukkan.</div>` : ""}
+    <div class="sio-actions">
+      ${(st === "draft" || isCancel) ? `<button type="button" class="sio-btn primary" onclick="openStaffInstantOrderForm('${esc(o.id)}')">Panggil Kurir</button>` : ""}
+      ${(o.biteshipOrderId && st !== "draft") ? `<button type="button" class="sio-btn" onclick="syncStaffInstantOrder('${esc(o.id)}')">Status</button>` : ""}
+      ${(o.trackingLink && !isCancel) ? `<a class="sio-btn" href="${esc(o.trackingLink)}" target="_blank" rel="noopener">Lacak</a>` : ""}
+      <a class="sio-btn wa" href="${esc(staffIoWaHref(o))}" target="_blank" rel="noopener">WA</a>
+      ${!isPaid && !isCancel ? `<button type="button" class="sio-btn warn" onclick="markStaffInstantOrderPaid('${esc(o.id)}')">Lunas</button>` : ""}
+      ${canCancel ? `<button type="button" class="sio-btn danger" onclick="cancelStaffInstantOrder('${esc(o.id)}')">Batal</button>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderStaffInstantOrderPage() {
+  if (!staffIoState.loadedAt && !staffIoState.loading) {
+    loadStaffInstantOrders(false);
+  }
+  const dk = todayKey();
+  const todayRows = staffIoState.orders.filter((o) => o && !o.archived && String(o.dateKey || "") === dk && String(o.courierStatus || "").toLowerCase() !== "cancelled");
+  const itemSum = todayRows.reduce((s, o) => s + Number(o.itemValue || 0), 0);
+  const feeSum = todayRows.reduce((s, o) => s + Number(o.shippingFee || 0), 0);
+  const s = staffIoState.settings || {};
+  const visible = staffIoVisibleOrders();
+
+  const banners = [];
+  if (staffIoState.loadedAt && !staffIoState.configured) {
+    banners.push(`<div class="sio-banner bad"><b>Biteship belum aktif.</b> Minta Admin isi secret <code>BITESHIP_API_KEY</code> di Supabase.</div>`);
+  } else if (staffIoState.loadedAt && !s.originPhone) {
+    banners.push(`<div class="sio-banner warn"><b>No. WA Toko belum diisi.</b> Minta Admin isi di Pengaturan Order Instan sebelum panggil kurir.</div>`);
+  }
+  if (staffIoState.error) {
+    banners.push(`<div class="sio-banner bad"><b>Gagal load:</b> ${esc(staffIoState.error)}</div>`);
+  }
+
+  const filters = [["all", "Semua"], ["active", "Aktif"], ["draft", "Draft"], ["done", "Selesai"], ["cancelled", "Batal"]]
+    .map(([k, l]) => `<button type="button" class="sio-filter ${staffIoState.filter === k ? "active" : ""}" onclick="setStaffInstantOrderFilter('${k}')">${l}</button>`)
+    .join("");
+
+  page.innerHTML = `<div class="sio-wrap">
+    <div class="sio-head">
+      <div class="sio-head-left">
+        <button type="button" class="sio-icon-btn" onclick="go('home')">←</button>
+        <div>
+          <div class="sio-title">Order Instan</div>
+          <div class="sio-sub">${esc(s.originName || "Rocky Hijab")} · Biteship${staffIoState.mode ? ` (${staffIoState.mode.toUpperCase()})` : ""}</div>
+        </div>
+      </div>
+      <button type="button" class="sio-icon-btn" onclick="refreshStaffInstantOrders()">${staffIoState.loading ? "..." : "Refresh"}</button>
+    </div>
+    ${banners.join("")}
+    <div class="sio-summary-card">
+      <div class="sio-stat-grid">
+        <div><div class="sio-stat-k">Hari Ini</div><div class="sio-stat-v num">${todayRows.length}</div></div>
+        <div><div class="sio-stat-k">Barang</div><div class="sio-stat-v num">Rp ${rp(itemSum)}</div></div>
+        <div><div class="sio-stat-k">Ongkir</div><div class="sio-stat-v num">Rp ${rp(feeSum)}</div></div>
+      </div>
+      <button type="button" class="sio-primary-btn" style="margin-top:10px;" onclick="openStaffInstantOrderForm('')">+ Buat Order Instan / Panggil Kurir</button>
+    </div>
+    <div class="sio-filter-row">${filters}</div>
+    <div class="sio-list">
+      ${staffIoState.loading && !staffIoState.loadedAt
+        ? `<div class="sio-banner">Memuat Order Instan...</div>`
+        : (visible.length ? visible.map(renderStaffInstantOrderCard).join("") : `<div class="sio-banner">Belum ada Order Instan untuk filter ini.</div>`)}
+    </div>
+  </div>`;
+}
+
+function staffIoRenderRatesHtml() {
+  const d = staffIoState.draft;
+  if (!d) return "";
+  if (d.ratesLoading) return `<div class="sio-rate-sub" style="padding:6px 0;">Menghitung ongkir Biteship...</div>`;
+  if (d.ratesError) return `<div class="sio-banner bad" style="margin:4px 0 0;">${esc(d.ratesError)}</div>`;
+  if (!Array.isArray(d.rates) || !d.rates.length) return "";
+  const inactive = Array.isArray(d.inactiveCouriers) && d.inactiveCouriers.length
+    ? `<div class="sio-rate-sub" style="margin-top:4px;">Kurir belum aktif: ${esc(d.inactiveCouriers.join(", "))}</div>`
+    : "";
+  return `<div class="sio-rate-list">${d.rates.map((r, i) => {
+    const active = d.selectedRate && d.selectedRate.company === r.company && d.selectedRate.type === r.type;
+    return `<button type="button" class="sio-rate-card ${active ? "active" : ""}" onclick="selectStaffIoRate(${i})">
+      <div><b>${esc(r.courierServiceName || `${r.courierName} ${r.type}`)}</b><div class="sio-rate-sub">${esc(r.duration || "-")} · ${esc(r.collectionMethod || "Jemput")}</div></div>
+      <b class="num">Rp ${rp(r.price)}</b>
+    </button>`;
+  }).join("")}</div>${inactive}`;
+}
+
+function staffIoSyncDraft() {
+  const d = staffIoState.draft;
+  if (!d) return;
+  const val = (id) => document.getElementById(id)?.value;
+  d.customerName = String(val("sioCustName") ?? d.customerName ?? "").trim();
+  d.customerPhone = String(val("sioCustPhone") ?? d.customerPhone ?? "").trim();
+  d.destinationInput = String(val("sioDestInput") ?? d.destinationInput ?? "").trim();
+  d.customerAddress = String(val("sioCustAddr") ?? d.customerAddress ?? "").trim();
+  d.customerNote = String(val("sioCustNote") ?? d.customerNote ?? "").trim();
+  d.itemName = String(val("sioItemName") ?? d.itemName ?? "").trim();
+  d.itemValue = Number(onlyDigits(val("sioItemVal") ?? d.itemValue ?? 0)) || 0;
+  d.weightGram = Math.max(50, Math.round(Number(val("sioWeight") ?? d.weightGram ?? 250)) || 250);
+  d.paymentStatus = document.getElementById("sioPaidCheck")?.checked ? "PAID" : "UNPAID";
+}
+
+function staffIoUpdateTotals() {
+  const d = staffIoState.draft;
+  if (!d) return;
+  const itemVal = Number(onlyDigits(document.getElementById("sioItemVal")?.value ?? d.itemValue ?? 0)) || 0;
+  const fee = Number(d.selectedRate?.price || d.shippingFee || 0);
+  const elI = document.getElementById("sioSumItem");
+  const elF = document.getElementById("sioSumFee");
+  const elT = document.getElementById("sioSumTotal");
+  if (elI) elI.textContent = `Rp ${rp(itemVal)}`;
+  if (elF) elF.textContent = `Rp ${rp(fee)}`;
+  if (elT) elT.textContent = `Rp ${rp(itemVal + fee)}`;
+}
+
+function openStaffInstantOrderForm(orderId = "") {
+  const ex = orderId ? staffIoState.orders.find((o) => String(o.id) === String(orderId)) : null;
+  const s = staffIoState.settings || {};
+  staffIoState.draft = {
+    orderId: ex?.id || "",
+    customerName: ex?.customerName || "",
+    customerPhone: ex?.customerPhone || "",
+    destinationInput: ex?.destinationInput || (ex?.destinationLat ? `${ex.destinationLat}, ${ex.destinationLng}` : ""),
+    destinationLat: ex?.destinationLat || "",
+    destinationLng: ex?.destinationLng || "",
+    customerAddress: ex?.customerAddress || "",
+    customerNote: ex?.customerNote || "",
+    itemName: ex?.itemName || "Kerudung Rocky Hijab",
+    itemValue: Number(ex?.itemValue || 0),
+    weightGram: Number(ex?.weightGram || s.defaultWeightGram || 250),
+    paymentStatus: ex?.paymentStatus === "PAID" ? "PAID" : "UNPAID",
+    shippingFee: Number(ex?.shippingFee || 0),
+    rates: [],
+    ratesLoading: false,
+    ratesError: "",
+    inactiveCouriers: [],
+    selectedRate: ex?.courierCompany && ex?.courierType ? {
+      company: ex.courierCompany,
+      courierServiceName: ex.courierServiceName || `${ex.courierCompany} ${ex.courierType}`,
+      type: ex.courierType,
+      price: Number(ex.shippingFee || 0),
+    } : null,
+  };
+  const d = staffIoState.draft;
+  const body = `<div class="sio-form">
+    <div class="sio-grid2">
+      <div><label class="sio-label">Nama Customer</label><input id="sioCustName" class="sio-input" placeholder="Mis. Siti" value="${esc(d.customerName)}"></div>
+      <div><label class="sio-label">No. WA Customer</label><input id="sioCustPhone" class="sio-input" type="tel" placeholder="0812..." value="${esc(d.customerPhone)}"></div>
+    </div>
+    <div>
+      <label class="sio-label">Link Shareloc Maps / Koordinat</label>
+      <div class="sio-input-row">
+        <input id="sioDestInput" class="sio-input" style="flex:1;" placeholder="maps.app.goo.gl/... atau -6.79, 106.76" value="${esc(d.destinationInput)}">
+        <button type="button" class="sio-btn" onclick="checkStaffIoLocation()">Cek</button>
+      </div>
+      <div id="sioCoordInfo" class="sio-rate-sub">${d.destinationLat ? `Koordinat: ${esc(d.destinationLat)}, ${esc(d.destinationLng)}` : "Paste shareloc WA atau angka lat, lng"}</div>
+    </div>
+    <div><label class="sio-label">Alamat Lengkap Tujuan</label><textarea id="sioCustAddr" class="sio-input" rows="2" placeholder="Jalan, RT/RW, patokan">${esc(d.customerAddress)}</textarea></div>
+    <div><label class="sio-label">Catatan Driver (opsional)</label><input id="sioCustNote" class="sio-input" placeholder="Mis. pagar hitam" value="${esc(d.customerNote)}"></div>
+    <div><label class="sio-label">Barang</label><input id="sioItemName" class="sio-input" placeholder="Pashmina Voal 2 pcs" value="${esc(d.itemName)}"></div>
+    <div class="sio-grid2">
+      <div><label class="sio-label">Harga Barang (Rp)</label><input id="sioItemVal" class="sio-input" type="tel" inputmode="numeric" placeholder="Rp 0" oninput="formatRupiahInput(this);onStaffIoAmountInput()" value="${d.itemValue ? `Rp ${rp(d.itemValue)}` : ""}"></div>
+      <div><label class="sio-label">Berat (gram)</label><input id="sioWeight" class="sio-input" type="number" inputmode="numeric" min="50" value="${d.weightGram}"></div>
+    </div>
+    <label class="sio-check"><input id="sioPaidCheck" type="checkbox" ${d.paymentStatus === "PAID" ? "checked" : ""}><span>Customer sudah bayar (LUNAS)</span></label>
+    <button type="button" class="sio-btn" style="width:100%;" onclick="fetchStaffIoRates()">Cek Ongkir Biteship</button>
+    <div id="sioRatesBox">${staffIoRenderRatesHtml()}</div>
+    <div class="sio-sum">
+      <div class="sio-sum-row"><span>Harga Barang</span><b id="sioSumItem" class="num">Rp ${rp(d.itemValue)}</b></div>
+      <div class="sio-sum-row"><span>Ongkir Kurir</span><b id="sioSumFee" class="num">Rp ${rp(d.shippingFee)}</b></div>
+      <div class="sio-sum-row total"><span>Total Tagihan WA</span><b id="sioSumTotal" class="num">Rp ${rp(d.itemValue + d.shippingFee)}</b></div>
+    </div>
+    <div class="sio-grid2">
+      <button type="button" class="sio-btn" onclick="copyStaffIoInvoice()">Copy Tagihan</button>
+      <button type="button" class="sio-btn" onclick="submitStaffIo('draft')">Simpan Draft</button>
+    </div>
+    <button type="button" class="sio-primary-btn" onclick="submitStaffIo('dispatch')">Panggil Kurir Sekarang</button>
+  </div>`;
+  modal(ex ? `Order ${ex.id}` : "Order Instan Baru", body);
+}
+
+window.refreshStaffInstantOrders = () => loadStaffInstantOrders(true);
+window.setStaffInstantOrderFilter = (f) => { staffIoState.filter = f || "all"; render(); };
+window.openStaffInstantOrderForm = openStaffInstantOrderForm;
+window.onStaffIoAmountInput = staffIoUpdateTotals;
+window.checkStaffIoLocation = async () => {
+  staffIoSyncDraft();
+  const el = document.getElementById("sioCoordInfo");
+  if (!staffIoState.draft.destinationInput) return toast("Tempel link Maps atau koordinat dulu");
+  if (el) el.textContent = "Membaca titik...";
+  try {
+    const res = await staffIoApi("/instant-order-resolve-location", {
+      method: "POST",
+      body: { input: staffIoState.draft.destinationInput },
+    });
+    staffIoState.draft.destinationLat = res.lat;
+    staffIoState.draft.destinationLng = res.lng;
+    if (el) el.textContent = `✓ Koordinat: ${res.lat}, ${res.lng}`;
+    toast("Titik lokasi terbaca");
+  } catch (e) {
+    if (el) el.textContent = `Gagal: ${e.message}`;
+    toast(e.message);
+  }
+};
+window.fetchStaffIoRates = async () => {
+  staffIoSyncDraft();
+  const d = staffIoState.draft;
+  if (!d.destinationInput && !d.destinationLat) return toast("Isi link shareloc Maps / koordinat dulu");
+  d.ratesLoading = true;
+  d.ratesError = "";
+  const box = document.getElementById("sioRatesBox");
+  if (box) box.innerHTML = staffIoRenderRatesHtml();
+  try {
+    const res = await staffIoApi("/instant-order-rates", {
+      method: "POST",
+      body: {
+        destinationInput: d.destinationInput,
+        destinationLat: d.destinationLat || undefined,
+        destinationLng: d.destinationLng || undefined,
+        itemName: d.itemName || "Kerudung Rocky Hijab",
+        itemValue: d.itemValue || 50000,
+        weightGram: d.weightGram || 250,
+      },
+    });
+    d.destinationLat = res.destination?.lat || d.destinationLat;
+    d.destinationLng = res.destination?.lng || d.destinationLng;
+    d.rates = Array.isArray(res.pricing) ? res.pricing : [];
+    d.inactiveCouriers = Array.isArray(res.inactiveCouriers) ? res.inactiveCouriers : [];
+    if (d.rates.length) {
+      d.selectedRate = d.rates[0];
+      d.shippingFee = d.rates[0].price;
+    }
+    const elCoord = document.getElementById("sioCoordInfo");
+    if (elCoord && d.destinationLat) elCoord.textContent = `✓ Koordinat: ${d.destinationLat}, ${d.destinationLng}`;
+    staffIoUpdateTotals();
+  } catch (e) {
+    d.rates = [];
+    d.ratesError = e.message || "Gagal cek ongkir Biteship";
+    toast(d.ratesError);
+  } finally {
+    d.ratesLoading = false;
+    if (box) box.innerHTML = staffIoRenderRatesHtml();
+  }
+};
+window.selectStaffIoRate = (idx) => {
+  const d = staffIoState.draft;
+  if (!d || !d.rates[idx]) return;
+  d.selectedRate = d.rates[idx];
+  d.shippingFee = Number(d.rates[idx].price || 0);
+  const box = document.getElementById("sioRatesBox");
+  if (box) box.innerHTML = staffIoRenderRatesHtml();
+  staffIoUpdateTotals();
+};
+window.copyStaffIoInvoice = () => {
+  staffIoSyncDraft();
+  const d = staffIoState.draft;
+  const txt = staffIoWaText({
+    id: d.orderId || "BARU",
+    customerName: d.customerName || "Kak",
+    itemName: d.itemName || "Kerudung Rocky Hijab",
+    itemValue: d.itemValue || 0,
+    shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
+    courierServiceName: d.selectedRate?.courierServiceName || "Kurir Instan",
+    paymentStatus: d.paymentStatus,
+  });
+  staffIoCopyText(txt, "Ringkasan tagihan WA disalin");
+};
+window.submitStaffIo = async (mode = "dispatch") => {
+  staffIoSyncDraft();
+  const d = staffIoState.draft;
+  if (!d.customerName) return toast("Nama customer wajib diisi");
+  if (!d.customerPhone) return toast("No. WA customer wajib diisi");
+  if (!d.customerAddress) return toast("Alamat lengkap tujuan wajib diisi");
+  if (!d.destinationInput && !d.destinationLat) return toast("Shareloc Maps / koordinat wajib diisi");
+  if (mode === "dispatch") {
+    if (!d.selectedRate?.company || !d.selectedRate?.type) return toast("Cek ongkir & pilih kurir dulu");
+    const ok = confirm(
+      `Panggil kurir sekarang?\n\nCustomer: ${d.customerName}\nKurir: ${d.selectedRate.courierServiceName || d.selectedRate.company}\nOngkir: Rp ${rp(d.selectedRate.price)}\nBarang: Rp ${rp(d.itemValue)}\n\nSaldo Biteship toko akan terpotong sebesar ongkir.`
+    );
+    if (!ok) return;
+  }
+  showLoad(true);
+  try {
+    const res = await staffIoApi("/instant-order-create", {
+      method: "POST",
+      body: {
+        mode,
+        orderId: d.orderId || undefined,
+        customerName: d.customerName,
+        customerPhone: d.customerPhone,
+        customerAddress: d.customerAddress,
+        customerNote: d.customerNote,
+        destinationInput: d.destinationInput,
+        destinationLat: d.destinationLat || undefined,
+        destinationLng: d.destinationLng || undefined,
+        itemName: d.itemName || "Kerudung Rocky Hijab",
+        itemValue: d.itemValue || 0,
+        weightGram: d.weightGram || 250,
+        paymentStatus: d.paymentStatus,
+        courierCompany: d.selectedRate?.company || "",
+        courierServiceName: d.selectedRate?.courierServiceName || "",
+        courierType: d.selectedRate?.type || "",
+        shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
+      },
+    });
+    closeModal(true);
+    staffIoState.draft = null;
+    await loadStaffInstantOrders(false);
+    toast(mode === "dispatch" ? `✓ Kurir dipanggil (${res.order?.id || ""})` : `Draft ${res.order?.id || ""} disimpan`);
+  } catch (e) {
+    toast(e.message || "Gagal memproses order");
+  } finally {
+    showLoad(false);
+  }
+};
+window.syncStaffInstantOrder = async (orderId) => {
+  showLoad(true);
+  try {
+    const res = await staffIoApi("/instant-order-sync", { method: "POST", body: { orderId } });
+    await loadStaffInstantOrders(false);
+    toast(`Status: ${staffIoStatusMeta(res.order?.courierStatus).label}`);
+  } catch (e) {
+    toast(e.message || "Gagal cek status");
+  } finally {
+    showLoad(false);
+  }
+};
+window.markStaffInstantOrderPaid = async (orderId) => {
+  showLoad(true);
+  try {
+    await staffIoApi("/instant-order-update", { method: "POST", body: { orderId, paymentStatus: "PAID" } });
+    await loadStaffInstantOrders(false);
+    toast("Ditandai LUNAS");
+  } catch (e) {
+    toast(e.message || "Gagal update status bayar");
+  } finally {
+    showLoad(false);
+  }
+};
+window.cancelStaffInstantOrder = async (orderId) => {
+  const o = staffIoState.orders.find((x) => String(x.id) === String(orderId));
+  if (!o) return;
+  if (!confirm(o.biteshipOrderId ? `Batalkan order ${o.id} & pickup kurir Biteship?` : `Batalkan draft ${o.id}?`)) return;
+  showLoad(true);
+  try {
+    await staffIoApi("/instant-order-cancel", { method: "POST", body: { orderId, reason: "Dibatalkan staff toko" } });
+    await loadStaffInstantOrders(false);
+    toast(`Order ${orderId} dibatalkan`);
+  } catch (e) {
+    toast(e.message || "Gagal batalkan order");
+  } finally {
+    showLoad(false);
+  }
+};
 
 
