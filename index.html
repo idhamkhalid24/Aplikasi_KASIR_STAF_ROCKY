@@ -24,7 +24,7 @@
   <script>
     // Gunakan angka versi statis. Ubah angka ini HANYA JIKA Anda update code di GitHub!
     // Contoh: ubah jadi "20261006_02" kalau ada update baru.
-    var v = "20261218_05";
+    var v = "20261218_06";
     window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="./style.css?v=' + v + '">');
     document.write('<link rel="stylesheet" href="./majoo-theme.css?v=' + v + '">');
@@ -39,7 +39,7 @@
   <main id="page" class="page"></main>
   <button id="absenFab" class="absen-fab" onclick="clockIn()" aria-label="Absen sekarang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7.8a6.2 6.2 0 0 1 9 0"/><path d="M5.3 10.4a9 9 0 0 1 13.4 0"/><path d="M8.8 10.7a4.4 4.4 0 0 1 6.4 0"/><path d="M12 12.3c1.1 0 2 .9 2 2 0 2.7-1.1 4.9-2.8 6.5"/><path d="M10 14.3c0 1.8-.5 3.4-1.5 4.8"/><path d="M16.2 14.5c0 2-.4 3.9-1.3 5.5"/><path d="M12 4.2c-2.8 0-5.3 1.1-7.1 2.9"/><path d="M19.1 7.1A10 10 0 0 0 12 4.2"/></svg><span>Absen</span></button>
   <button id="ppobFab" class="ppob-fab" onclick="go('ppob_hub')" aria-label="Produk Digital PPOB"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 4 14 11 14 11 22 20 10 13 10 13 2"/></svg><span>PPOB</span></button>
-  <button id="instantOrderFab" class="instant-fab" onclick="go('instant_order')" aria-label="Order Instan Kurir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/></svg><span>Kurir</span></button>
+  <button id="instantOrderFab" class="instant-fab" style="background:#00AA13 !important;color:#fff !important;border-color:#00AA13 !important" onclick="go('instant_order')" aria-label="Order Instan Kurir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/></svg><span>Kurir</span></button>
   <button id="fab" class="fab" onclick="openTx()">+</button>
   <nav id="nav" class="nav">
     <button id="nav-home" onclick="go('home')" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg><span>Home</span></button>
@@ -75,7 +75,7 @@
   Samakan versinya dengan CSS supaya gampang dicek.
 -->
 <script>
-  var v = "20261218_05";
+  var v = "20261218_06";
   var vIr = "20261215_01";
   document.write('<script src="./samdex_ir_tv.js?v=' + vIr + '"><\/script>');
   document.write('<script type="module" src="./app.js?v=' + v + '"><\/script>');
