@@ -19611,7 +19611,7 @@ function buildStaffIoLabelText(o) {
 window.printStaffIoLabel = (orderId) => {
   const o = staffIoState.orders.find((x) => String(x.id) === String(orderId));
   if (!o) return toast("Order tidak ditemukan");
-  directPrintReceiptText(buildStaffIoLabelText(o), `Label ${o.id}`);
+  openReceiptPreview(buildStaffIoLabelText(o), `Label ${o.id}`);
 };
 
 window.printStaffIoLabelDraft = () => {
@@ -19632,7 +19632,7 @@ window.printStaffIoLabelDraft = () => {
     courierCompany: d.selectedRate?.company || "",
     courierServiceName: d.selectedRate?.courierServiceName || "",
   });
-  directPrintReceiptText(text, "Label Pengiriman Instan");
+  openReceiptPreview(text, "Label Pengiriman Instan");
 };
 
 function staffIoWaText(o) {
