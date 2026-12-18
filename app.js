@@ -8367,7 +8367,7 @@ function home() {
     const manualCard = "";
     const dailyPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
     const dailyInstantStrip = typeof renderStaffInstantStripHtml === "function" ? renderStaffInstantStripHtml("margin-top:8px;") : "";
-    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${dailyInstantStrip}${dailyPpobStrip}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+    page.innerHTML = `${top("Mode Harian", state.user?.name || "Karyawan Harian")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}<div class="hero daily-income-hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} • ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${emptyStockCard}<div class="grid2" style="margin-top:8px"><div class="stat" style="position:relative"><div class="stat-label">Transaksi Hari Ini</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div><div class="stat"><div class="stat-label">Gaji Hari Ini</div><div class="stat-val">Rp ${rp(todayBonus)}</div><div class="stat-foot">hari ini</div></div></div>${dailyPpobStrip}${manualCard}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
     return;
   }
 
@@ -8383,7 +8383,7 @@ function home() {
   const statGridHtml = `<div class="${showAttendCard ? "grid2 " : ""}staff-stat-grid" style="margin-top:8px${showAttendCard ? "" : ";display:grid;grid-template-columns:1fr"}"><div class="stat" style="position:relative"><div class="stat-label">Transaksi</div><div class="stat-val">${settledTx.length}</div><div class="stat-foot">hari ini</div>${warningIcon}</div>${showAttendCard ? `<div class="stat"><div class="stat-label">Total Masuk Kerja</div><div class="stat-val">${monthAttendDays()} <span style="font-size:13px;font-weight:850;color:var(--muted);letter-spacing:0">Hari</span></div><div class="stat-foot">${monthID(monthKey())}</div></div>` : ""}</div>`;
   const staffPpobStrip = typeof renderStaffPpobStripHtml === "function" ? renderStaffPpobStripHtml("margin-top:8px;") : "";
   const staffInstantStrip = typeof renderStaffInstantStripHtml === "function" ? renderStaffInstantStripHtml("margin-top:8px;") : "";
-  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffInstantStrip}${staffPpobStrip}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
+  page.innerHTML = `${top("Mode Staff", state.user?.name || "Karyawan Staff")}${trialModeCard()}${staffApkUpdateBanner()}${staffWeatherAlertBanner()}${ramadhanBanner}${fastCashierBanner}${targetReachedNoticeCard()}${manualBonusNoticeCard()}${bonusWithdrawalNoticeCard()}${cashDrawerStatusCard()}${opsAccessCard()}${samdexRemoteCard()}${averageAttendanceCard()}${closingNotice()}<div class="hero" style="position:relative"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:0 0 auto"><div class="kicker">Pendapatan Hari Ini</div><div class="big">Rp ${rp(todayTotal())}</div><div class="sub hero-meta-line">${dateID(todayKey()).slice(0, 5)} · ${settledTx.length} trx</div></div>${staffStoreInfoStrip()}</div>${syncHeroLine()}</div>${dailyTargetCard()}${emptyStockCard}${statGridHtml}<div class="card bonus-plus-card" style="margin-top:8px"><div class="bonus-plus-row"><div class="bonus-plus-info"><div class="label">Bonus Bulan Ini</div><div class="big" style="color:var(--blue);line-height:1.2;margin-top:2px;">Rp ${rp(sisaBonus)}</div><div class="bonus-note" style="margin-top:3px;">Bonus terhitung ${rp(earnedBonus)} · sudah diambil ${rp(takenBonus)}</div></div></div>${bonusWithdrawalDetailList()}${todayClosingBonusInline()}${staffBonusWithdrawalAction(cashFisik, sisaBonus)}</div>${staffPpobStrip}${staffDailyNoteCard()}${"" /* HIDDEN sementara: <div class="bonus-refresh-note"><span class="note-alert-icon">!</span><span><b>Perhatian:</b> klik ikon refresh saat aplikasi error atau saat Transaksi gagal di lakukan.<br><span style="display:block;margin-top:2px">Copyright © 2026 Program by Alfajri – Rocky Hijab.</span></span></div> */}${headerIconGuide()}`;
 }
   // ===== ESTIMASI UANG LACI KEMARIN =====
   // State untuk data tarikan laci kemarin
@@ -14070,7 +14070,6 @@ function renderStaffQuickFooterHtml(meta = null) {
   return `
       ${withdrawActionHtml ? `<div style="margin-bottom:10px;">${withdrawActionHtml}</div>` : ''}
 
-      ${renderStaffInstantStripHtml("margin-bottom:8px;")}
 
       ${renderStaffPpobStripHtml()}
 
@@ -15199,10 +15198,10 @@ function getNativeStaffApkInfo() {
 }
 
 // === CHECKER & DOWNLOADER UPDATE APK KASIR STAFF (Toko_Rocky_Apk) ===
-const STAFF_APK_RELEASE_DOC_ID = "__staff_apk_release";
-const STAFF_APK_RELEASE_CACHE_KEY = "rocky_staff_apk_release_v1";
-const STAFF_APK_RELEASES_URL = "https://github.com/idhamkhalid24/Toko_Rocky_Apk/releases";
-let cachedStaffApkRelease = null;
+var STAFF_APK_RELEASE_DOC_ID = "__staff_apk_release";
+var STAFF_APK_RELEASE_CACHE_KEY = "rocky_staff_apk_release_v1";
+var STAFF_APK_RELEASES_URL = "https://github.com/idhamkhalid24/Toko_Rocky_Apk/releases";
+var cachedStaffApkRelease = null; // var: dibaca renderLogin sebelum baris ini jalan
 try {
   const rawApkCache = localStorage.getItem(STAFF_APK_RELEASE_CACHE_KEY);
   if (rawApkCache) cachedStaffApkRelease = JSON.parse(rawApkCache);
@@ -18628,13 +18627,75 @@ function loadStaffLeafletLazy() {
   return __staffLeafletPromise;
 }
 
-const staffIoMapState = { map: null, lat: -6.786168, lng: 106.780918, address: "", timer: null, seq: 0 };
+
+// Mapbox dipakai hanya untuk peta + pin koordinat. Alamat lengkap (gang, nomor
+// rumah, RT/RW, patokan) tetap diisi manual di form dan tidak ditimpa hasil peta.
+// Token publik (pk.) diambil dari Edge Function; mapbox-config.js hanya override lokal opsional.
+let __staffMapboxTokenCache = "";
+let __staffMapboxTokenPromise = null;
+function staffIoMapboxToken() {
+  const t = String(window.ROCKY_MAPBOX_PUBLIC_TOKEN || __staffMapboxTokenCache || "").trim();
+  return t.startsWith("pk.") ? t : "";
+}
+// Token tiles diambil dari Edge Function (secret), bukan file config di repo.
+async function ensureStaffIoMapboxToken() {
+  const local = staffIoMapboxToken();
+  if (local) return local;
+  if (__staffMapboxTokenPromise) return __staffMapboxTokenPromise;
+  __staffMapboxTokenPromise = (async () => {
+    try {
+      const r = await staffIoApi("/instant-order-mapbox-token", { method: "POST", body: {} });
+      const t = String(r?.token || "").trim();
+      if (t.startsWith("pk.")) __staffMapboxTokenCache = t;
+    } catch (_) {}
+    return staffIoMapboxToken();
+  })();
+  return __staffMapboxTokenPromise;
+}
+let __staffMapboxPromise = null;
+function loadStaffMapboxLazy() {
+  if (window.mapboxgl && typeof window.mapboxgl.Map === "function") return Promise.resolve(window.mapboxgl);
+  if (__staffMapboxPromise) return __staffMapboxPromise;
+  __staffMapboxPromise = new Promise((resolve, reject) => {
+    if (!document.getElementById("rockyStaffMapboxCss")) {
+      const link = document.createElement("link");
+      link.id = "rockyStaffMapboxCss";
+      link.rel = "stylesheet";
+      link.href = "https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css";
+      document.head.appendChild(link);
+    }
+    const script = document.createElement("script");
+    script.id = "rockyStaffMapboxJs";
+    script.src = "https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js";
+    script.async = true;
+    script.onload = () => {
+      if (window.mapboxgl) resolve(window.mapboxgl);
+      else { __staffMapboxPromise = null; reject(new Error("Peta Mapbox belum siap")); }
+    };
+    script.onerror = () => { __staffMapboxPromise = null; reject(new Error("Gagal memuat Mapbox (cek internet)")); };
+    document.head.appendChild(script);
+  });
+  return __staffMapboxPromise;
+}
+
+const staffIoMapState = { map: null, engine: "", lat: -6.786168, lng: 106.780918, address: "", timer: null, seq: 0 };
 
 window.closeStaffIoMapPicker = () => {
   if (staffIoMapState.timer) { clearTimeout(staffIoMapState.timer); staffIoMapState.timer = null; }
-  if (staffIoMapState.map) { try { staffIoMapState.map.remove(); } catch (_) {} staffIoMapState.map = null; }
+  if (staffIoMapState.map) { try { staffIoMapState.map.remove(); } catch (_) {} staffIoMapState.map = null; staffIoMapState.engine = ""; }
   document.getElementById("sioMapOverlay")?.remove();
 };
+
+// Geocoding lewat Edge Function (token di Supabase secret); pk browser hanya untuk tiles peta.
+async function sioProxyGeocode(body) {
+  if (window.__sioProxyGeocodeEnabled === false) return null;
+  try {
+    const r = await staffIoApi("/instant-order-search-places", { method: "POST", body });
+    if (r?.configured === false) { window.__sioProxyGeocodeEnabled = false; return null; }
+    if (Array.isArray(r?.places)) return r;
+  } catch (_) {}
+  return null;
+}
 
 async function reverseGeocodeStaffIoMap(lat, lng) {
   const seq = ++staffIoMapState.seq;
@@ -18643,10 +18704,23 @@ async function reverseGeocodeStaffIoMap(lat, lng) {
   if (coordEl) coordEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   if (addrEl) addrEl.textContent = "Mencari nama alamat...";
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+    let disp = "";
+    const prox = await sioProxyGeocode({ reverse: true, lat, lng });
     if (seq !== staffIoMapState.seq) return;
-    const data = await res.json().catch(() => null);
-    const disp = String(data?.display_name || "").trim();
+    disp = String(prox?.address || prox?.places?.[0]?.display_name || "").trim();
+    const token = await ensureStaffIoMapboxToken();
+    if (!disp && token) {
+      const res = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?longitude=${encodeURIComponent(lng)}&latitude=${encodeURIComponent(lat)}&language=id&access_token=${encodeURIComponent(token)}`);
+      if (seq !== staffIoMapState.seq) return;
+      const data = await res.json().catch(() => null);
+      disp = String(data?.features?.[0]?.properties?.full_address || data?.features?.[0]?.properties?.name || "").trim();
+    }
+    if (!disp) {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+      if (seq !== staffIoMapState.seq) return;
+      const data = await res.json().catch(() => null);
+      disp = String(data?.display_name || "").trim();
+    }
     staffIoMapState.address = disp;
     if (addrEl) addrEl.textContent = disp || "Titik dipilih (tambahkan patokan manual)";
   } catch (_) {
@@ -18663,8 +18737,23 @@ window.searchStaffIoMapPlace = async () => {
   if (!q) { box.innerHTML = ""; return; }
   box.innerHTML = `<div class="sio-map-res-empty">Mencari lokasi...</div>`;
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
-    const rows = await res.json().catch(() => []);
+    let rows = [];
+    const prox = await sioProxyGeocode({ query: q, lat: staffIoMapState.lat, lng: staffIoMapState.lng });
+    if (prox?.places?.length) rows = prox.places;
+    const token = await ensureStaffIoMapboxToken();
+    if (!rows.length && token) {
+      const res = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=id&language=id&limit=5&proximity=${encodeURIComponent(staffIoMapState.lng + "," + staffIoMapState.lat)}&access_token=${encodeURIComponent(token)}`);
+      const data = await res.json().catch(() => null);
+      rows = (Array.isArray(data?.features) ? data.features : []).map((f) => ({
+        lat: f?.properties?.coordinates?.latitude ?? f?.geometry?.coordinates?.[1],
+        lon: f?.properties?.coordinates?.longitude ?? f?.geometry?.coordinates?.[0],
+        display_name: f?.properties?.full_address || f?.properties?.name || ""
+      })).filter((r) => Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lon)));
+    }
+    if (!rows.length) {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
+      rows = await res.json().catch(() => []);
+    }
     if (!Array.isArray(rows) || !rows.length) {
       box.innerHTML = `<div class="sio-map-res-empty">Lokasi tidak ditemukan — geser peta manual.</div>`;
       return;
@@ -18678,9 +18767,19 @@ window.searchStaffIoMapPlace = async () => {
 window.panStaffIoMapTo = (lat, lng) => {
   const box = document.getElementById("sioMapResults");
   if (box) box.innerHTML = "";
-  if (staffIoMapState.map && Number.isFinite(lat) && Number.isFinite(lng)) {
-    staffIoMapState.map.setView([lat, lng], 17);
-  }
+  if (!staffIoMapState.map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  if (staffIoMapState.engine === "mapbox") staffIoMapState.map.flyTo({ center: [lng, lat], zoom: 17 });
+  else staffIoMapState.map.setView([lat, lng], 17);
+};
+
+window.useStaffIoMapGps = () => {
+  if (!navigator.geolocation) return toast("GPS tidak tersedia di perangkat ini");
+  toast("Mengambil lokasi GPS...");
+  navigator.geolocation.getCurrentPosition(
+    (p) => window.panStaffIoMapTo(p.coords.latitude, p.coords.longitude),
+    () => toast("GPS gagal / izin lokasi ditolak"),
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+  );
 };
 
 let sioDestSuggestTimer = null;
@@ -18838,6 +18937,15 @@ function sioParseSmartIndoAddress(raw, refLat = -6.786168, refLng = 106.780918) 
     pushCand(rawParts[0]);
   }
   if (kecRaw) pushCand(`${kecRaw} ${kabRaw}`);
+  // Patokan sering menyebut ponpes/masjid/sekolah: jadikan kandidat pencarian titik.
+  if (patokan) {
+    const lm = patokan.match(/\b(?:ponpes|pondok pesantren|masjid|musholla|sekolah|sd|smp|sma|madrasah|balai desa|kantor desa)\s+[a-zA-Z][a-zA-Z\s]{2,30}?(?=[,.;]|\bdisebelah\b|\bdi sebelah\b|\bsamping\b|\bdepan\b|\bbelakang\b|\brumahnya\b|$)/i);
+    if (lm) {
+      const place = lm[0].replace(/\s+/g, " ").trim();
+      if (villageRaw) pushCand(`${place} ${villageRaw}`);
+      pushCand(place);
+    }
+  }
 
   return {
     raw: text,
@@ -18845,7 +18953,7 @@ function sioParseSmartIndoAddress(raw, refLat = -6.786168, refLng = 106.780918) 
     mainAddress: mainAddress || text,
     patokan,
     plusCode,
-    candidates: candidates.slice(0, 6),
+    candidates: candidates.slice(0, 8),
   };
 }
 
@@ -18873,7 +18981,7 @@ async function sioSmartGeocodeSearch(raw, originLat = -6.786168, originLng = 106
   }
 
   // Prioritas 1: Google Places API via Edge Function (jika GOOGLE_MAPS_API_KEY aktif di Secrets)
-  if (window.__sioGooglePlacesEnabled !== false && raw && raw.length >= 3) {
+  if (window.__sioGooglePlacesEnabled !== false && raw && raw.length >= 3) { // Mapbox aktif: langsung cari, jangan tunggu Google
     try {
       const gRes = await staffIoApi("/instant-order-search-places", {
         method: "POST",
@@ -18893,9 +19001,9 @@ async function sioSmartGeocodeSearch(raw, originLat = -6.786168, originLng = 106
         if (gRows.length) {
           return {
             parsed,
-            matchedQuery: "Google Maps",
+            matchedQuery: gRes.provider === "mapbox" ? "Mapbox" : "Google Maps",
             usedFallback: false,
-            provider: "google",
+            provider: gRes.provider || "google",
             rows: gRows,
           };
         }
@@ -18935,6 +19043,23 @@ async function sioSmartGeocodeSearch(raw, originLat = -6.786168, originLng = 106
     });
   };
 
+  const queryMapbox = async (q) => {
+    const prox = await sioProxyGeocode({ query: q, lat: originLat, lng: originLng });
+    if (prox?.places?.length) return prox.places;
+    if (prox) return [];
+    const token = await ensureStaffIoMapboxToken();
+    if (!token) return [];
+    const res = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=id&language=id&limit=5&proximity=${encodeURIComponent(originLng + "," + originLat)}&access_token=${encodeURIComponent(token)}`);
+    const d = await res.json().catch(() => null);
+    return (Array.isArray(d?.features) ? d.features : []).map((f) => ({
+      name: String(f?.properties?.name || q).trim(),
+      display_name: String(f?.properties?.full_address || f?.properties?.name || q).trim(),
+      lat: Number(f?.properties?.coordinates?.latitude ?? f?.geometry?.coordinates?.[1]),
+      lon: Number(f?.properties?.coordinates?.longitude ?? f?.geometry?.coordinates?.[0]),
+      source: "mapbox",
+    }));
+  };
+
   const queryNominatim = async (q) => {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`);
     const rows = await res.json().catch(() => []);
@@ -18944,7 +19069,8 @@ async function sioSmartGeocodeSearch(raw, originLat = -6.786168, originLng = 106
   for (const cand of parsed.candidates) {
     let localHits = [];
     try {
-      const [ph, nm] = await Promise.allSettled([queryPhoton(cand), queryNominatim(cand)]);
+      const [mb, ph, nm] = await Promise.allSettled([queryMapbox(cand), queryPhoton(cand), queryNominatim(cand)]);
+      if (mb.status === "fulfilled") localHits = localHits.concat(mb.value);
       if (nm.status === "fulfilled") localHits = localHits.concat(nm.value);
       if (ph.status === "fulfilled") localHits = localHits.concat(ph.value);
     } catch (_) {}
@@ -19101,7 +19227,7 @@ window.openStaffIoDestSheet = (autoSearch = false) => {
     if (inp) {
       inp.focus();
       try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {}
-      if (autoSearch && inp.value.trim().length >= 3) window.onStaffIoDestInput(inp);
+      if (inp.value.trim().length >= 3) window.onStaffIoDestInput(inp); // langsung cari, tidak perlu ketik ulang
     }
   }, 40);
 };
@@ -19155,6 +19281,25 @@ window.checkStaffIoLocFromSheet = async () => {
   }
 };
 
+// Paste alamat lengkap WA: langsung isi form alamat + patokan, tanpa menunggu pilih saran.
+window.sioAutoFillFromPaste = function sioAutoFillFromPaste(q) {
+  const parsed = sioParseSmartIndoAddress(q);
+  if (!parsed.isLongAddress) return;
+  window.__sioLastParsedAddr = parsed;
+  const elAddr = document.getElementById("sioCustAddr");
+  if (elAddr && parsed.mainAddress) {
+    elAddr.value = parsed.mainAddress;
+    elAddr.dataset.autoGeo = "0";
+    if (staffIoState.draft) staffIoState.draft.customerAddress = parsed.mainAddress;
+  }
+  const elNote = document.getElementById("sioCustNote");
+  if (elNote && parsed.patokan) {
+    elNote.value = parsed.patokan;
+    elNote.dataset.autoPatokan = "1";
+    if (staffIoState.draft) staffIoState.draft.customerNote = parsed.patokan;
+  }
+}
+
 window.onStaffIoDestInput = (el) => {
   const q = String(el?.value || "").trim();
   const clr = document.getElementById("sioFsClearBtn");
@@ -19166,7 +19311,8 @@ window.onStaffIoDestInput = (el) => {
   }
   const elMain = document.getElementById("sioDestInput");
   if (elMain && elMain !== el) elMain.value = q;
-  const box = document.getElementById("sioDestSuggest");
+  if (q.length >= 20 && !sioIsCoordOrUrl(q)) sioAutoFillFromPaste(q);
+  const box = document.getElementById("sioDestSuggest") || document.getElementById("sioDestSuggestMain");
   const empty = document.getElementById("sioFsEmpty");
   const st = document.getElementById("sioFsStatus");
   if (!box) return;
@@ -19274,6 +19420,8 @@ window.pickStaffIoDestSuggest = (idx) => {
       ? `✓ Titik area ${shortName} (${lat}, ${lng})${patFilled ? " · Alamat & patokan asli tersimpan" : ""}. Geser di peta jika perlu lebih pas.`
       : `✓ Koordinat: ${lat}, ${lng}`;
   }
+  const mainBox = document.getElementById("sioDestSuggestMain");
+  if (mainBox) { mainBox.innerHTML = ""; mainBox.style.display = "none"; }
   closeStaffIoDestSheet();
   if (keepRawAddr) toast(`Area ${shortName} dipilih · alamat & patokan tetap tersimpan`);
 };
@@ -19333,6 +19481,7 @@ window.openStaffIoMapPicker = async (overrideLat = null, overrideLng = null) => 
     <div class="sio-map-search-row">
       <input id="sioMapSearch" class="sio-input" style="flex:1;min-width:0;" placeholder="Cari jalan, desa, tempat..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchStaffIoMapPlace();}">
       <button type="button" class="sio-btn primary" onclick="searchStaffIoMapPlace()">Cari</button>
+      <button type="button" class="sio-btn" onclick="useStaffIoMapGps()" title="Lokasi saya">◎</button>
     </div>
     <div id="sioMapResults" class="sio-map-results"></div>
     <div class="sio-map-stage">
@@ -19350,21 +19499,47 @@ window.openStaffIoMapPicker = async (overrideLat = null, overrideLng = null) => 
   document.body.appendChild(wrap);
 
   try {
-    const L = await loadStaffLeafletLazy();
     const canvas = document.getElementById("sioMapCanvas");
     if (!canvas) return;
     canvas.innerHTML = "";
-    const map = L.map(canvas, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
-    staffIoMapState.map = map;
-    setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
-    map.on("moveend", () => {
-      const c = map.getCenter();
-      staffIoMapState.lat = c.lat;
-      staffIoMapState.lng = c.lng;
-      if (staffIoMapState.timer) clearTimeout(staffIoMapState.timer);
-      staffIoMapState.timer = setTimeout(() => reverseGeocodeStaffIoMap(c.lat, c.lng), 500);
-    });
+    const token = await ensureStaffIoMapboxToken();
+    if (token) {
+      const mapboxgl = await loadStaffMapboxLazy();
+      if (!document.getElementById("sioMapCanvas")) return;
+      mapboxgl.accessToken = token;
+      const map = new mapboxgl.Map({
+        container: canvas,
+        style: "mapbox://styles/mapbox/streets-v12",
+        center: [startLng, startLat],
+        zoom: 16,
+        attributionControl: true
+      });
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+      staffIoMapState.map = map;
+      staffIoMapState.engine = "mapbox";
+      map.on("moveend", () => {
+        const c = map.getCenter();
+        staffIoMapState.lat = c.lat;
+        staffIoMapState.lng = c.lng;
+        if (staffIoMapState.timer) clearTimeout(staffIoMapState.timer);
+        staffIoMapState.timer = setTimeout(() => reverseGeocodeStaffIoMap(c.lat, c.lng), 500);
+      });
+    } else {
+      const L = await loadStaffLeafletLazy();
+      if (!document.getElementById("sioMapCanvas")) return;
+      const map = L.map(canvas, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      staffIoMapState.map = map;
+      staffIoMapState.engine = "leaflet";
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+      map.on("moveend", () => {
+        const c = map.getCenter();
+        staffIoMapState.lat = c.lat;
+        staffIoMapState.lng = c.lng;
+        if (staffIoMapState.timer) clearTimeout(staffIoMapState.timer);
+        staffIoMapState.timer = setTimeout(() => reverseGeocodeStaffIoMap(c.lat, c.lng), 500);
+      });
+    }
     reverseGeocodeStaffIoMap(startLat, startLng);
   } catch (e) {
     const canvas = document.getElementById("sioMapCanvas");
@@ -19765,12 +19940,13 @@ function openStaffInstantOrderForm(orderId = "") {
           <div class="sio-fs-sep"><span class="sio-fs-dots"></span><span class="sio-fs-hair"></span></div>
           <div class="sio-fs-row">
             <span class="sio-fs-dot dest" aria-hidden="true"><span class="sio-fs-dot-core"></span></span>
-            <input id="sioDestInput" class="sio-fs-input" autocomplete="off" placeholder="Paste shareloc WA atau cari tujuan" value="${esc(d.destinationInput)}">
+            <input id="sioDestInput" class="sio-fs-input" autocomplete="off" placeholder="Paste alamat lengkap / shareloc WA" oninput="onStaffIoDestInput(this)" value="${esc(d.destinationInput)}">
             <button type="button" class="sio-fs-clear" style="display:inline-flex;background:#e5e7eb;color:#111827;" onclick="openStaffIoDestSheet()" title="Cari lokasi layar penuh" aria-label="Cari lokasi">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             </button>
           </div>
         </div>
+        <div id="sioDestSuggestMain" class="sio-fs-results" style="display:none;margin-top:8px;"></div>
         <div class="sio-fs-pills">
           <button type="button" class="sio-fs-pill" onclick="openStaffIoMapPicker()">
             <span class="sio-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
@@ -19784,7 +19960,7 @@ function openStaffInstantOrderForm(orderId = "") {
         <div id="sioCoordInfo" class="sio-go-hint">${d.destinationLat ? `✓ Koordinat: ${esc(d.destinationLat)}, ${esc(d.destinationLng)}` : "Paste link shareloc WA lalu tekan \"Cek shareloc WA\", atau tap ikon kaca pembesar."}</div>
         <div class="sio-go-divider"></div>
         <label class="sio-go-label">Alamat Lengkap Tujuan</label>
-        <textarea id="sioCustAddr" class="sio-go-input" rows="2" placeholder="Jalan, RT/RW, patokan" oninput="this.dataset.autoGeo='0'">${esc(d.customerAddress)}</textarea>
+        <textarea id="sioCustAddr" class="sio-go-input" rows="2" placeholder="Paste alamat lengkap WA di sini juga bisa" oninput="this.dataset.autoGeo='0';if(/patokan\s*:/i.test(this.value))sioAutoFillFromPaste(this.value)">${esc(d.customerAddress)}</textarea>
         <label class="sio-go-label" style="margin-top:10px;">Catatan Driver (opsional)</label>
         <input id="sioCustNote" class="sio-go-input" placeholder="Mis. pagar hitam" oninput="this.dataset.autoPatokan='0'" value="${esc(d.customerNote)}">
       </div>
