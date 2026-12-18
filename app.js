@@ -6839,13 +6839,28 @@ function printTodayTransactions() {
 function openReceiptPreview(text, title = "Struk Transaksi") {
   receiptPreviewText = String(text || "");
   receiptPreviewTitle = String(title || "Struk Transaksi");
-  const body = `<div class="hint">Preview struk dulu. Struk bisa dibagikan atau langsung dicetak ke printer Android.</div>
-    <div class="receipt-preview-box"><pre class="receipt-preview-text">${esc(receiptPreviewText)}</pre></div>
-    <div class="receipt-modal-actions">
-      <button class="btn" onclick="shareReceiptText()">Bagikan</button>
-      <button class="btn primary" onclick="nativePrintReceiptText()">Cetak</button>
+  document.getElementById("receiptPreviewOverlay")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "receiptPreviewOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box";
+  overlay.innerHTML = `
+    <div style="background:#fff;color:#111827;border-radius:16px;width:100%;max-width:420px;max-height:90vh;display:flex;flex-direction:column;padding:18px;box-sizing:border-box;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
+        <div style="font-weight:800;font-size:16px">${esc(receiptPreviewTitle)}</div>
+        <button type="button" id="receiptPreviewClose" aria-label="Tutup" style="border:0;background:#f3f4f6;color:#111827;width:32px;height:32px;border-radius:999px;font-size:16px;font-weight:800;cursor:pointer;flex:none">×</button>
+      </div>
+      <div style="font-size:12.5px;color:#6b7280;margin-bottom:10px">Preview dulu. Bisa dibagikan atau langsung dicetak ke printer Android.</div>
+      <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:12px;overflow:auto;flex:1;min-height:0">
+        <pre style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.45;white-space:pre;color:#111827">${esc(receiptPreviewText)}</pre>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button type="button" onclick="shareReceiptText()" style="flex:1;border:1px solid #d1d5db;background:#fff;color:#111827;border-radius:12px;padding:12px;font-weight:800;cursor:pointer">Bagikan</button>
+        <button type="button" onclick="nativePrintReceiptText()" style="flex:1;border:1px solid #00AA13;background:#00AA13;color:#fff;border-radius:12px;padding:12px;font-weight:800;cursor:pointer">Cetak</button>
+      </div>
     </div>`;
-  modal(title, body, "", "");
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  overlay.querySelector("#receiptPreviewClose")?.addEventListener("click", () => overlay.remove());
 }
 
 async function copyReceiptText() {
