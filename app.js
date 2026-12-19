@@ -3594,7 +3594,7 @@ function nav() {
 
   const showPlus = !isFast && state.page === "home" && !missedAttendanceLockForDate();
   const showPpobFab = false;
-  const showInstantFab = hasInstantOrderAccess() && isHomeLike;
+  const showInstantFab = hasInstantOrderAccess() && state.page === "home";
   const showAbsen = !isFast && showStaffAbsenFab();
 
   const isRamadhanUser = typeof hasRamadhanAccess === "function"
