@@ -12000,6 +12000,7 @@ function home() {
   window.cancelStaffQris = cancelStaffQris;
   window.checkStaffQrisManual = checkStaffQrisManual;
   window.finishStaffQris = finishStaffQris;
+window.nextStaffQris = nextStaffQris;
 window.showFastCashierEdcConfirmModal = showFastCashierEdcConfirmModal;
 window.confirmFastCashierEdc = confirmFastCashierEdc;
 window.cancelFastCashierEdc = cancelFastCashierEdc;
@@ -15011,6 +15012,7 @@ window.fastCashierClear = fastCashierClear;
 window.submitFastCashierTx = submitFastCashierTx;
 window.startFastCashierQris = startFastCashierQris;
 window.finishStaffQris = finishStaffQris;
+window.nextStaffQris = nextStaffQris;
 window.showFastCashierBonusDetail = showFastCashierBonusDetail;
 window.openFastCashierPaymentModal = openFastCashierPaymentModal;
 window.selectFastCashierPayment = selectFastCashierPayment;
