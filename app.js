@@ -12520,6 +12520,11 @@ function openStaffQrisModal() {
         <input id="qrisNoteInput" type="text" placeholder="Contoh: Kerudung Bella Square" style="font-size:13px;border-radius:12px;" />
       </div>
 
+      <label style="display:flex;align-items:center;gap:9px;margin-bottom:16px;cursor:pointer;font-size:12px;color:var(--text);font-weight:600;background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--line);outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;">
+        <input type="checkbox" id="qrisAutoPrintCheck" ${isQrisAutoPrintEnabled() ? "checked" : ""} onchange="setQrisAutoPrintEnabled(this.checked)" style="width:16px;height:16px;accent-color:#0284c7;cursor:pointer;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;">
+        <span>Auto-cetak struk (otomatis jika Bluetooth aktif)</span>
+      </label>
+
       <button id="btnGenerateQris" type="button" class="btn primary" style="width:100%;height:46px;font-size:14px;font-weight:800;border-radius:14px;background:#0284c7;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="generateStaffQris()">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M18 7h.01M7 18h.01M14 14h3v3h-3zM17 17h3v3h-3z"/></svg>
         Tampilkan Barcode QRIS
@@ -12850,11 +12855,13 @@ ${receiptFooterLines(s)}${receiptBottomFeed(s)}
 const printedQrisOrderIds = new Set();
 
 function isQrisAutoPrintEnabled() {
-  return true;
+  const saved = localStorage.getItem("rocky_staff_qris_autoprint_v2");
+  if (saved !== null) return saved === "true";
+  return false;
 }
 
-function setQrisAutoPrintEnabled() {
-  return true;
+function setQrisAutoPrintEnabled(val) {
+  localStorage.setItem("rocky_staff_qris_autoprint_v2", val ? "true" : "false");
 }
 
 function tryAutoPrintQrisSilent(receiptText, printKey = "") {
