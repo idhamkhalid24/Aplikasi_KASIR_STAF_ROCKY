@@ -12000,7 +12000,6 @@ function home() {
   window.cancelStaffQris = cancelStaffQris;
   window.checkStaffQrisManual = checkStaffQrisManual;
   window.finishStaffQris = finishStaffQris;
-window.nextStaffQris = nextStaffQris;
 window.showFastCashierEdcConfirmModal = showFastCashierEdcConfirmModal;
 window.confirmFastCashierEdc = confirmFastCashierEdc;
 window.cancelFastCashierEdc = cancelFastCashierEdc;
@@ -13168,7 +13167,7 @@ async function onQrisPaymentSuccess(orderId, amount, note, kasirName) {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
           Cetak Struk
         </button>
-        <button type="button" class="btn primary qris-btn-action" style="background:#10b981;height:40px;" onclick="nextStaffQris()">Transaksi Berikutnya</button>
+        <button type="button" class="btn primary qris-btn-action" style="background:#10b981;height:40px;" onclick="finishStaffQris()">Selesai</button>
       </div>
     </div>
   `;
@@ -13176,19 +13175,7 @@ async function onQrisPaymentSuccess(orderId, amount, note, kasirName) {
 }
 
 function finishStaffQris() {
-  clearActiveQrisSession();
-  stopQrisPolling();
-  stopQrisCountdown();
-  currentQrisOrderId = null;
-  currentQrisAmount = 0;
-  currentQrisNote = "";
-  currentQrisFromFastCashier = false;
   closeModal(true);
-}
-
-function nextStaffQris() {
-  finishStaffQris();
-  setTimeout(() => openStaffQrisModal(), 80);
 }
 
 async function openTodayQrisHistoryModal() {
@@ -15012,7 +14999,6 @@ window.fastCashierClear = fastCashierClear;
 window.submitFastCashierTx = submitFastCashierTx;
 window.startFastCashierQris = startFastCashierQris;
 window.finishStaffQris = finishStaffQris;
-window.nextStaffQris = nextStaffQris;
 window.showFastCashierBonusDetail = showFastCashierBonusDetail;
 window.openFastCashierPaymentModal = openFastCashierPaymentModal;
 window.selectFastCashierPayment = selectFastCashierPayment;
