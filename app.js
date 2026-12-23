@@ -12520,11 +12520,6 @@ function openStaffQrisModal() {
         <input id="qrisNoteInput" type="text" placeholder="Contoh: Kerudung Bella Square" style="font-size:13px;border-radius:12px;" />
       </div>
 
-      <label style="display:flex;align-items:center;gap:9px;margin-bottom:16px;cursor:pointer;font-size:12px;color:var(--text);font-weight:600;background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--line);outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;">
-        <input type="checkbox" id="qrisAutoPrintCheck" ${isQrisAutoPrintEnabled() ? "checked" : ""} onchange="setQrisAutoPrintEnabled(this.checked)" style="width:16px;height:16px;accent-color:#0284c7;cursor:pointer;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;">
-        <span>Auto-cetak struk</span>
-      </label>
-
       <button id="btnGenerateQris" type="button" class="btn primary" style="width:100%;height:46px;font-size:14px;font-weight:800;border-radius:14px;background:#0284c7;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="generateStaffQris()">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M18 7h.01M7 18h.01M14 14h3v3h-3zM17 17h3v3h-3z"/></svg>
         Tampilkan Barcode QRIS
@@ -12852,14 +12847,49 @@ ${receiptFooterLines(s)}${receiptBottomFeed(s)}
 `;
 }
 
+const printedQrisOrderIds = new Set();
+
 function isQrisAutoPrintEnabled() {
-  const saved = localStorage.getItem("rocky_staff_qris_autoprint_v2");
-  if (saved !== null) return saved === "true";
-  return false;
+  return true;
 }
 
-function setQrisAutoPrintEnabled(val) {
-  localStorage.setItem("rocky_staff_qris_autoprint_v2", val ? "true" : "false");
+function setQrisAutoPrintEnabled() {
+  return true;
+}
+
+function tryAutoPrintQrisSilent(receiptText, printKey = "") {
+  try {
+    if (!isQrisAutoPrintEnabled()) return false;
+    const text = String(receiptText || "").trim();
+    if (!text) return false;
+    const keyId = String(printKey || "").trim();
+    if (keyId && printedQrisOrderIds.has(keyId)) return false;
+    if (!window.Android) return false;
+
+    if (typeof window.Android.printReceiptAuto === "function") {
+      const ok = Boolean(window.Android.printReceiptAuto(text));
+      if (ok && keyId) {
+        printedQrisOrderIds.add(keyId);
+        if (printedQrisOrderIds.size > 200) {
+          const first = printedQrisOrderIds.values().next().value;
+          printedQrisOrderIds.delete(first);
+        }
+      }
+      return ok;
+    }
+
+    // Fallback aman untuk APK lama (belum punya printReceiptAuto): jangan panggil printReceipt jika tidak ada cek Bluetooth siap
+    if (typeof window.Android.isPrinterReady === "function" && window.Android.isPrinterReady() && typeof window.Android.printReceipt === "function") {
+      if (keyId) printedQrisOrderIds.add(keyId);
+      window.Android.printReceipt(text);
+      return true;
+    }
+    console.log("Auto-print QRIS dilewati: update APK Staff ke v1.25 untuk cek Bluetooth tanpa popup.");
+    return false;
+  } catch (errSilent) {
+    console.warn("Auto-print QRIS dilewati:", errSilent);
+    return false;
+  }
 }
 
 function isBluetoothPrinterReadySafe() {
@@ -13069,22 +13099,12 @@ async function onQrisPaymentSuccess(orderId, amount, note, kasirName) {
     return;
   }
 
-  // Otomatis cetak ke printer bluetooth (hanya jika auto-print aktif & bluetooth terdeteksi aktif/siap)
+  // Otomatis cetak ke printer bluetooth tanpa popup (hanya jika Bluetooth HP staff aktif & printer sudah di-pairing)
   try {
     const qrisReceiptText = receiptTextForQrisPayment(lastQrisPaymentData);
-    if (isQrisAutoPrintEnabled() && window.Android && typeof window.Android.printReceipt === "function") {
-      if (isBluetoothPrinterReadySafe()) {
-        setTimeout(() => {
-          try {
-            directPrintReceiptText(qrisReceiptText, "Struk QRIS");
-          } catch (errSilent) {
-            console.warn("Auto-print QRIS dilewati:", errSilent);
-          }
-        }, 350);
-      } else {
-        console.log("Auto-print QRIS dilewati: Bluetooth atau printer belum terhubung.");
-      }
-    }
+    setTimeout(() => {
+      tryAutoPrintQrisSilent(qrisReceiptText, orderId);
+    }, 350);
   } catch (errPrint) {
     console.warn("Auto-print QRIS dilewati:", errPrint);
   }
@@ -16483,6 +16503,10 @@ async function settlePostSuccessDigitalPayment(txId, extraPatch = {}) {
   if (typeof playSuccessSound === "function") playSuccessSound();
 
   window.__lastPpobReceipt = receiptTextForPpob(updatedTx);
+  if (String(updatedTx.paymentChannel || "").toLowerCase() === "qris_barcode") {
+    const qKey = String(updatedTx.qrisOrderId || updatedTx.id || "");
+    setTimeout(() => tryAutoPrintQrisSilent(window.__lastPpobReceipt, qKey), 350);
+  }
   const provLabel = isZidStoreTx(updatedTx) ? "ZidStore" : "PPOB";
   modal(`Pembayaran ${provLabel} Lunas!`, `<div id="digitalOrderResultWrap" data-ref-id="${esc(updatedTx.id)}">${renderDigitalOrderResultModalBody(updatedTx)}</div>`, "", "");
 }
@@ -16554,6 +16578,10 @@ async function persistAndPresentDigitalOrder(txPayload, { isCashPay = true, isTe
   }
 
   window.__lastPpobReceipt = receiptTextForPpob(txPayload);
+  if (st === "Sukses" && String(txPayload.paymentChannel || "").toLowerCase() === "qris_barcode") {
+    const qKey = String(txPayload.qrisOrderId || refId);
+    setTimeout(() => tryAutoPrintQrisSilent(window.__lastPpobReceipt, qKey), 350);
+  }
 
   if (st === "Sukses" && !isCashPay) {
     await openPostSuccessBuyerPayment(refId);
