@@ -3388,6 +3388,8 @@ function headerTopIcon(name) {
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 19V5a2 2 0 0 0-2-2h-6"/><path d="M13 21h6a2 2 0 0 0 2-2"/></svg>',
     remoteDisplay:
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>',
+    mousePad:
+      '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg>',
     irTv:
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="10" height="16" rx="3"/><circle cx="12" cy="10" r="1"/><path d="M10 14h4"/><path d="M12 14v3"/><path d="M8.5 2.5a5 5 0 0 1 7 0"/></svg>',
     github:
@@ -3450,7 +3452,7 @@ top = function (title, sub) {
     ? `<button class="top-back-btn" onclick="appBack()" aria-label="Kembali" title="Kembali">${headerTopIcon("back")}</button>`
     : "";
   const remoteBtns = canUseSamdexRemote()
-    ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
+    ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Mouse HP STB", "mousePad", 'onclick="openStaffMousePad()"', "top-mouse")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
     : "";
   const syncBtn = `<button type="button" class="btn sm top-icon-btn top-refresh top-sync sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)">${headerTopIcon("refresh")}<span class="longpress-ring"></span></button>`;
   const wx = getStaffHeaderWeatherFx();
@@ -7617,6 +7619,12 @@ window.openStaffIrTvModal = function () {
     return;
   }
   toast("Modul Remote IR TV sedang dimuat, coba refresh halaman");
+};
+
+window.openStaffMousePad = function () {
+  if (!canUseSamdexRemote()) { toast("Kamu belum diizinkan mengakses Mouse STB"); return; }
+  if (typeof window.openSamdexMousePad === "function") { window.openSamdexMousePad(); return; }
+  toast("Modul Mouse sedang dimuat, coba refresh halaman");
 };
 
 window.openStaffRemoteSamsung = function () {
@@ -20337,4 +20345,71 @@ window.cancelStaffInstantOrder = async (orderId) => {
   }
 };
 
+
+
+
+  function openMousePad() {
+    try{window.closeSamdexIrTvModal&&window.closeSamdexIrTvModal()}catch(e){}
+    var ip = "192.168.11.143";
+    try { ip = localStorage.getItem("samdex_mouse_ip") || ip; } catch (e) {}
+    var w = document.createElement("div");
+    w.id = "samdexMouseModal";
+    w.style.cssText = "position:fixed;inset:0;z-index:100000;background:#0b1220;color:#fff;display:flex;flex-direction:column;font-family:sans-serif";
+    w.innerHTML =
+      '<div style="display:flex;gap:8px;align-items:center;padding:12px">' +
+        '<b style="flex:1">🖱️ Mouse STB</b>' +
+        '<span id="smStatus" style="color:#94a3b8;font-size:13px">mencari STB…</span><input id="smIp" type="hidden" value="' + ip + '">' +
+        '<button id="smClose" style="padding:8px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button></div>' +
+      '<div id="smPad" style="flex:1;margin:0 12px;border:2px dashed #334155;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#94a3b8;touch-action:none;text-align:center">Geser jari di sini<br>tap = klik, dua jari tap = klik kanan<br>dua jari geser = scroll</div>' +
+      '<div style="display:flex;gap:10px;padding:12px">' +
+        '<button id="smL" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kiri</button>' +
+        '<button id="smR" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kanan</button>' +
+        '<button id="smEsc" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Esc</button></div>';
+    document.body.appendChild(w);
+    var mouseHost = ip;
+    function setHost(h) { mouseHost = h; document.getElementById("smIp").value = h;
+      try { localStorage.setItem("samdex_mouse_ip", h); } catch (e) {}
+      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB ketemu ✓"; }
+    function probe(h, ms) { return new Promise(function (res) {
+      var c = new AbortController(); var t = setTimeout(function () { c.abort(); res(null); }, ms || 900);
+      fetch("http://" + h + ":8791/ping", { signal: c.signal, mode: "no-cors" })
+        .then(function () { clearTimeout(t); res(h); })
+        .catch(function () { clearTimeout(t); res(null); }); }); }
+    (async function findStb() {
+      var quick = [ip, "samdex.local"];
+      for (var i = 0; i < quick.length; i++) { var f = await probe(quick[i], 600); if (f) { setHost(f); return; } }
+      var subs = ["192.168.11.", "192.168.0.", "192.168.1.", "192.168.43.", "192.168.100."];
+      var m = ip.match(/^(\d+\.\d+\.\d+\.)/); if (m && subs.indexOf(m[1]) < 0) subs.unshift(m[1]);
+      for (var s = 0; s < subs.length; s++) {
+        for (var start = 2; start < 255; start += 253) {
+          var batch = []; for (var n = start; n < Math.min(start + 253, 255); n++) batch.push(probe(subs[s] + n, 450));
+          var rs = await Promise.all(batch); var hit = rs.filter(Boolean)[0];
+          if (hit) { setHost(hit); return; }
+        }
+      }
+      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB tidak ketemu, cek WiFi sama";
+    })();
+    function send(o) {
+      fetch("http://" + mouseHost + ":8791/api", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
+    }
+    var pad = document.getElementById("smPad"), last = null, last2 = null, moved = 0, t0 = 0;
+    pad.addEventListener("touchstart", function (e) { e.preventDefault(); t0 = Date.now(); moved = 0;
+      if (e.touches.length == 1) last = [e.touches[0].clientX, e.touches[0].clientY];
+      if (e.touches.length == 2) last2 = (e.touches[0].clientY + e.touches[1].clientY) / 2; }, { passive: false });
+    pad.addEventListener("touchmove", function (e) { e.preventDefault();
+      if (e.touches.length == 1 && last) { var x = e.touches[0].clientX, y = e.touches[0].clientY;
+        var dx = Math.round((x - last[0]) * 2.2), dy = Math.round((y - last[1]) * 2.2);
+        if (dx || dy) { moved += Math.abs(dx) + Math.abs(dy); send({ t: "move", dx: dx, dy: dy }); last = [x, y]; } }
+      if (e.touches.length == 2 && last2 !== null) { var yy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        var d = yy - last2; if (Math.abs(d) > 24) { send({ t: "scroll", d: d > 0 ? 1 : -1 }); last2 = yy; moved += 99; } } }, { passive: false });
+    pad.addEventListener("touchend", function (e) { e.preventDefault();
+      if (Date.now() - t0 < 300 && moved < 12) send({ t: "click", b: e.changedTouches.length > 1 ? 3 : 1 });
+      last = null; last2 = null; }, { passive: false });
+    document.getElementById("smClose").onclick = function () { w.remove(); };
+    document.getElementById("smL").onclick = function () { send({ t: "click", b: 1 }); };
+    document.getElementById("smR").onclick = function () { send({ t: "click", b: 3 }); };
+    document.getElementById("smEsc").onclick = function () { send({ t: "key", k: "Escape" }); };
+  }
+
+window.openSamdexMousePad = openMousePad;
 
