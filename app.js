@@ -11212,7 +11212,7 @@ function home() {
     
     // Auto-update checker (Bypass WebView cache automatically)
     if (window.__APP_VERSION__) {
-      fetch("index.html?_t=" + Date.now())
+      fetch("index.html?_t=" + Date.now(), { cache: "no-store" })
         .then(r => r.text())
         .then(html => {
           const m = html.match(/var v = "([^"]+)"/);
