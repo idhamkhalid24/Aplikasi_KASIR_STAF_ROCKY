@@ -3388,6 +3388,8 @@ function headerTopIcon(name) {
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 19V5a2 2 0 0 0-2-2h-6"/><path d="M13 21h6a2 2 0 0 0 2-2"/></svg>',
     remoteDisplay:
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>',
+    mousePad:
+      '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg>',
     irTv:
       '<svg class="top-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="10" height="16" rx="3"/><circle cx="12" cy="10" r="1"/><path d="M10 14h4"/><path d="M12 14v3"/><path d="M8.5 2.5a5 5 0 0 1 7 0"/></svg>',
     github:
@@ -3450,7 +3452,7 @@ top = function (title, sub) {
     ? `<button class="top-back-btn" onclick="appBack()" aria-label="Kembali" title="Kembali">${headerTopIcon("back")}</button>`
     : "";
   const remoteBtns = canUseSamdexRemote()
-    ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
+    ? `${headerTopAction("Remote Display (DeX/HP)", "remoteDisplay", 'onclick="openStaffRemoteSamsung()"', "top-remote")}${headerTopAction("Mouse HP STB", "mousePad", 'onclick="openStaffMousePad()"', "top-mouse")}${headerTopAction("Remote IR TV", "irTv", 'onclick="openStaffIrTvModal()"', "top-irtv")}`
     : "";
   const syncBtn = `<button type="button" class="btn sm top-icon-btn top-refresh top-sync sync-header-btn" aria-label="Sync data" title="Refresh (Tap: reload • Tahan: Pusat Sinkronisasi)">${headerTopIcon("refresh")}<span class="longpress-ring"></span></button>`;
   const wx = getStaffHeaderWeatherFx();
@@ -7617,6 +7619,12 @@ window.openStaffIrTvModal = function () {
     return;
   }
   toast("Modul Remote IR TV sedang dimuat, coba refresh halaman");
+};
+
+window.openStaffMousePad = function () {
+  if (!canUseSamdexRemote()) { toast("Kamu belum diizinkan mengakses Mouse STB"); return; }
+  if (typeof window.openSamdexMousePad === "function") { window.openSamdexMousePad(); return; }
+  toast("Modul Mouse sedang dimuat, coba refresh halaman");
 };
 
 window.openStaffRemoteSamsung = function () {
