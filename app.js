@@ -6943,7 +6943,7 @@ window.loadAdminTransactions = async (showNotice) => {
   if (!state.data.opsAccess) return;
   try {
     const { data } = await cashDrawerClient.from("transactions")
-      .select("id,amount,type,description,date")
+      .select("id,amount,type,description,date,created_at")
       .eq("owner_id", KAS_PRIBADI_OWNER_ID)
       .eq("date", todayKey());
     state.data.adminTransactions = data || [];
@@ -7448,6 +7448,37 @@ window.openStaffBonusWdListModal = () => {
   modal("Withdraw Bonus Hari Ini", body, `<button type="button" class="btn primary block" style="height:44px;font-weight:900;border-radius:12px;" onclick="closeModal(true)">Tutup</button>`);
 };
 
+function getSupabaseTxMs(r) {
+  const idNum = Number(r?.id || 0);
+  if (idNum >= 1000000000000 && idNum < 2000000000000) return idNum;
+  const ct = Date.parse(r?.created_at || r?.createdAt || "");
+  return Number.isFinite(ct) && ct > 0 ? ct : 0;
+}
+
+function isPostCloseLaciDeductionTx(r) {
+  if (!r || String(r.type || "").toLowerCase() !== "expense") return false;
+  const desc = String(r.description || "");
+  if (desc.startsWith("[ADJ-CASH:") || desc.startsWith("[SELISIH_LACI:")) return false;
+  if (desc.startsWith("[OPS]") || /\[SUMBER:LACI\]/i.test(desc)) return true;
+  if (desc.startsWith("[CASHOUT:")) {
+    if (desc.includes("[AUTO-QRIS:") || /QRIS\s+otomatis\s+kasir/i.test(desc)) return false;
+    return true;
+  }
+  return false;
+}
+
+function sumPostCloseLaciDeductions(cashRows = [], afterMs = 0) {
+  const t0 = Number(afterMs || 0);
+  if (!t0 || !Array.isArray(cashRows)) return 0;
+  let sum = 0;
+  for (const r of cashRows) {
+    if (!isPostCloseLaciDeductionTx(r)) continue;
+    const msVal = getSupabaseTxMs(r);
+    if (msVal > t0) sum += Math.abs(Number(r.amount || 0));
+  }
+  return sum;
+}
+
 function getTodayReserveDrawerSummary() {
   const reserve = state.staffChangeReserve;
   if (!reserve || reserve.deleted) {
@@ -7476,7 +7507,8 @@ function getTodayReserveDrawerSummary() {
       cashBaru += Number(t.amount || 0);
     }
   }
-  const totalKembalian = baseAmount + cashBaru;
+  const expenseAfterReserve = sumPostCloseLaciDeductions(state.data.adminTransactions || [], reserveTime);
+  const totalKembalian = baseAmount + cashBaru - expenseAfterReserve;
   const authorName = String(reserve.user_name || reserve.username || "Staff").trim();
   const note = String(reserve.note || "").trim();
   return {
@@ -7487,6 +7519,7 @@ function getTodayReserveDrawerSummary() {
     timeLabel,
     baseAmount,
     cashBaru,
+    expenseAfterReserve,
     totalKembalian,
     note,
   };
@@ -8419,29 +8452,34 @@ function home() {
     state._staffDrawerYesterdayPromise = (async () => {
       try {
         const dwQ = query(collection(db, "drawer_withdrawals"), where("dateKey", "==", dk));
-        const dwSnap = await getDocs(dwQ);
-        const dws = dwSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
-
         const txQ = query(collection(db, "transactions"), where("dateKey", "==", dk));
-        const txSnap = await getDocs(txQ);
+        const [dwSnap, txSnap, resYd, cashRes] = await Promise.all([
+          getDocs(dwQ),
+          getDocs(txQ),
+          Promise.resolve(
+            supabase
+              .from("staff_change_reserve")
+              .select("*")
+              .eq("date_key", dk)
+              .eq("deleted", false)
+              .order("created_at_ms", { ascending: false })
+              .limit(1)
+          ).then(({ data }) => (data && data[0] ? data[0] : null)).catch(() => null),
+          Promise.resolve(
+            cashDrawerClient
+              .from("transactions")
+              .select("id,amount,type,description,date,created_at")
+              .eq("owner_id", KAS_PRIBADI_OWNER_ID)
+              .eq("date", dk)
+          ).then(({ data }) => (Array.isArray(data) ? data : [])).catch(() => [])
+        ]);
+        const dws = dwSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
         const txList = txSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.deleted);
 
-        let reserve = null;
-        try {
-          const { data } = await supabase
-            .from("staff_change_reserve")
-            .select("*")
-            .eq("date_key", dk)
-            .eq("deleted", false)
-            .order("created_at_ms", { ascending: false })
-            .limit(1);
-          if (data && data[0]) reserve = data[0];
-        } catch(e) {}
-
-        state.staffDrawerYesterday = { dws, txList, reserve, loaded: true, dk };
+        state.staffDrawerYesterday = { dws, txList, reserve: resYd, cashRows: cashRes, loaded: true, dk };
       } catch (e) {
         console.warn("Gagal load data laci kemarin", e);
-        state.staffDrawerYesterday = { dws: [], txList: [], reserve: null, loaded: true, dk };
+        state.staffDrawerYesterday = { dws: [], txList: [], reserve: null, cashRows: [], loaded: true, dk };
       } finally {
         state._staffDrawerYesterdayPromise = null;
       }
@@ -8449,78 +8487,51 @@ function home() {
     return state._staffDrawerYesterdayPromise;
   }
 
-  function getYesterdayDrawerNominal() {
-    let ydNominal = 0;
-    if (state.staffDrawerYesterday && state.staffDrawerYesterday.loaded) {
-      const dws = (state.staffDrawerYesterday.dws || []).filter(w => !w.deleted);
-      const txListYd = state.staffDrawerYesterday.txList || [];
-      const res = state.staffDrawerYesterday.reserve;
-      if (res) {
-        dws.push({ createdAtMs: res.created_at_ms, remainingAmount: res.amount });
-      }
-      
-      if (dws.length) {
-        let latestDw = dws[0];
-        for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
-        const latestTime = Number(latestDw.createdAtMs || 0);
-        const leftAmount = Number(latestDw.remainingAmount || 0);
-        let cashTxAfter = 0;
-        for (const t of txListYd) {
-          if (Number(t.createdAtMs || 0) > latestTime) {
-            const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-            if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-          }
-        }
-        ydNominal = leftAmount + cashTxAfter;
-      } else {
-        let cashSum = 0;
-        for (const t of txListYd) {
-          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-          if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-        }
-        ydNominal = cashSum;
-      }
+  function computeStaffYesterdayDrawerNominal(ydState = state.staffDrawerYesterday) {
+    if (!ydState || !ydState.loaded) return 0;
+    const dws = (ydState.dws || []).filter(w => !w.deleted);
+    const txListYd = ydState.txList || [];
+    const cashRowsYd = ydState.cashRows || [];
+    const res = ydState.reserve;
+    if (res) {
+      dws.push({ createdAtMs: res.created_at_ms, remainingAmount: res.amount });
     }
-    return ydNominal;
+    if (dws.length) {
+      let latestDw = dws[0];
+      for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
+      const latestTime = Number(latestDw.createdAtMs || 0);
+      const leftAmount = Number(latestDw.remainingAmount || 0);
+      let cashTxAfter = 0;
+      for (const t of txListYd) {
+        if (Number(t.createdAtMs || 0) > latestTime) {
+          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
+          if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
+        }
+      }
+      const cashExpAfter = sumPostCloseLaciDeductions(cashRowsYd, latestTime);
+      return leftAmount + cashTxAfter - cashExpAfter;
+    }
+    let cashSum = 0;
+    for (const t of txListYd) {
+      const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
+      if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
+    }
+    return cashSum;
+  }
+
+  function getYesterdayDrawerNominal() {
+    return computeStaffYesterdayDrawerNominal(state.staffDrawerYesterday);
   }
 
   function drawerWithdrawalCard() {
     // ---- Estimasi Kemarin ----
-    const yd = yesterdayKey();
     let yesterdayNominal = null;
     let yesterdayLoading = false;
 
-    if (!state.staffDrawerYesterday.loaded) {
+    if (!state.staffDrawerYesterday || !state.staffDrawerYesterday.loaded) {
       yesterdayLoading = true;
     } else {
-      const dws = (state.staffDrawerYesterday.dws || []).filter(w => !w.deleted);
-      const txListYd = state.staffDrawerYesterday.txList || [];
-      const res = state.staffDrawerYesterday.reserve;
-      if (res) {
-        dws.push({ createdAtMs: res.created_at_ms, remainingAmount: res.amount });
-      }
-      
-      if (dws.length) {
-        let latestDw = dws[0];
-        for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
-        const latestTime = Number(latestDw.createdAtMs || 0);
-        const leftAmount = Number(latestDw.remainingAmount || 0);
-        let cashTxAfter = 0;
-        for (const t of txListYd) {
-          if (Number(t.createdAtMs || 0) > latestTime) {
-            const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-            if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-          }
-        }
-        yesterdayNominal = leftAmount + cashTxAfter;
-      } else {
-        let cashSum = 0;
-        for (const t of txListYd) {
-          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-          if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-        }
-        yesterdayNominal = cashSum;
-      }
+      yesterdayNominal = computeStaffYesterdayDrawerNominal(state.staffDrawerYesterday);
     }
 
     const rowStyle = `display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px`;
@@ -8744,38 +8755,7 @@ function home() {
       }
     }
     const { cashFisik } = getTodayCashFisik();
-
-    let ydNominal = 0;
-    if (state.staffDrawerYesterday && state.staffDrawerYesterday.loaded) {
-      const dws = (state.staffDrawerYesterday.dws || []).filter(w => !w.deleted);
-      const txListYd = state.staffDrawerYesterday.txList || [];
-      const res = state.staffDrawerYesterday.reserve;
-      if (res) {
-        dws.push({ createdAtMs: res.created_at_ms, remainingAmount: res.amount });
-      }
-
-      if (dws.length) {
-        let latestDw = dws[0];
-        for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
-        const latestTime = Number(latestDw.createdAtMs || 0);
-        const leftAmount = Number(latestDw.remainingAmount || 0);
-        let cashTxAfter = 0;
-        for (const t of txListYd) {
-          if (Number(t.createdAtMs || 0) > latestTime) {
-            const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-            if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-          }
-        }
-        ydNominal = leftAmount + cashTxAfter;
-      } else {
-        let cashSum = 0;
-        for (const t of txListYd) {
-          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-          if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-        }
-        ydNominal = cashSum;
-      }
-    }
+    const ydNominal = getYesterdayDrawerNominal();
 
     window._calcReservePreview = function(inp) {
       const v = Number((inp.value || "").replace(/\D/g, ""));
@@ -8848,7 +8828,8 @@ function home() {
           return !pm.includes("qris") && !pm.includes("transfer");
         });
         const cashBaru = txAfter.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-        const totalKembalian = baseAmount + cashBaru;
+        const cashExpAfter = sumPostCloseLaciDeductions(state.data.adminTransactions || [], reserveTime);
+        const totalKembalian = baseAmount + cashBaru - cashExpAfter;
         
         const timeLabel = reserveTime
           ? new Date(reserveTime).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
@@ -8879,6 +8860,9 @@ function home() {
     } else {
       const resInfo = getTodayReserveDrawerSummary() || {
         byMe: key(reserve.username) === myKey,
+        baseAmount: Number(reserve.amount || 0),
+        cashBaru: 0,
+        expenseAfterReserve: 0,
         totalKembalian: Number(reserve.amount || 0),
         timeLabel: "",
         note: reserve.note || "",
@@ -8887,6 +8871,12 @@ function home() {
       const timeLabel = resInfo.timeLabel;
       const totalKembalian = resInfo.totalKembalian;
 
+      const deltaParts = [];
+      if (Number(resInfo.cashBaru || 0) > 0) deltaParts.push(`+ masuk Rp ${rp(resInfo.cashBaru)}`);
+      if (Number(resInfo.expenseAfterReserve || 0) > 0) deltaParts.push(`- keluar Rp ${rp(resInfo.expenseAfterReserve)}`);
+      const postCloseNoteHtml = deltaParts.length
+        ? `<div style="font-size:10.5px;color:rgba(255,255,255,0.88);margin-top:2px">Awal Rp ${rp(resInfo.baseAmount)} (${deltaParts.join(" ")})</div>`
+        : "";
       const noteHtml = reserve.note ? `<div style="font-size:11px;color:rgba(255,255,255,0.86);margin-top:2px">${esc(reserve.note)}</div>` : "";
       const deleteBtn = byMe
         ? `<button onclick="window.deleteStaffChangeReserve('${esc(reserve.id)}')" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.48);background:rgba(255,255,255,0.18);color:#ffffff;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0">Hapus</button>`
@@ -8896,37 +8886,7 @@ function home() {
       let disetorHtml = "";
       if (byMe) {
         const { cashFisik } = getTodayCashFisik();
-        let ydNominal = 0;
-        if (state.staffDrawerYesterday && state.staffDrawerYesterday.loaded) {
-          const dws = (state.staffDrawerYesterday.dws || []).filter(w => !w.deleted);
-          const txListYd = state.staffDrawerYesterday.txList || [];
-          const res = state.staffDrawerYesterday.reserve;
-          if (res) {
-            dws.push({ createdAtMs: res.created_at_ms, remainingAmount: res.amount });
-          }
-          
-          if (dws.length) {
-            let latestDw = dws[0];
-            for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
-            const latestTime = Number(latestDw.createdAtMs || 0);
-            const leftAmount = Number(latestDw.remainingAmount || 0);
-            let cashTxAfter = 0;
-            for (const t of txListYd) {
-              if (Number(t.createdAtMs || 0) > latestTime) {
-                const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-                if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-              }
-            }
-            ydNominal = leftAmount + cashTxAfter;
-          } else {
-            let cashSum = 0;
-            for (const t of txListYd) {
-              const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-              if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-            }
-            ydNominal = cashSum;
-          }
-        }
+        const ydNominal = getYesterdayDrawerNominal();
         const totalDisetor = cashFisik + ydNominal - totalKembalian;
         disetorHtml = `
           <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.32);display:flex;justify-content:space-between;align-items:center">
@@ -8942,6 +8902,7 @@ function home() {
               <span style="color:#ffffff;font-weight:850;font-size:13.5px">${esc(reserve.user_name || reserve.username)}</span>
               ${timeLabel ? `<span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.86)">· ${esc(timeLabel)}</span>` : ""}
             </div>
+            ${postCloseNoteHtml}
             ${noteHtml}
           </div>
           <div style="display:flex;align-items:center;gap:10px">
