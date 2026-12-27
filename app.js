@@ -6943,17 +6943,11 @@ window.loadAdminTransactions = async (showNotice) => {
   if (!state.data.opsAccess) return;
   try {
     const { data } = await cashDrawerClient.from("transactions")
-      .select("id,amount,type,description,date,category_name")
+      .select("id,amount,type,description,date")
       .eq("owner_id", KAS_PRIBADI_OWNER_ID)
       .eq("date", todayKey());
     state.data.adminTransactions = data || [];
     render();
-    if (document.getElementById("customOpsModalWrap")?.classList.contains("show") && typeof window.renderOpsTodayList === "function") {
-      window.renderOpsTodayList();
-    }
-    if (document.getElementById("customCashOutModalWrap")?.classList.contains("show") && typeof window.renderCashOutTodayList === "function") {
-      window.renderCashOutTodayList();
-    }
     if (showNotice) toast("Data Cash Fisik direfresh");
   } catch(e) {
     if (showNotice) toast("Gagal refresh Cash Fisik", true);
@@ -7119,44 +7113,20 @@ window.saveOpsExpense = async () => {
   }
 };
 
-function isStaffLaciMovedTx(t) {
-  if (!t || t.type !== 'expense') return false;
-  const desc = String(t.description || '');
-  if (desc.startsWith("[CASHOUT:") || desc.startsWith("[ADJ-CASH:") || desc.startsWith("[OPS]")) return false;
-  return /\[SUMBER:LACI\]/i.test(desc);
-}
-
-function cleanStaffLaciMovedDesc(t) {
-  return String(t?.description || '')
-    .replace(/\[BELANJA_TOKO\]\s*/gi, '')
-    .replace(/\[SUMBER:LACI\]\s*/gi, '')
-    .replace(/^\[OPS\]\s*/i, '')
-    .trim() || getStaffLaciMovedCategoryLabel(t);
-}
-
-function getStaffLaciMovedCategoryLabel(t) {
-  const cat = String(t?.category_name || '').trim();
-  if (cat) return cat;
-  return /\[BELANJA_TOKO\]/i.test(String(t?.description || '')) ? 'Belanja Barang Toko' : 'Kategori Lain (Admin)';
-}
-
 window.renderOpsTodayList = () => {
   const tx = state.data.adminTransactions || [];
-  const opsRows = tx.filter(t => t.type === 'expense' && !isStaffLaciMovedTx(t) && String(t.description).startsWith("[OPS]"));
-  const movedRows = tx.filter(t => isStaffLaciMovedTx(t));
-  opsRows.sort((a,b) => b.id - a.id);
-  movedRows.sort((a,b) => b.id - a.id);
-  const opsTotal = opsRows.reduce((s,t) => s + Number(t.amount || 0), 0);
-  const movedTotal = movedRows.reduce((s,t) => s + Number(t.amount || 0), 0);
+  const rows = tx.filter(t => t.type === 'expense' && String(t.description).startsWith("[OPS]"));
+  rows.sort((a,b) => b.id - a.id);
+  const total = rows.reduce((s,t) => s + Number(t.amount || 0), 0);
   const te = document.getElementById('opsTodayTotal');
-  if (te) te.innerText = rp(opsTotal + movedTotal);
+  if (te) te.innerText = rp(total);
   const list = document.getElementById('opsTodayList');
   if (!list) return;
-  if (!opsRows.length && !movedRows.length) {
+  if (!rows.length) {
     list.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:13px;font-weight:600;">Belum ada operasional hari ini</div>';
     return;
   }
-  const opsHtml = opsRows.map(t => {
+  list.innerHTML = rows.map(t => {
     const desc = String(t.description || '').replace("[OPS]", "").trim();
     return `<div style="display:flex;align-items:center;padding:12px 14px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px;">
       <div style="flex:1;min-width:0">
@@ -7167,34 +7137,6 @@ window.renderOpsTodayList = () => {
       <button style="background:transparent;border:none;font-size:20px;padding:0;cursor:pointer;line-height:1;display:flex;align-items:center;" onclick="deleteOpsExpense(${t.id})" aria-label="Hapus">&#128465;&#65039;</button>
     </div>`;
   }).join('');
-
-  const movedHtml = movedRows.length ? `
-    <div style="margin-top:${opsRows.length ? '10px' : '0'};padding:8px 10px 6px;border-radius:12px;background:#faf5ff;border:1px solid #e9d5ff;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <span style="font-size:11px;font-weight:900;color:#6d28d9;letter-spacing:0.2px;">DIPINDAH KATEGORI ADMIN · TETAP POTONG LACI</span>
-        <b class="num" style="font-size:12px;font-weight:900;color:#6d28d9;">Rp ${rp(movedTotal)}</b>
-      </div>
-      ${movedRows.map(t => {
-        const desc = cleanStaffLaciMovedDesc(t);
-        const catLabel = getStaffLaciMovedCategoryLabel(t);
-        return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#ffffff;border:1.5px solid #e9d5ff;border-radius:10px;margin-bottom:6px;">
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:800;margin-bottom:3px;">${esc(desc)}</b>
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-              <small style="color:var(--muted);font-size:11px;font-weight:600;">${dateID(String(t.date))}</small>
-              <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:#f3e8ff;color:#6d28d9;border:1px solid #d8b4fe;">${esc(catLabel)} · Uang Laci</span>
-            </div>
-          </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <b style="color:#6d28d9;font-size:13.5px;font-family:monospace;font-weight:800;display:block;">-${rp(t.amount)}</b>
-            <small style="font-size:9.5px;color:#7c3aed;font-weight:800;">Tercatat</small>
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-  ` : '';
-
-  list.innerHTML = opsHtml + movedHtml;
 };
 
 window.deleteOpsExpense = async (id) => {
@@ -7294,12 +7236,11 @@ function getTodayCashFisik() {
   let qrisTotal = 0;
   let tabunganTotal = 0;
   let lainnyaTotal = 0;
-  let laciMovedTotal = 0;
   let bonusTotal = 0;
   for (const t of tx) {
     if (t.type === 'expense') {
-      const desc = String(t.description || '');
-      if (desc.startsWith("[OPS]") && !isStaffLaciMovedTx(t)) opsTotal += Number(t.amount || 0);
+      const desc = String(t.description);
+      if (desc.startsWith("[OPS]")) opsTotal += Number(t.amount || 0);
       else if (desc.startsWith("[CASHOUT:qris]")) {
         // Abaikan auto-qris dari DB2 biar gak dobel
         if (!desc.includes('[AUTO-QRIS:') && !/QRIS\s+otomatis\s+kasir/i.test(desc)) {
@@ -7309,7 +7250,7 @@ function getTodayCashFisik() {
       else if (desc.startsWith("[CASHOUT:tabungan]")) tabunganTotal += Number(t.amount || 0);
       else if (desc.startsWith("[CASHOUT:bonus]")) bonusTotal += Number(t.amount || 0);
       else if (desc.startsWith("[CASHOUT:lainnya]")) lainnyaTotal += Number(t.amount || 0);
-      else if (isStaffLaciMovedTx(t)) laciMovedTotal += Number(t.amount || 0);
+      else if (/\[SUMBER:LACI\]/i.test(desc)) lainnyaTotal += Number(t.amount || 0);
     }
   }
 
@@ -7353,10 +7294,10 @@ function getTodayCashFisik() {
   // qrisTotal asli = (qris manual dari DB2) + (qris live dari Firebase)
   const finalQrisTotal = qrisTotal + globalFbQrisTotal;
 
-  const rawBase = globalFbTotal - opsTotal - finalQrisTotal - tabunganTotal - lainnyaTotal - laciMovedTotal - finalBonusWdTotal;
+  const rawBase = globalFbTotal - opsTotal - finalQrisTotal - tabunganTotal - lainnyaTotal - finalBonusWdTotal;
   const baseAmount = rawBase;
   const cashFisik = baseAmount + adjustmentAmount;
-  return { cashFisik, opsTotal, laciMovedTotal, qrisTotal: finalQrisTotal, tabunganTotal, bonusTotal: finalBonusWdTotal, globalFbTotal };
+  return { cashFisik, opsTotal, qrisTotal: finalQrisTotal, tabunganTotal, bonusTotal: finalBonusWdTotal, globalFbTotal };
 }
 
 window.openCashOutModal = () => {
@@ -7556,7 +7497,7 @@ function opsAccessCard() {
   const reserveInfo = getTodayReserveDrawerSummary();
   if (!canWriteOps && !reserveInfo) return "";
 
-  const { cashFisik, opsTotal, laciMovedTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
+  const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
   const ydKeyNow = typeof yesterdayKey === "function" ? yesterdayKey() : "";
   const hasYdDrawerLoaded = Boolean(
     state.staffDrawerYesterday &&
@@ -7607,17 +7548,12 @@ function opsAccessCard() {
           <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #fdba74; box-shadow:none; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
           <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:900; border:1.5px solid #bfdbfe; box-shadow:none; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
         </div>
-        <div class="small" style="font-size:10.2px; color:rgba(255,255,255,0.9); line-height:1.35; font-weight:800; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.24); border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">${laciMovedTotal > 0 ? 'Operasional + Pindah Kategori - QRIS - Withdraw Bonus' : 'Operasional Toko - QRIS - Withdraw Bonus'}</div>
+        <div class="small" style="font-size:10.2px; color:rgba(255,255,255,0.9); line-height:1.35; font-weight:800; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.24); border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
         <div style="margin-top:7px; border:1px solid #dbeafe; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; background:white;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
             <span style="font-size:10px; color:var(--muted); font-weight:900;">Operasional Toko</span>
             <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#e8820c;" onclick="openOpsModal()">Rp ${rp(opsTotal)}</b>
           </div>
-          ${laciMovedTotal > 0 ? `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff; background:#faf5ff;">
-            <span style="font-size:10px; color:#6d28d9; font-weight:900;">Pindah Kategori (Uang Laci)</span>
-            <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#6d28d9;" onclick="openOpsModal()">Rp ${rp(laciMovedTotal)}</b>
-          </div>` : ''}
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
             <span style="font-size:10px; color:var(--muted); font-weight:900;">QRIS</span>
             <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#2563eb;" onclick="openCashOutModal()">Rp ${rp(qrisTotal)}</b>
@@ -8687,8 +8623,7 @@ function home() {
             ydNominal,
             globalFbTotal: Number(cashData.globalFbTotal || 0),
             qrisTotal: Number(cashData.qrisTotal || 0),
-            opsTotal: Number(cashData.opsTotal || 0),
-            laciMovedTotal: Number(cashData.laciMovedTotal || 0)
+            opsTotal: Number(cashData.opsTotal || 0)
           });
         }
       } catch(e) {
@@ -12279,7 +12214,7 @@ async function kirimNotifTelegramTransaksi(nominal, note, namaKasir) {
 
 async function kirimNotifTelegramKembalianBesok(paramsOrNominal, note, namaKasir, maxAllowed, sisaSetor) {
   let nominal = 0, kasir = "Staff", catatan = "-", totalLaci = 0, sisa = 0;
-  let cashFisik = 0, ydNominal = 0, omset = 0, qris = 0, ops = 0, laciMoved = 0;
+  let cashFisik = 0, ydNominal = 0, omset = 0, qris = 0, ops = 0;
 
   if (typeof paramsOrNominal === "object" && paramsOrNominal !== null) {
     nominal = Number(paramsOrNominal.nominal || 0);
@@ -12292,7 +12227,6 @@ async function kirimNotifTelegramKembalianBesok(paramsOrNominal, note, namaKasir
     omset = Number(paramsOrNominal.globalFbTotal || 0);
     qris = Number(paramsOrNominal.qrisTotal || 0);
     ops = Number(paramsOrNominal.opsTotal || 0);
-    laciMoved = Number(paramsOrNominal.laciMovedTotal || 0);
   } else {
     nominal = Number(paramsOrNominal || 0);
     catatan = note || "-";
@@ -12320,7 +12254,6 @@ async function kirimNotifTelegramKembalianBesok(paramsOrNominal, note, namaKasir
     `• Omset Toko: ${formatRp(omset)}\n` +
     `• Non-Tunai (QRIS/Trf): -${formatRp(qris)}\n` +
     `• Pengeluaran [OPS]: -${formatRp(ops)}` +
-    (laciMoved > 0 ? `\n• Pindah Kategori (Uang Laci): -${formatRp(laciMoved)}` : "") +
     (catatan && catatan !== "-" ? `\n• Catatan: ${catatan}` : "");
 
   return await sendTelegramMessage(pesan);
@@ -12373,7 +12306,7 @@ async function kirimNotifKembalianBesok(paramsOrNominal, note, namaKasir, maxAll
   if (!getStaffSessionToken()) return;
 
   let nominal = 0, kasir = 'Staff', catatan = '-', totalLaci = 0, sisa = 0;
-  let cashFisik = 0, ydNominal = 0, omset = 0, qris = 0, ops = 0, laciMoved = 0;
+  let cashFisik = 0, ydNominal = 0, omset = 0, qris = 0, ops = 0;
 
   if (typeof paramsOrNominal === 'object' && paramsOrNominal !== null) {
     nominal = Number(paramsOrNominal.nominal || 0);
@@ -12386,7 +12319,6 @@ async function kirimNotifKembalianBesok(paramsOrNominal, note, namaKasir, maxAll
     omset = Number(paramsOrNominal.globalFbTotal || 0);
     qris = Number(paramsOrNominal.qrisTotal || 0);
     ops = Number(paramsOrNominal.opsTotal || 0);
-    laciMoved = Number(paramsOrNominal.laciMovedTotal || 0);
   } else {
     nominal = Number(paramsOrNominal || 0);
     catatan = note || '-';
@@ -12417,7 +12349,7 @@ _Rincian Kasir:_
 _Detail Penjualan Hari Ini:_
 • Omset Toko: ${formatRp(omset)}
 • Non-Tunai (QRIS/Trf): -${formatRp(qris)}
-• Pengeluaran [OPS]: -${formatRp(ops)}${laciMoved > 0 ? `\n• Pindah Kategori (Uang Laci): -${formatRp(laciMoved)}` : ''}${catatan && catatan !== '-' ? `\n• Catatan: ${catatan}` : ''}`;
+• Pengeluaran [OPS]: -${formatRp(ops)}${catatan && catatan !== '-' ? `\n• Catatan: ${catatan}` : ''}`;
 
   try {
     const response = await fetch(ROCKY_WA_NOTIFY_URL, {
@@ -13863,7 +13795,7 @@ function buildStaffQuickDashboardMeta() {
   const todayOmset = todayTotal();
   const displayVal = formatFastCashierDisplayHtml();
   const clearOpacity = fastCashierNominal > 0 ? "1" : "0.4";
-  const { cashFisik, opsTotal, laciMovedTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
+  const { cashFisik, opsTotal, qrisTotal, bonusTotal } = getTodayCashFisik();
   const isOpsOpen = state.data.opsCardOpen === true;
 
   let bonusCardLabel = "BONUS BULAN INI";
@@ -13945,7 +13877,6 @@ function buildStaffQuickDashboardMeta() {
     clearOpacity,
     cashFisik,
     opsTotal,
-    laciMovedTotal,
     qrisTotal,
     bonusTotal,
     isOpsOpen,
@@ -13992,7 +13923,6 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
     currentMonthLabel,
     cashFisik,
     opsTotal,
-    laciMovedTotal,
     qrisTotal,
     bonusTotal,
     isOpsOpen,
@@ -14063,17 +13993,12 @@ function renderStaffQuickHeaderAndStatsHtml(meta) {
             <button onclick="openOpsModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:1.5px solid #fdba74; cursor:pointer; white-space:nowrap; background:#fff3e0; color:#e8820c;">+ Ops</button>
             <button onclick="openCashOutModal()" style="width:100%; min-height:30px; padding:6px 7px; font-size:10px; line-height:1; border-radius:999px; font-weight:950; border:1.5px solid #bfdbfe; cursor:pointer; white-space:nowrap; background:#dbeafe; color:#1d4ed8;">+ QRIS</button>
           </div>
-          <div class="small" style="font-size:10.2px; color:#4b5563; line-height:1.35; font-weight:850; background:#f8fbff; border:1px solid #dbeafe; border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">${laciMovedTotal > 0 ? 'Operasional + Pindah Kategori - QRIS - Withdraw Bonus' : 'Operasional Toko - QRIS - Withdraw Bonus'}</div>
+          <div class="small" style="font-size:10.2px; color:#4b5563; line-height:1.35; font-weight:850; background:#f8fbff; border:1px solid #dbeafe; border-radius:12px; padding:7px 8px; word-break:break-word; text-align:center;">Operasional Toko - QRIS - Withdraw Bonus</div>
           <div style="margin-top:7px; border:1px solid #dbeafe; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; background:white;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
               <span style="font-size:10px; color:var(--muted); font-weight:900;">Operasional Toko</span>
               <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#e8820c;" onclick="openOpsModal()">Rp ${rp(opsTotal)}</b>
             </div>
-            ${laciMovedTotal > 0 ? `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff; background:#faf5ff;">
-              <span style="font-size:10px; color:#6d28d9; font-weight:900;">Pindah Kategori (Uang Laci)</span>
-              <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#6d28d9;" onclick="openOpsModal()">Rp ${rp(laciMovedTotal)}</b>
-            </div>` : ''}
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #eef2ff;">
               <span style="font-size:10px; color:var(--muted); font-weight:900;">QRIS</span>
               <b class="num" style="font-size:12.5px; font-weight:950; cursor:pointer; white-space:nowrap; color:#2563eb;" onclick="openCashOutModal()">Rp ${rp(qrisTotal)}</b>
