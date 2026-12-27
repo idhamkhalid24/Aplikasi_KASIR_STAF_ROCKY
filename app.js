@@ -7250,6 +7250,7 @@ function getTodayCashFisik() {
       else if (desc.startsWith("[CASHOUT:tabungan]")) tabunganTotal += Number(t.amount || 0);
       else if (desc.startsWith("[CASHOUT:bonus]")) bonusTotal += Number(t.amount || 0);
       else if (desc.startsWith("[CASHOUT:lainnya]")) lainnyaTotal += Number(t.amount || 0);
+      else if (/\[SUMBER:LACI\]/i.test(desc)) lainnyaTotal += Number(t.amount || 0);
     }
   }
 
